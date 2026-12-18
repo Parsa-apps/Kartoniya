@@ -363,7 +363,7 @@ class _AboutUsPageState extends State<AboutUsPage>
                     child: Column(
                       children: [
                         Text(
-                          'نسخهٔ ۱.۳.۰',
+                          'نسخهٔ ۱.۵.۰',
                           style:
                               Theme.of(context).textTheme.bodyMedium?.copyWith(
                                     color: context.secondaryTextColor,

@@ -157,6 +157,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
       await capture('02_home_top');
 
+      await tester.tap(find.text('سینمای من'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      await capture('02_cinema');
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
       await tester.drag(
         find.byType(CustomScrollView).first,
         const Offset(0, -620),
