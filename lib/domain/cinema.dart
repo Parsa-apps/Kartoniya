@@ -47,8 +47,10 @@ List<Pick> makeProgram(List<CartoonModel> shows, int minutes, int round,
 
   for (var i = 0; i < choices.length; i++) {
     final second = choices[i];
-    if (second.show.id == first.show.id || runningTime([first, second]) > limit)
+    if (second.show.id == first.show.id ||
+        runningTime([first, second]) > limit) {
       continue;
+    }
     consider([first, second]);
     for (final third in choices.skip(i + 1)) {
       if (third.show.id != first.show.id && third.show.id != second.show.id) {
