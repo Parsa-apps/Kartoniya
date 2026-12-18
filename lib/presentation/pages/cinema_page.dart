@@ -144,10 +144,7 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                                   round = 0;
                                 })),
                         if (list.isEmpty) ...[
-                          const SizedBox(height: 32),
-                          const Icon(Icons.local_activity_outlined,
-                              color: _gold, size: 64),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 8),
                           Text(
                               favorites && saved.isEmpty
                                   ? 'هنوز کارتونی به دلخواه‌هات اضافه نکردی.'

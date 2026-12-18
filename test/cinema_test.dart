@@ -66,9 +66,15 @@ void main() {
     await tester.pumpAndSettle();
     final reset = find.text('پیشنهاد از همهٔ کارتون‌ها');
     await tester.ensureVisible(reset);
+    await tester.pumpAndSettle();
     await tester.tap(reset);
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.play_circle_fill_rounded), findsWidgets);
+    expect(reset, findsNothing);
+    await tester.scrollUntilVisible(
+        find.byIcon(Icons.play_circle_fill_rounded).first, 120,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.byIcon(Icons.play_circle_fill_rounded).first.hitTestable(),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
