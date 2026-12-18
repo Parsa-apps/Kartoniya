@@ -70,11 +70,18 @@ void main() {
     await tester.tap(reset);
     await tester.pumpAndSettle();
     expect(reset, findsNothing);
-    await tester.scrollUntilVisible(
-        find.byIcon(Icons.play_circle_fill_rounded).first, 120,
+    final play =
+        find.widgetWithIcon(InkWell, Icons.play_circle_fill_rounded).first;
+    await tester.scrollUntilVisible(play, 120,
         scrollable: find.byType(Scrollable).first);
-    expect(find.byIcon(Icons.play_circle_fill_rounded).first.hitTestable(),
-        findsOneWidget);
+    await tester.pumpAndSettle();
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    expect(navigator.canPop(), isFalse);
+    await tester.tap(play);
+    // Inspect the route push before building the native video platform view.
+    expect(navigator.canPop(), isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }
