@@ -26,6 +26,7 @@ import '../widgets/shimmer_loader.dart';
 import '../widgets/state_views.dart';
 import '../../data/providers/games_provider.dart';
 import 'categories_page.dart';
+import 'cinema_page.dart';
 import 'cartoon_detail_page.dart';
 import 'favorites_page.dart';
 import 'game_detail_page.dart';
@@ -267,6 +268,8 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
               ),
             ),
           ),
+          if (catalogue.isNotEmpty)
+            const SliverToBoxAdapter(child: CinemaTicket()),
           // ——— دسته‌بندی‌ها ———
           SliverToBoxAdapter(
             child: SectionHeader(
