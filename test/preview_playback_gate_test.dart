@@ -101,7 +101,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: MaterialApp(
-        home: PlayerPage(cartoon: cartoon, episode: episode),
+        home: const PlayerPage(cartoon: cartoon, episode: episode),
         locale: const Locale('fa', 'IR'),
         supportedLocales: const [Locale('fa', 'IR'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,

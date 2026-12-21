@@ -259,7 +259,7 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                                                   size: 34)
                                             ]))))),
                           const SizedBox(height: 18),
-                          if (makeProgram(playable, minutes, round + 1,
+                          if (makeProgram(shows, minutes, round + 1,
                                       only: favorites ? saved : null,
                                       history: history)
                                   .first
