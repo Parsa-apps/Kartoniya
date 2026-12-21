@@ -116,6 +116,10 @@ class _AparatPlayerState extends State<AparatPlayer>
           if (!mounted || generation != _generation) return;
           _timeout?.cancel();
           setState(() => _loading = false);
+          final lifecycle = WidgetsBinding.instance.lifecycleState;
+          if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+            unawaited(_pause());
+          }
         },
         onWebResourceError: (error) {
           if (error.isForMainFrame == true) _fail(generation);
@@ -131,8 +135,13 @@ class _AparatPlayerState extends State<AparatPlayer>
 
   void _fail(int generation, {String? message}) {
     if (!mounted || generation != _generation) return;
+    // Invalidate all callbacks from the failed WebView and detach its surface.
+    // A late onPageFinished must not revive a timed-out request.
+    ++_generation;
     _timeout?.cancel();
+    unawaited(_pause());
     setState(() {
+      _controller = null;
       _loading = false;
       _error = message ??
           'پخش ویدئو ممکن نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.';
@@ -212,9 +221,10 @@ class _AparatPlayerState extends State<AparatPlayer>
                         '${widget.cartoon.title} · ${_episode.title}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: Colors.white,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: Colors.white,
+                                ),
                       ),
                     ),
                     IconButton(

@@ -30,6 +30,13 @@ def hasReleaseKeystore = releaseStoreFile != null &&
         keystoreProperties.getProperty('keyPassword') != null &&
         rootProject.file(releaseStoreFile).exists()
 
+// Store packaging must opt into strict signing. Ordinary pull-request CI
+// deliberately retains an installable, debug-signed smoke-test APK.
+def strictReleaseSigning = System.getenv('KARTONIYA_REQUIRE_RELEASE_SIGNING') == 'true'
+if (strictReleaseSigning && !hasReleaseKeystore) {
+    throw new GradleException('Store build requires an existing release keystore and android/key.properties.')
+}
+
 android {
     namespace "ir.parsaapps.kartoniya"
     compileSdkVersion 34

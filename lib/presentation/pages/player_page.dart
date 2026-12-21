@@ -21,6 +21,7 @@ import '../widgets/cartoon_artwork.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/kartoniya_story_banner.dart';
 import '../widgets/player_brand_overlay.dart';
+import '../widgets/watch_budget_gate.dart';
 
 /// پخش‌کنندهٔ واقعی ویدئو کارتونیا.
 ///
@@ -30,9 +31,20 @@ import '../widgets/player_brand_overlay.dart';
 /// - پایان قسمت + پخش خودکار → شمارش معکوس قسمت بعد.
 /// - دابل‌تپ چپ/راست = ۱۰ ثانیه عقب/جلو با بازخورد حبابی.
 /// - با pause شدن برنامه، صدا و تصویر متوقف و wakelock آزاد می‌شود.
-class PlayerPage extends ConsumerStatefulWidget {
-  const PlayerPage({
-    super.key,
+class PlayerPage extends StatelessWidget {
+  const PlayerPage({super.key, required this.cartoon, required this.episode});
+
+  final CartoonModel cartoon;
+  final EpisodeModel episode;
+
+  @override
+  Widget build(BuildContext context) => WatchBudgetGate(
+        child: _PlaybackPage(cartoon: cartoon, episode: episode),
+      );
+}
+
+class _PlaybackPage extends ConsumerStatefulWidget {
+  const _PlaybackPage({
     required this.cartoon,
     required this.episode,
   });
@@ -41,10 +53,10 @@ class PlayerPage extends ConsumerStatefulWidget {
   final EpisodeModel episode;
 
   @override
-  ConsumerState<PlayerPage> createState() => _PlayerPageState();
+  ConsumerState<_PlaybackPage> createState() => _PlayerPageState();
 }
 
-class _PlayerPageState extends ConsumerState<PlayerPage>
+class _PlayerPageState extends ConsumerState<_PlaybackPage>
     with WidgetsBindingObserver {
   static const _controlsTimeout = Duration(seconds: 4);
   static const _nextEpisodeCountdown = 8;
@@ -158,7 +170,11 @@ class _PlayerPageState extends ConsumerState<PlayerPage>
 
   Future<void> _initializePlayer(EpisodeModel episode) async {
     final source = episode.videoUrl.trim();
-    if (source.isEmpty) {
+    final sourceUri = Uri.tryParse(source);
+    if (sourceUri == null ||
+        sourceUri.scheme != 'https' ||
+        sourceUri.host.isEmpty ||
+        sourceUri.userInfo.isNotEmpty) {
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -176,7 +192,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage>
 
     VideoPlayerController? controller;
     try {
-      controller = VideoPlayerController.networkUrl(Uri.parse(source));
+      controller = VideoPlayerController.networkUrl(sourceUri);
       controller.addListener(_onVideoChanged);
       await controller.initialize();
       if (!mounted) {
@@ -509,7 +525,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage>
                       showPlayAffordance: false,
                     ),
                     DecoratedBox(
-                      decoration: BoxDecoration(color: Colors.black.withOpacity(.45)),
+                      decoration:
+                          BoxDecoration(color: Colors.black.withOpacity(.45)),
                       child: const _PlayerLoading(),
                     ),
                   ],
@@ -818,7 +835,9 @@ class _PlayerTopBar extends StatelessWidget {
               ),
               _PlayerIconButton(
                 tooltip: isMuted ? 'صدا: بی‌صدا' : 'صدا: روشن',
-                icon: isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                icon: isMuted
+                    ? Icons.volume_off_rounded
+                    : Icons.volume_up_rounded,
                 onPressed: onToggleMute,
               ),
               const SizedBox(width: 6),
@@ -1007,8 +1026,9 @@ class _PlayerBottomControls extends StatelessWidget {
                       const SizedBox(width: 14),
                       _PlayerIconButton(
                         tooltip: isMuted ? 'بی‌صدا' : 'صدادار',
-                        icon:
-                            isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                        icon: isMuted
+                            ? Icons.volume_off_rounded
+                            : Icons.volume_up_rounded,
                         onPressed: onToggleMute,
                       ),
                       const SizedBox(width: 14),

@@ -36,9 +36,12 @@ final categoriesProvider = FutureProvider<List<CategoryModel>>((ref) {
 });
 
 // ——— ظرفیت ۱۰۰ با تفکیک وضعیت تأیید ———
-final verifiedCartoonsProvider = FutureProvider<List<CartoonModel>>((ref) async {
+final verifiedCartoonsProvider =
+    FutureProvider<List<CartoonModel>>((ref) async {
   final all = await ref.watch(cartoonsProvider.future);
-  return all.where((c) => c.verification.isPlayable && c.isActive).toList(growable: false);
+  return all
+      .where((c) => c.verification.isPlayable && c.isActive)
+      .toList(growable: false);
 });
 
 final pendingCartoonsProvider = FutureProvider<List<CartoonModel>>((ref) async {
@@ -185,6 +188,23 @@ class AutoplayNotifier extends StateNotifier<bool> {
   Future<void> setEnabled(bool value) async {
     state = value;
     await _preferences.saveAutoplayEnabled(value);
+  }
+}
+
+final watchLimitProvider =
+    StateNotifierProvider<WatchLimitNotifier, int>((ref) {
+  return WatchLimitNotifier(ref.watch(appPreferencesProvider));
+});
+
+class WatchLimitNotifier extends StateNotifier<int> {
+  WatchLimitNotifier(this._preferences)
+      : super(_preferences.dailyWatchLimitMinutes);
+
+  final AppPreferences _preferences;
+
+  Future<void> setMinutes(int minutes) async {
+    await _preferences.saveDailyWatchLimitMinutes(minutes);
+    state = minutes;
   }
 }
 
