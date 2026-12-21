@@ -13,8 +13,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   # Keep direct dependencies on versions verified with Flutter 3.19 / Dart 3.3.
-  # Without a lockfile, caret ranges can silently select plugins that require a
-  # newer Android SDK or Flutter version and break an otherwise unchanged build.
+  # The committed lockfile also pins the resolved transitive dependencies for
+  # reproducible builds with Flutter 3.19.6.
   flutter_riverpod: 2.6.1
   shared_preferences: 2.2.3
   shimmer: 3.0.0

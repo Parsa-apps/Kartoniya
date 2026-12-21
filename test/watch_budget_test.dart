@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartoniya/core/services/app_preferences.dart';
 import 'package:kartoniya/data/providers/cartoons_provider.dart';
 import 'package:kartoniya/presentation/widgets/watch_budget_gate.dart';
+import 'package:kartoniya/presentation/pages/settings_page.dart';
+import 'package:kartoniya/presentation/pages/player_page.dart';
+import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -96,6 +99,48 @@ void main() {
     today = DateTime(2026, 12, 22);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('active-player'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('parents can change the limit on a compact phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final storage = await SharedPreferences.getInstance();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(storage)],
+      child: const MaterialApp(home: SettingsPage()),
+    ));
+    await tester.pump(const Duration(milliseconds: 600));
+    final choice = find.text('۱۵ دقیقه');
+    await tester.scrollUntilVisible(choice, 220);
+    await tester.ensureVisible(choice);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(choice);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(AppPreferences(storage).dailyWatchLimitMinutes, 15);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the real player route is blocked before creating a WebView',
+      (tester) async {
+    final day = AppPreferences.watchDay(DateTime.now());
+    SharedPreferences.setMockInitialValues({
+      'daily_watch_limit_minutes': 15,
+      'daily_watch_time': '$day:900',
+    });
+    final storage = await SharedPreferences.getInstance();
+    final cartoon = (await LocalCartoonRepository().fetchCartoons()).first;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(storage)],
+      child: MaterialApp(
+        home: PlayerPage(cartoon: cartoon, episode: cartoon.firstEpisode),
+      ),
+    ));
+    expect(find.text('وقت استراحت رسیده!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 }
