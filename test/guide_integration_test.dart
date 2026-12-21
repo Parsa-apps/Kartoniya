@@ -8,7 +8,6 @@ import 'package:kartoniya/presentation/pages/home_page.dart';
 import 'package:kartoniya/presentation/pages/onboarding_page.dart';
 import 'package:kartoniya/presentation/pages/popular_page.dart';
 import 'package:kartoniya/presentation/pages/profile_page.dart';
-import 'package:kartoniya/presentation/pages/plus_page.dart';
 import 'package:kartoniya/presentation/pages/settings_page.dart';
 import 'package:kartoniya/presentation/widgets/cartoon_nav_icon.dart';
 import 'package:kartoniya/presentation/pages/splash_page.dart';
@@ -80,7 +79,13 @@ void main() {
             matching: find.byType(CartoonNavIcon),
           ))
           .toList();
-      expect(navIcons.map((icon) => icon.kind), CartoonNavKind.values);
+      expect(navIcons.map((icon) => icon.kind), [
+        CartoonNavKind.home,
+        CartoonNavKind.popular,
+        CartoonNavKind.categories,
+        CartoonNavKind.favorite,
+        CartoonNavKind.search,
+      ]);
       expect(navIcons.every((icon) => icon.size >= 34), isTrue);
       expect(
           find.descendant(
@@ -93,7 +98,7 @@ void main() {
             of: find.byType(KartoniyaNavBar),
             matching: find.text('خرید'),
           ),
-          findsOneWidget);
+          findsNothing);
 
       Future<void> selectGuide(String label) async {
         await tester.tap(find.byType(KartoniyaGuideCard));
@@ -163,12 +168,8 @@ void main() {
       await frames(tester);
       await tester.tap(find.byTooltip('بازگشت به خانه'));
       await frames(tester);
-      await tester.tap(find.descendant(
-        of: find.byType(KartoniyaNavBar),
-        matching: find.text('خرید'),
-      ));
-      await frames(tester);
-      expect(find.byType(PlusPage), findsOneWidget);
+      expect(find.text('خرید'), findsNothing);
+      expect(find.text('کارتونیا پلاس'), findsNothing);
       expect(find.byType(Dialog), findsNothing);
       await returnHome();
       await selectGuide('بریم سینما');

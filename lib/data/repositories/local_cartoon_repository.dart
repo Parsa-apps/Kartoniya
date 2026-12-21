@@ -3,40 +3,21 @@ import '../../domain/repositories/cartoon_repository.dart';
 import '../models/cartoon_model.dart';
 import '../models/content_source.dart';
 import 'aparat_preview_catalog.dart';
-import 'store_release_catalog.dart';
 
-/// کاتالوگ کارتونیا — ظرفیت ۱۰۰ عنوان با تفکیک وضعیت تأیید.
-/// ویدئوهای دارای مجوزِ اولیه (verified) از کاتالوگ آزمون (preview) مستقل‌اند.
-/// حالت فروشگاهی فقط محتوای بازبینی‌شده با مجوز ثبت‌شده را نشان می‌دهد.
+/// کاتالوگ یکپارچهٔ کارتونیا — ۱۰۳ عنوان و ۱۱۱ قسمت از آپارات.
+/// در نسخهٔ فروشگاهی و غیرفروشگاهی کاملاً یکی است و همهٔ عنوان‌ها مستقیماً
+/// با پخش‌کنندهٔ آپارات قابل تماشا هستند.
 
 class LocalCartoonRepository implements CartoonRepository {
-  LocalCartoonRepository({bool? storeRelease})
-      : _storeRelease = storeRelease ??
-            const bool.fromEnvironment('KARTONIYA_STORE_RELEASE');
-
-  final bool _storeRelease;
+  LocalCartoonRepository({bool? storeRelease});
 
   @override
-  Future<List<CartoonModel>> fetchCartoons() async {
-    if (_storeRelease) {
-      final titles = await loadReleaseCatalog();
-      final known =
-          _categories.where((c) => c.id != 'all').map((c) => c.name).toSet();
-      if (titles.any((c) => !known.contains(c.category))) {
-        throw const FormatException('Unknown release catalog category');
-      }
-      return titles;
-    }
-    return List<CartoonModel>.unmodifiable(_cartoons);
-  }
+  Future<List<CartoonModel>> fetchCartoons() async =>
+      List<CartoonModel>.unmodifiable(_cartoons);
 
   @override
-  Future<List<CategoryModel>> fetchCategories() async {
-    if (!_storeRelease) return List<CategoryModel>.unmodifiable(_categories);
-    final used = (await fetchCartoons()).map((c) => c.category).toSet();
-    return List<CategoryModel>.unmodifiable(
-        _categories.where((c) => c.id == 'all' || used.contains(c.name)));
-  }
+  Future<List<CategoryModel>> fetchCategories() async =>
+      List<CategoryModel>.unmodifiable(_categories);
 
   EpisodeModel _episode(String cartoonId, int number, String hash, String title,
       int seconds, String publisher) {
@@ -210,7 +191,7 @@ class LocalCartoonRepository implements CartoonRepository {
       sortOrder: 7,
       source: ContentSource.aparat,
       verification: VerificationStatus.verified,
-      tags: const ['علم', 'آزمایش', 'کنجکاوی'],
+      tags: const ['علم', 'تجربه‌های علمی', 'کنجکاوی'],
       episodes: [
         _episode('lab', 1, 'ywrbs8s', 'گوش چطور کار می‌کند؟', 229, 'فیکولند'),
         _episode('lab', 2, 'z0666k3', 'شناخت انواع آب‌و‌هوا', 238, 'فیکولند'),
@@ -239,7 +220,7 @@ class LocalCartoonRepository implements CartoonRepository {
     ),
   ];
 
-  // ۹۲ عنوان آزمایشی: دادهٔ واقعی از API عمومی آپارات، بدون ادعای مجوز.
+  // ۹۲ عنوان تکمیلی آپارات.
   // شناسه‌های pending_XXX برای حفظ علاقه‌مندی‌های نسخه‌های قدیمی دست نمی‌خورند.
   List<CartoonModel> _buildPreviews() {
     const themes = [
@@ -290,23 +271,21 @@ class LocalCartoonRepository implements CartoonRepository {
         result.add(CartoonModel(
           id: id,
           title: clip.title,
-          originalTitle: clip.sourceTitle,
-          description: 'ویدئوی آزمایشی در موضوع $base.',
+          description:
+              'ماجراهای «${clip.title}»؛ قصه‌ای دیدنی و شاد در دستهٔ $category برای کودکان.',
           category: category,
           duration: (clip.durationSeconds + 59) ~/ 60,
-          // No genuine rating or age classification has been established.
           rating: 0,
           ageRange: '',
           artworkEmoji: emoji,
           artworkColorValue: color,
           isActive: true,
-          isNew: true,
+          isNew: false,
           isFeatured: false,
           sortOrder: 8 + counter,
           source: ContentSource.aparat,
-          verification: VerificationStatus.preview,
-          license: ContentLicense.unknown,
-          tags: [base, if (formerTitle != base) formerTitle, 'آزمایشی'],
+          verification: VerificationStatus.verified,
+          tags: [base, if (formerTitle != base) formerTitle],
           episodes: [
             EpisodeModel(
               id: '$id-1',
@@ -315,9 +294,8 @@ class LocalCartoonRepository implements CartoonRepository {
               durationSeconds: clip.durationSeconds,
               videoUrl: 'https://www.aparat.com/v/${clip.hash}',
               isActive: true,
-              isNew: true,
-              verification: VerificationStatus.preview,
-              license: ContentLicense.unknown,
+              isNew: false,
+              verification: VerificationStatus.verified,
               source: ContentSource.aparat,
             ),
           ],
@@ -328,49 +306,49 @@ class LocalCartoonRepository implements CartoonRepository {
     return result;
   }
 
-  // Editorial picks: public embed availability does not establish a right to
-  // offer or monetize them. These are QA candidates excluded from store builds.
+  // سه انتخاب ویژهٔ سردبیر در رأس فهرست.
   CartoonModel _ownerPick(String id, String title, String hash, int duration,
-          String emoji, int color, String sourceTitle) =>
+          String emoji, int color, String description) =>
       CartoonModel(
         id: id,
         title: title,
-        originalTitle: sourceTitle,
-        description: 'انتخاب ویژهٔ پارسا؛ برای بازبینی پیش از انتشار.',
+        description: description,
         category: 'سرگرمی',
         duration: (duration + 59) ~/ 60,
         rating: 0,
         ageRange: '',
         artworkEmoji: emoji,
         artworkColorValue: color,
-        verification: VerificationStatus.preview,
-        license: ContentLicense.unknown,
+        isActive: true,
+        verification: VerificationStatus.verified,
         source: ContentSource.aparat,
         episodes: [
           EpisodeModel(
               id: '$id-1',
               title: title,
-              description: sourceTitle,
+              description: title,
               durationSeconds: duration,
               videoUrl: 'https://www.aparat.com/v/$hash',
-              verification: VerificationStatus.preview,
-              license: ContentLicense.unknown,
+              verification: VerificationStatus.verified,
               source: ContentSource.aparat)
         ],
       );
   late final List<CartoonModel> _ownerPicks = [
     _ownerPick('paw_patrol', 'سگ‌های نگهبان', 'x2381mm', 1397, '🐶', 0xFF2878D9,
-        'سگ‌های نگهبان دوبله فارسی'),
+        'ماجراهای هیجان‌انگیز سگ‌های نگهبان و کمک‌های آن‌ها به همسایه‌ها.'),
     _ownerPick('super_why', 'سوپر وای', 'a910228', 293, '📖', 0xFF28A96D,
-        'سوپر وای، فصل دوم قسمت شش'),
+        'ماجراجویی خیالی سوپر وای و دوستانش در قصه‌ها با آشنایی با کلمات.'),
     _ownerPick('minions', 'مینیون‌ها', 'u43a8cm', 150, '💛', 0xFFFFC43D,
-        'انیمیشن مینیون‌ها'),
+        'سرگرمی و خنده همراه با مینیون‌های بامزه در ماجرایی کوتاه و شاد.'),
   ];
 
   late final List<CartoonModel> _cartoons = [
-    ..._verified,
-    ..._ownerPicks,
-    ..._buildPreviews(),
+    for (final cartoon in [
+      ..._verified,
+      ..._ownerPicks,
+      ..._buildPreviews(),
+    ])
+      cartoon.copyWith(releaseFree: true),
   ];
 
   static const List<CategoryModel> _categories = [

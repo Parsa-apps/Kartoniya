@@ -33,7 +33,6 @@ import 'favorites_page.dart';
 import 'player_page.dart';
 import 'profile_page.dart';
 import 'popular_page.dart';
-import 'plus_page.dart';
 import 'search_page.dart';
 
 /// پوستهٔ اصلی برنامه. IndexedStack وضعیت هر برگه (به‌ویژه جست‌وجو) را هنگام
@@ -56,7 +55,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBody: _selectedIndex != 5,
+      extendBody: true,
       backgroundColor: Colors.transparent,
       body: AuroraBackground(
         child: SafeArea(
@@ -79,10 +78,6 @@ class _HomePageState extends ConsumerState<HomePage> {
               const CategoriesPage(),
               FavoritesPage(onBrowse: () => _selectTab(0)),
               const SearchPage(),
-              if (_selectedIndex == 5)
-                const PlusPage()
-              else
-                const SizedBox.shrink(),
             ],
           ),
         ),
@@ -120,12 +115,6 @@ class _HomePageState extends ConsumerState<HomePage> {
             activeIcon: Icons.search_rounded,
             label: 'جست‌وجو',
             kind: CartoonNavKind.search,
-          ),
-          KartoniyaNavItem(
-            icon: Icons.workspace_premium_outlined,
-            activeIcon: Icons.workspace_premium_rounded,
-            label: 'خرید',
-            kind: CartoonNavKind.buy,
           ),
         ],
       ),

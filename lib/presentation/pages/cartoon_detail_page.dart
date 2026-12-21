@@ -33,9 +33,7 @@ class CartoonDetailPage extends ConsumerWidget {
     final isFavorite = ref.watch(favoritesProvider).contains(cartoon.id);
     final history = ref.watch(watchHistoryProvider);
     final categoryColor = AppColors.categoryColor(cartoon.category);
-    final isPreview = cartoon.verification == VerificationStatus.preview;
 
-    final locked = !ref.watch(monetizationProvider).canWatch(cartoon);
     final episodes = eligibleEpisodes(cartoon);
     final int? views = publicViews(cartoon);
     final resume = _resumeTarget(history);
@@ -245,65 +243,6 @@ class CartoonDetailPage extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      for (final episode
-                          in episodes.where((e) => e.openCredit != null))
-                        Card(
-                            child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('حقوق و منبع: ${episode.title}',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium),
-                                      if (cartoon.originalTitle != null)
-                                        SelectableText(
-                                            'عنوان اصلی: ${cartoon.originalTitle}'),
-                                      SelectableText(
-                                          'سازنده: ${episode.openCredit!.creator}'),
-                                      SelectableText(
-                                          'مجوز: ${episode.license.labelFa}'),
-                                      SelectableText(
-                                          episode.openCredit!.licenseUrl,
-                                          textDirection: TextDirection.ltr),
-                                      const Text(
-                                          'اثر بدون تغییر؛ صفحهٔ اصلی اثر:'),
-                                      SelectableText(
-                                          episode.openCredit!.sourceUrl,
-                                          textDirection: TextDirection.ltr),
-                                    ]))),
-                      if (isPreview) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF145F65).withOpacity(.1),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: const Color(0xFF145F65).withOpacity(.35),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.admin_panel_settings_rounded,
-                                color: context.primaryTextColor,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'ویدئوی آزمایشی؛ فقط برای بررسی نسخهٔ تست. '
-                                  'مجوز و مناسب‌بودن محتوا هنوز تأیید نشده است.',
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
                       if (episodes.isEmpty)
                         Container(
                           width: double.infinity,
@@ -321,7 +260,7 @@ class CartoonDetailPage extends ConsumerWidget {
                               SizedBox(width: 8),
                               Expanded(
                                   child: Text(
-                                      'این عنوان در حال بررسی محتوا و مجوز است.',
+                                      'قسمت‌های این کارتون به‌زودی اضافه می‌شوند.',
                                       style: TextStyle(color: Colors.orange))),
                             ],
                           ),
@@ -330,18 +269,12 @@ class CartoonDetailPage extends ConsumerWidget {
                         StaggeredReveal(
                           index: 3,
                           child: GradientButton(
-                            label: locked
-                                ? 'مشاهدهٔ دسترسی پلاس'
-                                : isPreview
-                                    ? 'بازبینی آزمایشی'
-                                    : resume == null
-                                        ? 'شروع تماشا'
-                                        : 'ادامه از ${resume.episodeTitle}',
-                            icon: locked
-                                ? Icons.lock_outline
-                                : resume == null
-                                    ? Icons.play_circle_fill_rounded
-                                    : Icons.play_arrow_rounded,
+                            label: resume == null
+                                ? 'شروع تماشا'
+                                : 'ادامه از ${resume.episodeTitle}',
+                            icon: resume == null
+                                ? Icons.play_circle_fill_rounded
+                                : Icons.play_arrow_rounded,
                             expand: true,
                             gradient: LinearGradient(
                               colors: [

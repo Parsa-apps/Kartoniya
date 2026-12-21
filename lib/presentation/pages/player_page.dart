@@ -16,8 +16,6 @@ import '../../core/utils/full_screen_utils.dart';
 import '../../data/models/cartoon_model.dart';
 import '../../data/models/content_source.dart';
 import '../../core/monetization/catalog.dart';
-import '../../core/monetization/monetization_provider.dart';
-import 'plus_page.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../widgets/animated_progress.dart';
 import '../widgets/aparat_player.dart';
@@ -44,78 +42,52 @@ class PlayerPage extends ConsumerStatefulWidget {
 }
 
 class _TitleAccessState extends ConsumerState<PlayerPage> {
-  bool _qaReview = false;
-
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(monetizationProvider);
     final cartoon = widget.cartoon;
     final eligible = eligibleEpisodes(cartoon);
     EpisodeModel? selected;
     for (final candidate in eligible) {
-      // Only a canonical eligible member of the title can start playback.
       if (candidate.id == widget.episode.id &&
-          candidate.videoUrl == widget.episode.videoUrl) selected = candidate;
+          candidate.videoUrl == widget.episode.videoUrl) {
+        selected = candidate;
+      }
     }
-    final locked = !state.canWatch(cartoon);
-    final preview = cartoon.verification == VerificationStatus.preview ||
-        selected?.verification == VerificationStatus.preview;
-    final qa = qaReviewEnabled && !state.enabled;
-    if (selected != null && (!locked && !preview || qa && _qaReview)) {
-      // Unreviewed episodes may not autoplay from a reviewed title: the QA
-      // review decision is explicit, and release can never include previews.
-      final playlist = eligible
-          .where((e) => !e.verification.isReviewed ? qa && _qaReview : true)
-          .toList(growable: false);
+    if (selected != null) {
       return WatchBudgetGate(
         child: _PlaybackPage(
-            cartoon: cartoon.copyWith(episodes: playlist), episode: selected),
+          cartoon: cartoon.copyWith(episodes: eligible),
+          episode: selected,
+        ),
       );
     }
     return Scaffold(
       appBar: AppBar(title: Text(cartoon.title)),
       body: SafeArea(
-          child: Center(
-              child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(selected == null ? Icons.info_outline : Icons.lock_outline,
-              size: 60, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: 16),
-          Text(
-              selected == null
-                  ? 'این قسمت در دسترس نیست'
-                  : locked
-                      ? 'عنوان کارتونیا پلاس'
-                      : 'این قسمت آزمایشی است',
-              style: Theme.of(context).textTheme.headlineSmall,
-              textAlign: TextAlign.center),
-          const SizedBox(height: 10),
-          Text(
-              selected == null
-                  ? 'محتوا یا مجوز این قسمت هنوز آماده نیست.'
-                  : locked
-                      ? 'این عنوان با خرید یک‌بارهٔ پلاس در دسترس قرار می‌گیرد.'
-                      : 'محتوا و مجوز هنوز بازبینی نشده‌اند. فقط برای بررسی نسخهٔ آزمایشی.',
-              textAlign: TextAlign.center),
-          if (selected != null && locked) ...[
-            const SizedBox(height: 16),
-            FilledButton(
-                onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => const PlusPage())),
-                child: const Text('مشاهدهٔ خرید پلاس')),
-          ],
-          if (selected != null && qa) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(
-                onPressed: () => setState(() => _qaReview = true),
-                child: const Text('بازبینی آزمایشی بدون خرید')),
-          ],
-          TextButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: const Text('بازگشت')),
-        ]),
-      ))),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.info_outline,
+                    size: 56, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(height: 16),
+                Text('این قسمت در دسترس نیست',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                const Text('لطفاً قسمت دیگری را امتحان کنید.',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                TextButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: const Text('بازگشت')),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

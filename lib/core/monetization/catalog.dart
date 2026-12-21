@@ -16,8 +16,8 @@ class PlusProduct {
   final OfflinePack? pack;
   static const lifetime = PlusProduct(
       'kartoniya_plus_lifetime',
-      'خرید دائمی کارتونیا پلاس',
-      'یک‌بار پرداخت برای دسترسی دائمی به عنوان‌های پلاس دارای مجوز، بدون تمدید یا هزینهٔ دوره‌ای.',
+      'بستهٔ تکمیلی بازی‌ها',
+      'یک‌بار پرداخت برای دسترسی دائمی به بستهٔ انتخابی، بدون تمدید یا هزینهٔ دوره‌ای.',
       PlusProductKind.offlinePack,
       pack: OfflinePack.lifetime);
   static const all = [lifetime];
@@ -89,18 +89,28 @@ bool isFreeCartoon(CartoonModel cartoon) =>
     cartoon.releaseFree ??
     (!storeRelease && basicCartoonIds.contains(cartoon.id));
 
+bool _isPlayableAparatEpisode(EpisodeModel e) =>
+    e.isActive && e.aparatVideoHash != null;
+
 bool titleEligible(CartoonModel cartoon, {bool release = storeRelease}) =>
     cartoon.isActive &&
-    (release
-        ? cartoon.releaseFree != null &&
-            cartoon.source == ContentSource.creativeCommons &&
-            cartoon.verification.isReviewed &&
-            cartoon.activeEpisodes.isNotEmpty &&
-            cartoon.activeEpisodes.every((e) => e.approvedDirectUri != null)
-        : cartoon.verification.isPlayable);
+    (cartoon.source == ContentSource.aparat
+        ? cartoon.episodes.any(_isPlayableAparatEpisode)
+        : (release
+            ? cartoon.releaseFree != null &&
+                cartoon.verification.isReviewed &&
+                cartoon.activeEpisodes
+                    .any((e) => e.approvedDirectUri != null)
+            : cartoon.verification.isPlayable));
 
 List<EpisodeModel> eligibleEpisodes(CartoonModel cartoon,
     {bool release = storeRelease}) {
+  if (!cartoon.isActive) return const [];
+  if (cartoon.source == ContentSource.aparat) {
+    return cartoon.episodes
+        .where(_isPlayableAparatEpisode)
+        .toList(growable: false);
+  }
   if (!titleEligible(cartoon, release: release)) return const [];
   return cartoon.episodes
       .where((e) =>

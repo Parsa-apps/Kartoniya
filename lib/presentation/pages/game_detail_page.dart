@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/navigation/app_routes.dart';
 import '../../core/monetization/monetization_provider.dart';
-import 'plus_page.dart';
 import '../../core/services/app_haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -269,11 +268,11 @@ class GameDetailPage extends ConsumerWidget {
                     child: FilledButton.icon(
                       onPressed: canPlay
                           ? () => _startGame(context, ref)
-                          : () => pushAppPage<void>(context, const PlusPage()),
+                          : null,
                       icon: const Icon(Icons.play_arrow_rounded, size: 26),
-                      label: Text(
-                        canPlay ? 'شروع بازی' : 'مشاهدهٔ خرید اختیاری پلاس',
-                        style: const TextStyle(
+                      label: const Text(
+                        'شروع بازی',
+                        style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w800),
                       ),
                       style: FilledButton.styleFrom(

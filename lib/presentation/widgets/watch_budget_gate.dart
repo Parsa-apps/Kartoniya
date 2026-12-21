@@ -131,7 +131,7 @@ class _WatchBudgetGateState extends ConsumerState<WatchBudgetGate>
                       style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 12),
                   const Text(
-                    'زمان تماشای امروز تمام شده. فردا دوباره می‌تونی کارتون ببینی. بازی‌ها هنوز در دسترس هستند!',
+                    'زمان تماشای امروز تمام شده. فردا دوباره می‌تونی کارتون ببینی.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 22),

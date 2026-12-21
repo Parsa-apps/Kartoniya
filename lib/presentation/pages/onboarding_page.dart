@@ -70,7 +70,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       scene: KartoniyaScene.twilight,
       title: 'کنترل در دست والدین',
       description:
-          'از پروفایل خانه، ظاهر و زمان تماشا را تنظیم کنید؛ خرید فقط با تأیید پرداخت فروشگاه انجام می‌شود.',
+          'از پروفایل خانه، ظاهر و زمان تماشا را تنظیم کنید؛ همهٔ کارتون‌ها به‌صورت رایگان پخش می‌شوند.',
       color: AppColors.teal,
     ),
   ];

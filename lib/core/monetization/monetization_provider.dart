@@ -44,7 +44,8 @@ class MonetizationState {
   }
 
   bool canWatch(CartoonModel cartoon) =>
-      titleEligible(cartoon) && (isFreeCartoon(cartoon) || plusActive);
+      titleEligible(cartoon) &&
+      (isFreeCartoon(cartoon) || plusActive || !enabled);
 
   bool owns(PlusProduct product) =>
       product.id == PlusProduct.lifetime.id && plusActive;

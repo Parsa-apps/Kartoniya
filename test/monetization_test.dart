@@ -14,7 +14,7 @@ import 'package:kartoniya/data/providers/cartoons_provider.dart';
 import 'package:kartoniya/data/providers/games_provider.dart';
 import 'package:kartoniya/data/repositories/local_game_repository.dart';
 import 'package:kartoniya/presentation/pages/game_detail_page.dart';
-import 'package:kartoniya/presentation/pages/plus_page.dart';
+import 'package:kartoniya/core/services/app_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class TestGateway implements BillingGateway {
@@ -236,20 +236,7 @@ void main() {
               theme: AppTheme.lightTheme));
 
   testWidgets(
-      'Plus has direct profile entry without parental-gate dialog and QA no checkout',
-      (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final storage = await prefs();
-    await tester.pumpWidget(host(storage, const PlusPage()));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(PlusPage), findsOneWidget);
-    expect(find.text('نسخهٔ آزمایشی'), findsOneWidget);
-    expect(find.text('ادامه به خرید'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets('locked game cannot launch and direct optional page is available',
+      'game detail never shows Plus or purchase labels even if monetization flag is on',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -264,13 +251,10 @@ void main() {
           entitlementServerProvider.overrideWithValue(TestServer())
         ]));
     await tester.pump();
-    expect(find.text('شروع بازی'), findsNothing);
-    final see = find.text('مشاهدهٔ خرید اختیاری پلاس');
-    await tester.scrollUntilVisible(see, 220,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(see);
-    await tester.pumpAndSettle();
-    expect(find.byType(PlusPage), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('شروع بازی'), findsOneWidget);
+    expect(find.textContaining('پلاس'), findsNothing);
+    expect(find.textContaining('خرید'), findsNothing);
     expect(tester.takeException(), isNull);
   });
   test(
@@ -292,7 +276,7 @@ void main() {
     expect(visible.every((g) => basicGameIds.contains(g.id)), isTrue);
   });
   test(
-      'catalog locks 82 of 103 QA titles; store uses manifest free assignments',
+      'all 103 Aparat titles are free to watch in both store and non-store modes',
       () async {
     final qa =
         await LocalCartoonRepository(storeRelease: false).fetchCartoons();
@@ -301,22 +285,39 @@ void main() {
     const basic =
         MonetizationState(enabled: false, phase: BillingPhase.preview);
     expect(qa.length, 103);
-    expect(qa.where(basic.canWatch).length, 21);
-    expect(store.where(basic.canWatch).length, (store.length / 5).round());
+    expect(store.length, 103);
+    expect(qa.where(basic.canWatch).length, 103);
+    expect(store.where(basic.canWatch).length, 103);
+    expect(qa.every(isFreeCartoon), isTrue);
     expect(store.every((t) => t.verification.isReviewed), isTrue);
   });
 
   testWidgets(
-      'premium direct player path blocked in QA, no player until explicit review',
+      'Aparat title opens player budget gate directly without Plus or preview locks',
       (tester) async {
-    final storage = await prefs();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final day = AppPreferences.watchDay(DateTime.now());
+    SharedPreferences.setMockInitialValues({
+      'daily_watch_limit_minutes': 15,
+      'daily_watch_time': '$day:900',
+    });
+    final storage = await SharedPreferences.getInstance();
+
     final cartoons = await LocalCartoonRepository().fetchCartoons();
-    final premium = cartoons
-        .firstWhere((c) => !isFreeCartoon(c) && c.verification.isReviewed);
-    await tester.pumpWidget(host(
-        storage, PlayerPage(cartoon: premium, episode: premium.firstEpisode)));
-    expect(find.text('عنوان کارتونیا پلاس'), findsOneWidget);
-    expect(find.text('بازبینی آزمایشی بدون خرید'), findsOneWidget);
+    final cartoon = cartoons.firstWhere((c) => c.id == 'pending_001');
+    await tester.pumpWidget(
+      host(storage,
+          PlayerPage(cartoon: cartoon, episode: cartoon.firstEpisode)),
+    );
+    expect(find.text('وقت استراحت رسیده!'), findsOneWidget);
+    expect(find.text('عنوان کارتونیا پلاس'), findsNothing);
+    expect(find.text('این قسمت آزمایشی است'), findsNothing);
+    expect(find.text('بازبینی آزمایشی بدون خرید'), findsNothing);
     expect(find.byType(AparatPlayer), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }

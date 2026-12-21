@@ -9,7 +9,6 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/models/cartoon_model.dart';
-import '../../core/monetization/monetization_provider.dart';
 import '../../core/monetization/catalog.dart';
 import '../../domain/cartoon_popularity.dart';
 import '../../data/models/content_source.dart';
@@ -44,24 +43,17 @@ class CartoonCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isFavorite = ref.watch(favoritesProvider).contains(cartoon.id);
     final categoryColor = AppColors.categoryColor(cartoon.category);
-    final isPreview = cartoon.verification == VerificationStatus.preview;
     final int? views = publicViews(cartoon);
     final viewCount = views ?? 0;
     final hasViews = viewCount > 0;
-    final locked = !ref.watch(monetizationProvider).canWatch(cartoon);
-    final accessLabel = locked
-        ? 'پلاس'
-        : isFreeCartoon(cartoon)
-            ? 'رایگان'
-            : 'باز';
+    final accessLabel = isFreeCartoon(cartoon) ? 'رایگان' : 'باز';
     final progress =
         showProgress ? _maxProgress(ref.watch(watchHistoryProvider)) : 0.0;
 
     return Semantics(
       button: true,
       label: '${cartoon.title}، ${cartoon.category}'
-          '${isPreview ? '، آزمایشی' : ''}'
-          '${hasViews ? '، ${toFaDigits('$views')} بازدید' : ''}، $accessLabel${isPreview ? '، آزمایشی' : ''}',
+          '${hasViews ? '، ${toFaDigits('$views')} بازدید' : ''}، $accessLabel',
       child: PressableScale(
         onTap: onTap,
         pressedScale: .965,
@@ -132,15 +124,13 @@ class CartoonCard extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: isPreview
-                              ? const Color(0xFF145F65)
-                              : const Color(0xFF8A4600),
+                          color: const Color(0xFF8A4600),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           !cartoon.verification.isPlayable
                               ? 'به‌زودی'
-                              : '${rank == null ? '' : '#${toFaDigits('$rank')} · '}${locked ? '🔒 ' : ''}$accessLabel',
+                              : '${rank == null ? '' : '#${toFaDigits('$rank')} · '}$accessLabel',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -149,22 +139,7 @@ class CartoonCard extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    if (isPreview)
-                      PositionedDirectional(
-                          top: 8,
-                          end: 8,
-                          child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 3),
-                              decoration: BoxDecoration(
-                                  color: const Color(0xFF145F65),
-                                  borderRadius: BorderRadius.circular(8)),
-                              child: const Text('آزمایشی',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800)))),
-                    if (!isPreview && cartoon.ageRange.trim().isNotEmpty)
+                    if (cartoon.ageRange.trim().isNotEmpty)
                       PositionedDirectional(
                         top: 9,
                         end: 9,

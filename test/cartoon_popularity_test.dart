@@ -6,27 +6,25 @@ import 'package:kartoniya/domain/cartoon_popularity.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
-      'editorial choices are 1–3; remaining titles ranked by verified public view counts',
+      'editorial choices are 1–3; remaining titles ranked by public Aparat view counts',
       () async {
-    final qa =
-        await LocalCartoonRepository(storeRelease: false).fetchCartoons();
-    final ranked = rankedCartoons(qa.reversed);
+    final all = await LocalCartoonRepository(storeRelease: false).fetchCartoons();
+    final ranked = rankedCartoons(all.reversed);
     expect(ranked.length, 103);
     expect(ranked.take(3).map((c) => c.id), pinnedCartoons);
     expect(
-        ranked.take(3).every((c) =>
-            c.verification == VerificationStatus.preview &&
-            c.license == ContentLicense.unknown),
-        isTrue);
+      ranked.every((c) =>
+          c.verification.isReviewed && c.source == ContentSource.aparat),
+      isTrue,
+    );
     expect(ranked.every((c) => publicViews(c) != null), isTrue);
     for (var i = 4; i < ranked.length; i++) {
       expect(publicViews(ranked[i - 1])!,
           greaterThanOrEqualTo(publicViews(ranked[i])!));
     }
-    final store = rankedCartoons(
-        await LocalCartoonRepository(storeRelease: true).fetchCartoons());
-    expect(store.every((c) => c.releaseFree != null), isTrue);
-    expect(store.any((c) => pinnedCartoons.contains(c.id)), isFalse);
+    final store = await LocalCartoonRepository(storeRelease: true).fetchCartoons();
+    expect(store.map((c) => c.id).toSet(), all.map((c) => c.id).toSet());
+    expect(store.every((c) => c.releaseFree == true), isTrue);
     expect(store.every((c) => c.verification.isReviewed), isTrue);
   });
 }

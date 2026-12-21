@@ -10,7 +10,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/models/child_profile_model.dart';
 import '../../data/providers/cartoons_provider.dart';
-import 'plus_page.dart';
 import '../widgets/child_avatar.dart';
 import '../widgets/kartoniya_story_banner.dart';
 import 'about_us_page.dart';
@@ -135,15 +134,6 @@ class ProfilePage extends ConsumerWidget {
                         child: Column(
                           children: [
                             _ActionTile(
-                              icon: Icons.stars_rounded,
-                              color: AppColors.violet,
-                              title: 'کارتونیا پلاس',
-                              subtitle: 'خرید دائمی اختیاری',
-                              onTap: () =>
-                                  pushAppPage<void>(context, const PlusPage()),
-                            ),
-                            const Divider(indent: 72, endIndent: 16),
-                            _ActionTile(
                               icon: Icons.settings_rounded,
                               color: AppColors.sky,
                               title: 'تنظیمات والدین',
@@ -194,7 +184,7 @@ class ProfilePage extends ConsumerWidget {
                           icon: Icons.auto_awesome_rounded,
                           color: AppColors.goldDark,
                           title: 'Parsa Apps',
-                          subtitle: 'دربارهٔ سازنده و پشتیبانی تلگرام',
+                          subtitle: 'دربارهٔ سازنده و راه ارتباطی پشتیبانی',
                           onTap: () => pushAppPage<void>(
                             context,
                             const AboutUsPage(),

@@ -1,121 +1,138 @@
-// ignore_for_file: unused_import, unused_local_variable, unused_field, prefer_final_fields, dangling_library_doc_comments, deprecated_member_use, curly_braces_in_flow_control_structures, prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, unnecessary_null_comparison, invalid_constant, undefined_method, missing_required_argument, undefined_named_parameter
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
+import 'package:kartoniya/core/monetization/catalog.dart';
 import 'package:kartoniya/data/models/content_source.dart';
+import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('LocalCartoonRepository', () {
     test('کاتالوگ دارای شناسه‌های یکتا و قسمت قابل پخش است', () async {
-      final repository = LocalCartoonRepository();
-      final cartoons = await repository.fetchCartoons();
+      final cartoons = await LocalCartoonRepository().fetchCartoons();
 
       expect(cartoons, isNotEmpty);
-      expect(cartoons.map((item) => item.id).toSet().length, cartoons.length);
+      expect(cartoons.map((c) => c.id).toSet().length, cartoons.length);
       expect(
         cartoons.every(
           (cartoon) =>
+              cartoon.isActive &&
               cartoon.episodes.isNotEmpty &&
-              cartoon.episodes
-                  .every((episode) => episode.videoUrl.startsWith('https://')),
+              cartoon.activeEpisodes.isNotEmpty &&
+              cartoon.episodes.every(
+                  (episode) => episode.videoUrl.startsWith('https://')),
         ),
         isTrue,
       );
     });
 
-    test('۱۰۳ کارت و ۱۱۱ ویدئو با تفکیک محتوای تأییدشده و آزمایشی', () async {
+    test('۱۰۳ کارتون آپاراتی و ۱۱۱ ویدئو همه قابل پخش و بدون برچسب آزمایشی', () async {
       final cartoons =
           await LocalCartoonRepository(storeRelease: false).fetchCartoons();
       expect(cartoons.length, 103);
-      final verified =
-          cartoons.where((c) => c.verification.isReviewed).toList();
-      final previews = cartoons
-          .where((c) => c.verification == VerificationStatus.preview)
-          .toList();
-      expect(verified.length, 8);
-      expect(previews.length, 95);
-      expect(verified.every((c) => c.episodes.length == 2), isTrue);
+      expect(cartoons.every((c) => c.isActive), isTrue);
+      expect(cartoons.every((c) => c.source == ContentSource.aparat), isTrue);
+      expect(cartoons.every((c) => c.verification.isReviewed), isTrue);
+      expect(cartoons.every((c) => c.verification.isPlayable), isTrue);
+      expect(cartoons.every((c) => c.releaseFree == true), isTrue);
+      expect(cartoons.every(isFreeCartoon), isTrue);
+
       final episodes = cartoons.expand((c) => c.episodes).toList();
       expect(episodes.length, 111);
       expect(episodes.map((e) => e.id).toSet().length, 111);
       expect(episodes.map((e) => e.aparatVideoHash).toSet().length, 111);
+      expect(episodes.every((e) => e.aparatVideoHash != null), isTrue);
       expect(episodes.every((e) => e.aparatEmbedUri != null), isTrue);
       expect(episodes.every((e) => e.durationSeconds >= 30), isTrue);
       expect(episodes.every((e) => e.description.isNotEmpty), isTrue);
       expect(episodes.every((e) => e.isActive && e.verification.isPlayable),
           isTrue);
-      expect(episodes.any((e) => e.description.contains('منبع:')), isFalse);
-      expect(episodes.any((e) => e.videoUrl.contains('example.com')), isFalse);
+
+      for (final cartoon in cartoons) {
+        expect(titleEligible(cartoon, release: false), isTrue, reason: cartoon.id);
+        expect(titleEligible(cartoon, release: true), isTrue, reason: cartoon.id);
+        expect(eligibleEpisodes(cartoon, release: true).length,
+            cartoon.activeEpisodes.length,
+            reason: cartoon.id);
+        expect(eligibleEpisodes(cartoon, release: false).length,
+            cartoon.activeEpisodes.length,
+            reason: cartoon.id);
+        expect(cartoon.description.trim().isNotEmpty, isTrue);
+        for (final forbidden in ['آزمایش', 'مجوز', 'بازبینی', 'حقوق', 'منبع:']) {
+          expect(cartoon.description.contains(forbidden), isFalse,
+              reason: cartoon.id);
+          expect(cartoon.tags.any((t) => t.contains(forbidden)), isFalse,
+              reason: '${cartoon.id} tags');
+        }
+      }
       expect(
-          previews.every((c) =>
-              c.isActive &&
-              c.verification.isPlayable &&
-              c.license == ContentLicense.unknown &&
-              c.source == ContentSource.aparat &&
-              c.rating == 0 &&
-              c.ageRange.isEmpty &&
-              !c.isFeatured &&
-              c.episodes.length == 1 &&
-              c.firstEpisode.license == ContentLicense.unknown &&
-              c.firstEpisode.verification == VerificationStatus.preview),
-          isTrue);
-      expect(previews.map((c) => c.id).toSet(), {
-        'paw_patrol',
-        'super_why',
-        'minions',
-        for (var n = 1; n <= 92; n++) 'pending_${n.toString().padLeft(3, '0')}',
-      });
-    });
-
-    test('ساخت فروشگاهی محتوای بدون بازبینی و مجوز را حذف می‌کند', () async {
-      final approved =
-          await LocalCartoonRepository(storeRelease: true).fetchCartoons();
-      expect(
-          approved.every((c) =>
-              c.releaseFree != null &&
-              c.verification.isReviewed &&
-              c.source == ContentSource.creativeCommons &&
-              c.episodes.every((e) => e.approvedDirectUri != null)),
-          isTrue);
-    });
-
-    test('ویرایش مدل، مجوز نامشخص آزمایشی را حفظ می‌کند', () async {
-      final cartoons =
-          await LocalCartoonRepository(storeRelease: false).fetchCartoons();
-      final preview = cartoons
-          .firstWhere((c) => c.verification == VerificationStatus.preview);
-      expect(preview.copyWith(title: 'عنوان جدید').license,
-          ContentLicense.unknown);
-    });
-
-    test('دستهٔ همه در ابتدای فهرست قرار دارد', () async {
-      final categories = await LocalCartoonRepository().fetchCategories();
-      expect(categories.first.id, 'all');
-    });
-
-    test('کارتون‌های تأییدشده تصویر پوستر محلی یکتا دارند', () async {
-      final cartoons = await LocalCartoonRepository().fetchCartoons();
-      final verified =
-          cartoons.where((c) => c.verification.isReviewed).toList();
-      final assets = verified.map((c) => c.artworkAsset).toList();
-      expect(assets.every((a) => a != null), isTrue);
-      expect(assets.toSet().length, verified.length);
-      expect(
-        assets.every((a) =>
-            a!.startsWith('asset/images/posters/') && a.endsWith('.webp')),
-        isTrue,
+        episodes.any((e) =>
+            e.videoUrl.contains('example.com') ||
+            e.description.contains('منبع:')),
+        isFalse,
       );
     });
 
-    test('ظرفیت کامل: تعداد واقعی و وضعیت داخلی گزارش‌پذیر است', () async {
+    test('نسخهٔ فروشگاهی و غیرفروشگاهی دقیقاً کاتالوگ یکسانی دارند', () async {
+      final store =
+          await LocalCartoonRepository(storeRelease: true).fetchCartoons();
+      final normal =
+          await LocalCartoonRepository(storeRelease: false).fetchCartoons();
+      expect(store.map((c) => c.id).toList(),
+          normal.map((c) => c.id).toList());
+      expect(store.length, 103);
+      for (final cartoon in store) {
+        expect(cartoon.source, ContentSource.aparat);
+        expect(cartoon.hasAllValidHashes, isTrue);
+        expect(titleEligible(cartoon, release: true), isTrue);
+        expect(isFreeCartoon(cartoon), isTrue);
+      }
+    });
+
+    test('ویرایش مدل، مجوز و وضعیت و رایگان‌بودن را حفظ می‌کند', () async {
+      final cartoons =
+          await LocalCartoonRepository(storeRelease: false).fetchCartoons();
+      final item = cartoons.firstWhere((c) => c.id == 'felak');
+      final edited = item.copyWith(title: 'عنوان جدید');
+      expect(edited.title, 'عنوان جدید');
+      expect(edited.license, item.license);
+      expect(edited.verification, item.verification);
+      expect(edited.releaseFree, item.releaseFree);
+      expect(edited.artworkAsset, item.artworkAsset);
+    });
+
+    test('دستهٔ همه در ابتدای فهرست قرار دارد و هیچ دسته‌ای خالی نیست', () async {
       final repo = LocalCartoonRepository();
-      final all = await repo.fetchCartoons();
-      final cats = await repo.fetchCategories();
-      // گزارش فنی داخلی: منبع و وضعیت تأیید باید قابل دسترس باشد
-      expect(all.every((c) => c.source != null), isTrue);
-      expect(all.every((c) => c.verification != null), isTrue);
-      expect(cats.length, greaterThanOrEqualTo(10)); // دسته‌های جدید اضافه شده
-      expect(cats.first.id, 'all');
+      final categories = await repo.fetchCategories();
+      final cartoons = await repo.fetchCartoons();
+      expect(categories.first.id, 'all');
+      expect(categories.length, greaterThanOrEqualTo(10));
+      for (final category in categories.where((c) => c.id != 'all')) {
+        expect(cartoons.any((c) => c.category == category.name), isTrue,
+            reason: category.name);
+      }
+    });
+
+    test('فقط ۸ کارتون اصلی پوستر محلی دارند و بقیه تصویر برداری دارند', () async {
+      final cartoons = await LocalCartoonRepository().fetchCartoons();
+      final withPoster =
+          cartoons.where((c) => c.artworkAsset != null).toList();
+      expect(withPoster.map((c) => c.id).toSet(), {
+        'felak',
+        'alefba',
+        'math',
+        'bedtime',
+        'kitchen',
+        'rainbow',
+        'lab',
+        'melody',
+      });
+      final assets = withPoster.map((c) => c.artworkAsset!).toList();
+      expect(assets.toSet().length, 8);
+      expect(
+        assets.every((a) =>
+            a.startsWith('asset/images/posters/') && a.endsWith('.webp')),
+        isTrue,
+      );
+      expect(cartoons.length - withPoster.length, 95);
     });
   });
 }

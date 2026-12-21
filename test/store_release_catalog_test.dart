@@ -6,10 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kartoniya/core/theme/app_theme.dart';
 import 'package:kartoniya/data/providers/cartoons_provider.dart';
 import 'package:kartoniya/presentation/pages/cartoon_detail_page.dart';
-import 'package:kartoniya/presentation/pages/player_page.dart';
 import 'package:video_player/video_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartoniya/core/monetization/catalog.dart';
+import 'package:kartoniya/data/models/content_source.dart';
 import 'package:kartoniya/data/models/open_media_credit.dart';
 import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
 import 'package:kartoniya/data/repositories/store_release_catalog.dart';
@@ -53,24 +53,21 @@ Map<String, dynamic> fixture() => {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
-      'actual bundled release catalog never falls back to legacy; preflight requires content',
+      'bundled store catalog equals non-store Aparat catalog and is all playable',
       () async {
     final titles =
         await LocalCartoonRepository(storeRelease: true).fetchCartoons();
-    final legacy =
+    final normal =
         await LocalCartoonRepository(storeRelease: false).fetchCartoons();
-    expect(
-        titles
-            .map((c) => c.id)
-            .toSet()
-            .intersection(legacy.map((c) => c.id).toSet()),
-        isEmpty);
-    expect(titles.where(isFreeCartoon).length, (titles.length / 5).round());
+    expect(titles.length, 103);
+    expect(titles.map((c) => c.id).toList(),
+        normal.map((c) => c.id).toList());
+    expect(titles.every(isFreeCartoon), isTrue);
+    expect(titles.every((c) => c.source == ContentSource.aparat), isTrue);
     expect(titles.every((c) => titleEligible(c, release: true)), isTrue);
     if (const bool.fromEnvironment('KARTONIYA_REQUIRE_RELEASE_CATALOG')) {
       expect(titles.length, greaterThanOrEqualTo(5),
-          reason:
-              'Release requires reviewed, rights-approved nonempty catalog.');
+          reason: 'Release requires a nonempty playable catalog.');
     }
   });
   test(
@@ -92,8 +89,7 @@ void main() {
     expect(picks, isNotEmpty);
     expect(picks.every((p) => p.episode.approvedDirectUri != null), isTrue);
   });
-  testWidgets(
-      'locked direct title retains selectable source and license, no player',
+  testWidgets('detail page hides credit, source and license cards',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -113,18 +109,14 @@ void main() {
                 theme: AppTheme.lightTheme));
     await tester.pumpWidget(host(CartoonDetailPage(cartoon: title)));
     await tester.pump(const Duration(milliseconds: 600));
-    final source = find.text(title.firstEpisode.openCredit!.sourceUrl);
-    await tester.scrollUntilVisible(source, 150,
-        scrollable: find.byType(Scrollable).first);
-    expect(source, findsOneWidget);
-    expect(
-        find.text(title.firstEpisode.openCredit!.licenseUrl), findsOneWidget);
+    expect(find.textContaining('حقوق و منبع'), findsNothing);
+    expect(find.textContaining('مجوز'), findsNothing);
+    expect(find.text(title.firstEpisode.openCredit!.sourceUrl), findsNothing);
+    expect(find.text(title.firstEpisode.openCredit!.licenseUrl), findsNothing);
+    expect(find.text('شروع تماشا'), findsOneWidget);
+    expect(find.textContaining('پلاس'), findsNothing);
     expect(find.byType(VideoPlayer), findsNothing);
-    await tester.pumpWidget(
-        host(PlayerPage(cartoon: title, episode: title.firstEpisode)));
-    await tester.pump();
-    expect(find.text('عنوان کارتونیا پلاس'), findsOneWidget);
-    expect(find.byType(VideoPlayer), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   test('unknown, ambiguous or nonfile media URL blocked', () {

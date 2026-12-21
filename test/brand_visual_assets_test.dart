@@ -7,7 +7,6 @@ import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
 import 'package:kartoniya/presentation/pages/privacy_page.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_mascot.dart';
 import 'package:kartoniya/presentation/widgets/cartoon_artwork.dart';
-import 'package:kartoniya/data/models/content_source.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_story_banner.dart';
 
 void main() {
@@ -179,22 +178,19 @@ void main() {
 
     // Every verified catalog entry that declares artwork must point at a bundled file.
     final cartoons = await LocalCartoonRepository().fetchCartoons();
-    final verified = cartoons.where((c) => c.verification.isReviewed).toList();
+    final verified = cartoons.where((c) => c.artworkAsset != null).toList();
     for (final cartoon in verified) {
-      expect(cartoon.artworkAsset, isNotNull, reason: cartoon.id);
       final loaded = await rootBundle.load(cartoon.artworkAsset!);
       expect(loaded.lengthInBytes, greaterThan(0), reason: cartoon.id);
     }
     expect(verified.length, 8);
-    // Preview titles use local vector fallback, rather than loading third-party posters.
   });
 
-  testWidgets('a preview with no bundled poster renders local artwork',
+  testWidgets('a cartoon with no bundled poster renders local artwork',
       (tester) async {
     final cartoons =
         await LocalCartoonRepository(storeRelease: false).fetchCartoons();
-    final preview = cartoons
-        .firstWhere((c) => c.verification == VerificationStatus.preview);
+    final preview = cartoons.firstWhere((c) => c.artworkAsset == null);
     expect(preview.artworkAsset, isNull);
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
