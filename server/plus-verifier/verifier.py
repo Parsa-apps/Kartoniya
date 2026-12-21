@@ -53,13 +53,16 @@ def strict_json(text: str) -> object:
     return json.loads(text, object_pairs_hook=pairs, parse_constant=constant)
 
 
-def public_key(value: str) -> rsa.RSAPublicKey:
+def public_key(value: str, *, allow_legacy_myket_rsa1024: bool = False) -> rsa.RSAPublicKey:
     try:
         result = serialization.load_der_public_key(base64.b64decode(value, validate=True))
     except (ValueError, TypeError) as exc:
         raise ValueError("invalid store RSA public key") from exc
-    if not isinstance(result, rsa.RSAPublicKey) or result.key_size < 2048:
-        raise ValueError("store key must be RSA >=2048 bits")
+    if not isinstance(result, rsa.RSAPublicKey):
+        raise ValueError("store key must be RSA")
+    if result.key_size < 2048 and not (
+            allow_legacy_myket_rsa1024 and result.key_size == 1024):
+        raise ValueError("store key must be RSA >=2048 bits (Myket legacy exception requires explicit opt-in)")
     return result
 
 
@@ -204,6 +207,11 @@ class Endpoint:
                 raise UpstreamError("store identity mismatch")
         if receipt.kind != "inapp":
             raise UpstreamError("recurring purchases are not supported")
+        if self.store == "myket" and result.get("developerPayload") is not None:
+            original = strict_json(receipt.original_json)
+            payload = original.get("developerPayload") if isinstance(original, dict) else None
+            if not isinstance(payload, str) or result["developerPayload"] != payload:
+                raise UpstreamError("store payload mismatch")
         consumed = result.get("consumptionState", 0)
         if type(consumed) is not int or consumed != 0:
             return False, None
@@ -340,7 +348,13 @@ def env_store(name: str, env: Mapping[str,str]) -> Store | None:
             store=name, url_template=MYKET_PRODUCTS,
             method="POST", auth="myket", status_field="purchaseState",
         )
-    return Store(public_key(key), token, {"inapp": endpoint})
+    # Legacy key is issued by the Myket merchant panel. Only the exact
+    # 1024-bit format is accepted when explicitly enabled for Myket; the
+    # signed receipt must STILL pass authenticated store API verification.
+    legacy_myket = (name == "myket" and
+                    env.get("MYKET_ALLOW_LEGACY_RSA1024") == "true")
+    return Store(public_key(key, allow_legacy_myket_rsa1024=legacy_myket),
+                 token, {"inapp": endpoint})
 
 
 

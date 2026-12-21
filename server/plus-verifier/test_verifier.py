@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -14,15 +15,16 @@ class VerifierTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.store_key = rsa.generate_private_key(public_exponent=65537,key_size=2048)
+        cls.legacy_store_key = rsa.generate_private_key(public_exponent=65537,key_size=1024)
         cls.grant_key = rsa.generate_private_key(public_exponent=65537,key_size=3072)
         cls.now=1_800_000_000_000
         cls.installation="123e4567-e89b-12d3-a456-426614174000"
 
-    def receipt(self, sku="kartoniya_plus_lifetime", token="token-abc", kind="inapp", **changes):
+    def receipt(self, sku="kartoniya_plus_lifetime", token="token-abc", kind="inapp", signing_key=None, **changes):
         raw={"packageName":PACKAGE,"productId":sku,"purchaseToken":token,"purchaseState":0,"orderId":"fixture-only"}
         raw.update(changes)
         raw=json.dumps(raw,separators=(",",":"))
-        sig=self.store_key.sign(raw.encode(),padding.PKCS1v15(),hashes.SHA1())
+        sig=(signing_key or self.store_key).sign(raw.encode(),padding.PKCS1v15(),hashes.SHA1())
         return {"productId":sku,"token":token,"originalJson":raw,
                 "signature":base64.b64encode(sig).decode(),"kind":kind}
 
@@ -126,6 +128,71 @@ class VerifierTests(unittest.TestCase):
         self.assertIsNone(env_store("myket",{}))
         with self.assertRaises(ValueError):
             env_store("bazaar",{"BAZAAR_CONTRACT_CONFIRMED":"true"})
+
+    def test_myket_legacy_key_is_opt_in_not_bazaar_or_grant_signer(self):
+        legacy_public=base64.b64encode(self.legacy_store_key.public_key().public_bytes(
+            serialization.Encoding.DER,serialization.PublicFormat.SubjectPublicKeyInfo)).decode()
+        env={"MYKET_CONTRACT_CONFIRMED":"true","MYKET_ACCESS_TOKEN":"fixture",
+             "MYKET_PUBLIC_RSA_BASE64":legacy_public,"MYKET_LIFETIME_ENABLED":"true"}
+        with self.assertRaises(ValueError):
+            env_store("myket",env)
+        env["MYKET_ALLOW_LEGACY_RSA1024"]="true"
+        self.assertEqual(env_store("myket",env).key.key_size,1024)
+        env.update({"BAZAAR_CONTRACT_CONFIRMED":"true","BAZAAR_ACCESS_TOKEN":"fixture",
+                    "BAZAAR_PUBLIC_RSA_BASE64":legacy_public,"BAZAAR_LIFETIME_ENABLED":"true",
+                    "BAZAAR_ALLOW_LEGACY_RSA1024":"true"})
+        with self.assertRaises(ValueError):
+            env_store("bazaar",env)
+        with self.assertRaises(ValueError):
+            Service(self.legacy_store_key,{})
+        with self.assertRaises(ValueError):
+            Service(self.store_key,{})
+
+    def test_myket_legacy_wsgi_requires_authoritative_api_and_matching_payload(self):
+        legacy_public=base64.b64encode(self.legacy_store_key.public_key().public_bytes(
+            serialization.Encoding.DER,serialization.PublicFormat.SubjectPublicKeyInfo)).decode()
+        signed=self.receipt(signing_key=self.legacy_store_key,developerPayload="fixture-nonce")
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"grant.pem"
+            path.write_bytes(self.grant_key.private_bytes(serialization.Encoding.PEM,
+                serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
+            app=create_app({"KARTONIYA_GRANT_PRIVATE_KEY_FILE":str(path),
+                            "MYKET_CONTRACT_CONFIRMED":"true","MYKET_ACCESS_TOKEN":"fixture",
+                            "MYKET_PUBLIC_RSA_BASE64":legacy_public,"MYKET_LIFETIME_ENABLED":"true",
+                            "MYKET_ALLOW_LEGACY_RSA1024":"true"})
+        original_check=Endpoint.check
+        def invoke(receipt, upstream):
+            called=[]
+            def fake_api(url,method,headers,body):
+                called.append((url,method,headers,body))
+                self.assertEqual(url,MYKET_PRODUCTS.format(package=PACKAGE,sku="kartoniya_plus_lifetime"))
+                self.assertEqual((method,headers["X-Access-Token"],body),("POST","fixture",{"tokenId":"token-abc"}))
+                if isinstance(upstream,Exception):
+                    raise upstream
+                return upstream
+            def check(self,receipt,token,now):
+                return original_check(self,receipt,token,now,fake_api)
+            data=json.dumps(self.request([receipt])).encode()
+            statuses=[]
+            with patch.object(Endpoint,"check",check):
+                response=app({"REQUEST_METHOD":"POST","PATH_INFO":"/v1/verify",
+                  "CONTENT_TYPE":"application/json","CONTENT_LENGTH":str(len(data)),
+                  "wsgi.input":io.BytesIO(data)},lambda status,headers:statuses.append(status))
+            return statuses[0],json.loads(b"".join(response)),called
+        status,body,calls=invoke(signed,{"purchaseState":0,"developerPayload":"fixture-nonce"})
+        self.assertEqual(status,"200 OK")
+        self.assertEqual(self.claims(body)["packIds"],["kartoniya_plus_lifetime"])
+        self.assertEqual(len(calls),1)
+        status,body,calls=invoke(signed,{"purchaseState":2})
+        self.assertEqual((status,self.claims(body)["packIds"],len(calls)),("200 OK",[],1))
+        for upstream in [UpstreamError("outage"),{"purchaseState":0,"developerPayload":"unknown"}]:
+            status,body,calls=invoke(signed,upstream)
+            self.assertEqual((status,len(calls)),("503 Service Unavailable",1))
+            self.assertNotIn("signedGrant",body)
+        forged={**signed,"originalJson":signed["originalJson"]+" "}
+        status,body,calls=invoke(forged,{"purchaseState":0})
+        self.assertEqual((status,len(calls)),("400 Bad Request",0))
+        self.assertNotIn("signedGrant",body)
 
     def test_wsgi_returns_no_store_data_and_has_no_cache(self):
         app=create_app(service=self.service())
