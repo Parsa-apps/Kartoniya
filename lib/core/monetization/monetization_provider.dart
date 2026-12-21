@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/game_model.dart';
+import '../../data/models/cartoon_model.dart';
 import 'billing_gateway.dart';
 import 'catalog.dart';
 
-/// Opt-in only. Ordinary builds, including all QA APKs, retain every game.
+/// Store checkout is separate from title-access policy; QA never buys.
 final monetizationEnabledProvider = Provider<bool>((ref) =>
     const bool.fromEnvironment('KARTONIYA_ENABLE_MONETIZATION',
         defaultValue: false));
@@ -41,6 +42,9 @@ class MonetizationState {
     if (!enabled) return true;
     return packForGame(game) == null || plusActive;
   }
+
+  bool canWatch(CartoonModel cartoon) =>
+      titleEligible(cartoon) && (isFreeCartoon(cartoon) || plusActive);
 
   bool owns(PlusProduct product) =>
       product.id == PlusProduct.lifetime.id && plusActive;

@@ -9,14 +9,11 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/models/child_profile_model.dart';
-import '../../data/providers/achievements_provider.dart';
 import '../../data/providers/cartoons_provider.dart';
-import '../global_widgets/parental_gate_widget.dart';
 import 'plus_page.dart';
 import '../widgets/child_avatar.dart';
 import '../widgets/kartoniya_story_banner.dart';
 import 'about_us_page.dart';
-import 'achievements_page.dart';
 import 'privacy_page.dart';
 import 'settings_page.dart';
 
@@ -30,283 +27,260 @@ class ProfilePage extends ConsumerWidget {
     final favorites = ref.watch(favoritesProvider);
     final history = ref.watch(watchHistoryProvider);
     final themeMode = ref.watch(themeModeProvider);
-    final achievements = ref.watch(achievementsProvider);
-    final unlockedAchievements =
-        achievements.where((item) => item.unlocked).length;
-    final stars = ref.watch(earnedStarsProvider);
-    final achievementsSubtitle = unlockedAchievements == achievements.length
-        ? 'همهٔ ${toFaDigits('${achievements.length}')} نشان • ${toFaDigits('$stars')} ستاره'
-        : '${toFaDigits('$unlockedAchievements')} از ${toFaDigits('${achievements.length}')} نشان • ${toFaDigits('$stars')} ستاره';
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                child: KartoniyaStoryBanner(
-                  scene: KartoniyaScene.twilight,
-                  height: 172,
-                  eyebrow: 'پروفایل کودک',
-                  title: child.hasName
-                      ? 'سلام ${child.name}!'
-                      : 'دنیای کوچولوی شما',
-                  subtitle: 'نام، سن و آواتار فقط روی همین دستگاه می‌ماند',
-                  semanticLabel: 'پروفایل کودک در کارتونیا',
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: StaggeredReveal(
-                index: 0,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.pageMargin,
-                    8,
-                    AppTheme.pageMargin,
-                    0,
-                  ),
-                  child: _ChildCard(
-                    child: child,
-                    onEdit: () => _editChild(context, child),
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: StaggeredReveal(
-                index: 1,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.pageMargin,
-                    12,
-                    AppTheme.pageMargin,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _StatCard(
-                          icon: Icons.favorite_rounded,
-                          color: AppColors.pink,
-                          value: favorites.length,
-                          label: 'علاقه‌مندی',
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _StatCard(
-                          icon: Icons.play_circle_fill_rounded,
-                          color: AppColors.sky,
-                          value: history.length,
-                          label: 'ادامهٔ تماشا',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: StaggeredReveal(
-                index: 3,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.pageMargin,
-                    12,
-                    AppTheme.pageMargin,
-                    0,
-                  ),
-                  child: Card(
-                    child: _ActionTile(
-                      icon: Icons.emoji_events_rounded,
-                      color: AppColors.goldDark,
-                      title: 'دستاوردهای کودک',
-                      subtitle: achievementsSubtitle,
-                      onTap: () =>
-                          pushAppPage<void>(context, const AchievementsPage()),
+    return Scaffold(
+      backgroundColor: context.pageBackground,
+      appBar: AppBar(title: const Text('پروفایل و تنظیمات')),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                    child: KartoniyaStoryBanner(
+                      scene: KartoniyaScene.twilight,
+                      height: 172,
+                      eyebrow: 'پروفایل کودک',
+                      title: child.hasName
+                          ? 'سلام ${child.name}!'
+                          : 'دنیای کوچولوی شما',
+                      subtitle: 'نام، سن و آواتار فقط روی همین دستگاه می‌ماند',
+                      semanticLabel: 'پروفایل کودک در کارتونیا',
                     ),
                   ),
                 ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pageMargin,
-                  22,
-                  AppTheme.pageMargin,
-                  10,
-                ),
-                child: Text(
-                  'کنترل و تنظیمات',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: StaggeredReveal(
-                index: 2,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTheme.pageMargin,
-                  ),
-                  child: Card(
-                    child: Column(
-                      children: [
-                        _ActionTile(
-                          icon: Icons.stars_rounded,
-                          color: AppColors.violet,
-                          title: 'کارتونیا پلاس',
-                          subtitle: 'خرید دائمی اختیاری',
-                          onTap: () =>
-                              pushAppPage<void>(context, const PlusPage()),
-                        ),
-                        const Divider(indent: 72, endIndent: 16),
-                        _ActionTile(
-                          icon: Icons.lock_outline_rounded,
-                          color: AppColors.sky,
-                          title: 'تنظیمات والدین',
-                          subtitle: 'ظاهر، پخش و مدیریت داده‌های محلی',
-                          onTap: () => _openSettings(context),
-                        ),
-                        const Divider(indent: 72, endIndent: 16),
-                        SwitchListTile.adaptive(
-                          value: themeMode == ThemeMode.dark,
-                          onChanged: (value) {
-                            ref.read(themeModeProvider.notifier).setMode(
-                                  value ? ThemeMode.dark : ThemeMode.light,
-                                );
-                          },
-                          secondary: const Icon(Icons.dark_mode_outlined),
-                          title: const Text('حالت تاریک'),
-                          subtitle: const Text('برای تماشای راحت‌تر در شب'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pageMargin,
-                  22,
-                  AppTheme.pageMargin,
-                  10,
-                ),
-                child: Text(
-                  'درباره و پشتیبانی',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: StaggeredReveal(
-                index: 3,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTheme.pageMargin,
-                  ),
-                  child: Card(
-                    child: _ActionTile(
-                      icon: Icons.auto_awesome_rounded,
-                      color: AppColors.goldDark,
-                      title: 'Parsa Apps',
-                      subtitle: 'دربارهٔ سازنده و پشتیبانی تلگرام',
-                      onTap: () => pushAppPage<void>(
-                        context,
-                        const AboutUsPage(),
+                SliverToBoxAdapter(
+                  child: StaggeredReveal(
+                    index: 0,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.pageMargin,
+                        8,
+                        AppTheme.pageMargin,
+                        0,
+                      ),
+                      child: _ChildCard(
+                        child: child,
+                        onEdit: () => _editChild(context, child),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pageMargin,
-                  22,
-                  AppTheme.pageMargin,
-                  110,
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
-                    onTap: () => pushAppPage<void>(
-                      context,
-                      const PrivacyPage(),
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.tealSoft.withOpacity(
-                          context.isDarkMode ? .10 : 1,
-                        ),
-                        borderRadius:
-                            BorderRadius.circular(AppTheme.radiusLarge),
-                        border: Border.all(
-                          color: AppColors.teal.withOpacity(.25),
-                        ),
+                SliverToBoxAdapter(
+                  child: StaggeredReveal(
+                    index: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.pageMargin,
+                        12,
+                        AppTheme.pageMargin,
+                        0,
                       ),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.privacy_tip_outlined,
-                            color: AppColors.tealDeep,
-                          ),
-                          const SizedBox(width: 10),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'حریم خصوصی و داده‌ها',
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium,
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  'پروفایل کودک روی دستگاه می‌ماند؛ پخش ویدئو به سرویس میزبان متصل می‌شود.',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.copyWith(
-                                        color: context.secondaryTextColor,
-                                      ),
-                                ),
-                              ],
+                            child: _StatCard(
+                              icon: Icons.favorite_rounded,
+                              color: AppColors.pink,
+                              value: favorites.length,
+                              label: 'علاقه‌مندی',
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          const Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 15,
-                            color: AppColors.tealDeep,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _StatCard(
+                              icon: Icons.play_circle_fill_rounded,
+                              color: AppColors.sky,
+                              value: history.length,
+                              label: 'ادامهٔ تماشا',
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
                 ),
-              ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTheme.pageMargin,
+                      22,
+                      AppTheme.pageMargin,
+                      10,
+                    ),
+                    child: Text(
+                      'کنترل و تنظیمات',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: StaggeredReveal(
+                    index: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTheme.pageMargin,
+                      ),
+                      child: Card(
+                        child: Column(
+                          children: [
+                            _ActionTile(
+                              icon: Icons.stars_rounded,
+                              color: AppColors.violet,
+                              title: 'کارتونیا پلاس',
+                              subtitle: 'خرید دائمی اختیاری',
+                              onTap: () =>
+                                  pushAppPage<void>(context, const PlusPage()),
+                            ),
+                            const Divider(indent: 72, endIndent: 16),
+                            _ActionTile(
+                              icon: Icons.settings_rounded,
+                              color: AppColors.sky,
+                              title: 'تنظیمات والدین',
+                              subtitle: 'ظاهر، پخش و مدیریت داده‌های محلی',
+                              onTap: () => _openSettings(context),
+                            ),
+                            const Divider(indent: 72, endIndent: 16),
+                            SwitchListTile.adaptive(
+                              value: themeMode == ThemeMode.dark,
+                              onChanged: (value) {
+                                ref.read(themeModeProvider.notifier).setMode(
+                                      value ? ThemeMode.dark : ThemeMode.light,
+                                    );
+                              },
+                              secondary: const Icon(Icons.dark_mode_outlined),
+                              title: const Text('حالت تاریک'),
+                              subtitle: const Text('برای تماشای راحت‌تر در شب'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTheme.pageMargin,
+                      22,
+                      AppTheme.pageMargin,
+                      10,
+                    ),
+                    child: Text(
+                      'درباره و پشتیبانی',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: StaggeredReveal(
+                    index: 3,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTheme.pageMargin,
+                      ),
+                      child: Card(
+                        child: _ActionTile(
+                          icon: Icons.auto_awesome_rounded,
+                          color: AppColors.goldDark,
+                          title: 'Parsa Apps',
+                          subtitle: 'دربارهٔ سازنده و پشتیبانی تلگرام',
+                          onTap: () => pushAppPage<void>(
+                            context,
+                            const AboutUsPage(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTheme.pageMargin,
+                      22,
+                      AppTheme.pageMargin,
+                      110,
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius:
+                            BorderRadius.circular(AppTheme.radiusLarge),
+                        onTap: () => pushAppPage<void>(
+                          context,
+                          const PrivacyPage(),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.tealSoft.withOpacity(
+                              context.isDarkMode ? .10 : 1,
+                            ),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLarge),
+                            border: Border.all(
+                              color: AppColors.teal.withOpacity(.25),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.privacy_tip_outlined,
+                                color: AppColors.tealDeep,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'حریم خصوصی و داده‌ها',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'پروفایل کودک روی دستگاه می‌ماند؛ پخش ویدئو به سرویس میزبان متصل می‌شود.',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: context.secondaryTextColor,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                size: 15,
+                                color: AppColors.tealDeep,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Future<void> _openSettings(BuildContext context) async {
-    final allowed = await showParentalGate(context);
-    if (!allowed || !context.mounted) return;
     await pushAppPage<void>(context, const SettingsPage());
   }
 

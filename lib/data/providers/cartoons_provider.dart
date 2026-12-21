@@ -9,6 +9,7 @@ import '../../core/services/app_haptics.dart';
 import '../../core/services/app_preferences.dart';
 import '../../core/utils/text_normalizer.dart';
 import '../../domain/repositories/cartoon_repository.dart';
+import '../../domain/cartoon_popularity.dart';
 import '../models/cartoon_model.dart';
 import '../models/child_profile_model.dart';
 import '../repositories/local_cartoon_repository.dart';
@@ -28,7 +29,10 @@ final cartoonRepositoryProvider = Provider<CartoonRepository>((ref) {
 });
 
 final cartoonsProvider = FutureProvider<List<CartoonModel>>((ref) {
-  return ref.watch(cartoonRepositoryProvider).fetchCartoons();
+  return ref
+      .watch(cartoonRepositoryProvider)
+      .fetchCartoons()
+      .then(rankedCartoons);
 });
 
 final categoriesProvider = FutureProvider<List<CategoryModel>>((ref) {
@@ -63,8 +67,8 @@ final newCartoonsProvider = FutureProvider<List<CartoonModel>>((ref) async {
 });
 
 final popularCartoonsProvider = FutureProvider<List<CartoonModel>>((ref) async {
-  final cartoons = await ref.watch(verifiedCartoonsProvider.future);
-  final sorted = [...cartoons]..sort((a, b) => b.rating.compareTo(a.rating));
+  final cartoons = await ref.watch(cartoonsProvider.future);
+  final sorted = rankedCartoons(cartoons.where((c) => c.isActive));
   return List.unmodifiable(sorted);
 });
 
@@ -125,7 +129,7 @@ final searchResultsProvider = FutureProvider<List<CartoonModel>>((ref) async {
       searchRelevanceScore(b, query),
     );
     if (score != 0) return score; // امتیاز کمتر یعنی مرتبط‌تر
-    return b.rating.compareTo(a.rating);
+    return comparePopularity(a, b);
   });
   return List.unmodifiable(matches);
 });

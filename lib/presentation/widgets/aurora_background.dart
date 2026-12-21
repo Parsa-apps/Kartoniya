@@ -77,9 +77,9 @@ class _AuroraBackgroundState extends State<AuroraBackground>
                       Color(0xFF0C1322),
                     ]
                   : const [
-                      Color(0xFFEAF5FF),
-                      AppColors.lightBackground,
-                      Color(0xFFF6FBFF),
+                      Color(0xFFE7F8FF),
+                      Color(0xFFF7F5FF),
+                      Color(0xFFFFFBEC),
                     ],
             ),
           ),
@@ -190,6 +190,35 @@ class _AuroraPainter extends CustomPainter {
           stops: const [0, 1],
         ).createShader(Rect.fromCircle(center: Offset(dx, dy), radius: r));
       canvas.drawCircle(Offset(dx, dy), r, paint);
+    }
+
+    // Tiny, quiet illustrated confetti behind content. The positions are
+    // deterministic with an extremely slow drift; they never block input.
+    for (var i = 0; i < 13; i++) {
+      final x = ((i * .381 + .06) % 1) * size.width;
+      final y =
+          ((i * .217 + .14) % 1) * size.height + math.sin(angle + i) * 2.8;
+      final r = i.isEven ? 2.0 : 4.0;
+      final color = [
+        AppColors.sky,
+        AppColors.violet,
+        AppColors.gold,
+        AppColors.teal
+      ][i % 4]
+          .withOpacity(isDark ? .10 : .13);
+      final paint = Paint()..color = color;
+      if (i.isEven) {
+        canvas.drawCircle(Offset(x, y), r, paint);
+      } else {
+        final p = Path()
+          ..moveTo(x, y - r)
+          ..quadraticBezierTo(x + r * .20, y - r * .20, x + r, y)
+          ..quadraticBezierTo(x + r * .20, y + r * .20, x, y + r)
+          ..quadraticBezierTo(x - r * .20, y + r * .20, x - r, y)
+          ..quadraticBezierTo(x - r * .20, y - r * .20, x, y - r)
+          ..close();
+        canvas.drawPath(p, paint);
+      }
     }
   }
 

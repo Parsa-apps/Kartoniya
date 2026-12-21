@@ -6,7 +6,7 @@ import '../../core/monetization/monetization_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
-import '../../data/providers/games_provider.dart';
+import '../../data/providers/cartoons_provider.dart';
 
 /// Optional family offering; no price is guessed, no in-app ads, timers,
 /// urgency or prompts in children's play flow. Native checkout is the only
@@ -18,7 +18,9 @@ class PlusPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(monetizationProvider);
     final controller = ref.read(monetizationProvider.notifier);
-    final games = ref.watch(gamesProvider).valueOrNull ?? [];
+    final titles = ref.watch(cartoonsProvider).valueOrNull ?? [];
+    final freeCount = titles.where(isFreeCartoon).length;
+    final paidCount = titles.length - freeCount;
     final storeName = state.store == StoreKind.bazaar
         ? 'بازار'
         : state.store == StoreKind.myket
@@ -59,7 +61,7 @@ class PlusPage extends ConsumerWidget {
                                                           FontWeight.w800))),
                                     ]),
                                     const SizedBox(height: 12),
-                                    Text('۷۵ بازی اختصاصی با یک پرداخت',
+                                    Text('دسترسی دائمی به عنوان‌های پلاس',
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleLarge
@@ -68,7 +70,7 @@ class PlusPage extends ConsumerWidget {
                                                 fontWeight: FontWeight.w800)),
                                     const SizedBox(height: 8),
                                     const Text(
-                                        'انتخابی اختیاری برای خانواده؛ بازی‌های پایه، کنترل زمان تماشا و حریم خصوصی رایگان می‌مانند.',
+                                        'انتخابی اختیاری برای خانواده؛ عنوان‌های رایگان، کنترل زمان تماشا و حریم خصوصی رایگان می‌مانند.',
                                         style: TextStyle(
                                             color: Colors.white, height: 1.7)),
                                   ])),
@@ -103,8 +105,8 @@ class PlusPage extends ConsumerWidget {
                                         const SizedBox(height: 6),
                                         Text(
                                             !state.enabled
-                                                ? 'در این نسخه پرداخت غیرفعال است و همهٔ بازی‌ها برای تست باز هستند.'
-                                                : 'قیمت فقط از $storeName دریافت می‌شود. بعد از تأیید خرید، همهٔ بازی‌ها بدون تمدید باز می‌شوند.',
+                                                ? 'در این نسخه پرداخت غیرفعال است. عنوان‌های پلاس قفل‌اند؛ گزینهٔ بازبینی آزمایشی صرفاً برای بررسی محتواست.'
+                                                : 'قیمت فقط از $storeName دریافت می‌شود. بعد از تأیید خرید، عنوان‌های دارای مجوز بدون تمدید باز می‌شوند.',
                                             style: Theme.of(context)
                                                 .textTheme
                                                 .bodyMedium),
@@ -121,20 +123,18 @@ class PlusPage extends ConsumerWidget {
                                         ],
                                       ]))),
                           const SizedBox(height: 18),
-                          Text('۲۵ بازی رایگان + ۷۵ بازی اختصاصی',
+                          Text(
+                              '${toFaDigits('$freeCount')} عنوان رایگان · ${toFaDigits('$paidCount')} عنوان پلاس',
                               style: Theme.of(context).textTheme.titleLarge),
                           const SizedBox(height: 6),
                           const Text(
-                              'یک‌بار خرید؛ بدون تمدید، اشتراک یا هزینهٔ دوره‌ای. پس از تأیید خرید، بازی‌های فعلی پلاس آفلاین هم قابل استفاده‌اند.'),
+                              'یک‌بار خرید بدون هزینهٔ دوره‌ای. پخش ویدئوها نیازمند اینترنت و دسترسی میزبان است. عنوان‌های آزمایشی نه محصول فروشی هستند و نه تأیید تجاری شده‌اند.'),
                           const SizedBox(height: 10),
                           _ProductCard(
                               product: PlusProduct.lifetime,
                               offer: offered[PlusProduct.lifetime.id],
                               state: state,
-                              gameCount: games
-                                  .where((g) =>
-                                      g.isPlayable && packForGame(g) != null)
-                                  .length,
+                              gameCount: paidCount,
                               onBuy: () => _confirm(context, ref,
                                   offered[PlusProduct.lifetime.id]!)),
                           const SizedBox(height: 12),
@@ -238,7 +238,7 @@ class _ProductCard extends StatelessWidget {
                       Text(product.description,
                           style: Theme.of(context).textTheme.bodyMedium),
                       if (gameCount != null && gameCount! > 0)
-                        Text('${toFaDigits('$gameCount')} بازی اختصاصی',
+                        Text('${toFaDigits('$gameCount')} عنوان پلاس',
                             style: Theme.of(context).textTheme.bodySmall),
                     ])),
               ]),

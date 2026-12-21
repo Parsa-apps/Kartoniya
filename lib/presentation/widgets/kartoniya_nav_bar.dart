@@ -4,17 +4,20 @@ import '../../core/services/app_haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import 'cartoon_nav_icon.dart';
 
 class KartoniyaNavItem {
   const KartoniyaNavItem({
     required this.icon,
     required this.activeIcon,
     required this.label,
+    this.kind,
   });
 
   final IconData icon;
   final IconData activeIcon;
   final String label;
+  final CartoonNavKind? kind;
 }
 
 /// نوار پیمایش پایین اختصاصی کارتونیا: شناور، کاملاً گرد، با نشانگر
@@ -37,7 +40,15 @@ class KartoniyaNavBar extends StatelessWidget {
     final duration = context.motion.dur(AppMotion.soft);
     // گرادیان برند آبی روشن است؛ یا متن سرمه‌ای روی همان آبی شاد می‌نشیند
     // یا آبی کمی تیره می‌شود و متن سفید می‌ماند. هر دو مسیر >۴٫۵:۱.
+    final illustrated = items.any((item) => item.kind != null);
+    final accent = items[selectedIndex].kind?.accent ?? AppColors.sky;
+    final surface = isDark ? AppColors.darkSurfaceAlt : Colors.white;
+    final illustratedMarker =
+        Color.alphaBlend(accent.withOpacity(.19), surface);
     final marker = AppColors.gradientAndText(AppColors.primaryGradient);
+    final activeColor = illustrated
+        ? AppColors.readableOn(illustratedMarker, context.primaryTextColor)
+        : marker.foreground;
 
     return SafeArea(
       top: false,
@@ -48,13 +59,13 @@ class KartoniyaNavBar extends StatelessWidget {
         ),
         child: Container(
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurfaceAlt : Colors.white,
+            color: surface,
             borderRadius: BorderRadius.circular(AppTheme.radiusXLarge),
             border: Border.all(color: context.softBorderColor),
             boxShadow: AppTheme.mediumShadow(context),
           ),
-          height: 66,
-          padding: const EdgeInsets.all(7),
+          height: illustrated ? 86 : 66,
+          padding: EdgeInsets.all(illustrated ? 5 : 7),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final itemWidth = constraints.maxWidth / items.length;
@@ -69,10 +80,16 @@ class KartoniyaNavBar extends StatelessWidget {
                     width: itemWidth - 4,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: marker.gradient,
+                        gradient: illustrated ? null : marker.gradient,
+                        color: illustrated ? illustratedMarker : null,
+                        border: illustrated
+                            ? Border.all(
+                                color: accent.withOpacity(.42), width: 1.3)
+                            : null,
                         borderRadius:
                             BorderRadius.circular(AppTheme.radiusLarge),
-                        boxShadow: AppTheme.glow(AppColors.sky, opacity: .38),
+                        boxShadow: AppTheme.glow(accent,
+                            opacity: illustrated ? .14 : .38),
                       ),
                       child: const SizedBox.expand(),
                     ),
@@ -84,7 +101,7 @@ class KartoniyaNavBar extends StatelessWidget {
                           child: _NavButton(
                             item: items[i],
                             selected: i == selectedIndex,
-                            activeColor: marker.foreground,
+                            activeColor: activeColor,
                             duration: duration,
                             onTap: () {
                               if (i == selectedIndex) return;
@@ -122,7 +139,11 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final idleColor = context.secondaryTextColor;
+    final idleColor = item.kind == CartoonNavKind.buy
+        ? AppColors.readableOn(
+            context.isDarkMode ? AppColors.darkSurfaceAlt : Colors.white,
+            context.isDarkMode ? AppColors.goldLight : AppColors.goldDark)
+        : context.secondaryTextColor;
     return Semantics(
       button: true,
       selected: selected,
@@ -136,32 +157,47 @@ class _NavButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedSwitcher(
-                duration: duration,
-                switchInCurve: AppMotion.curveStandard,
-                switchOutCurve: Curves.easeIn,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: .75, end: 1).animate(animation),
-                    child: child,
+              if (item.kind != null)
+                AnimatedScale(
+                  duration: duration,
+                  curve: AppMotion.curveStandard,
+                  scale: selected ? 1.07 : .96,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => CartoonNavIcon(
+                      kind: item.kind!,
+                      size: constraints.maxWidth.clamp(34.0, 47.0),
+                      selected: selected,
+                    ),
+                  ),
+                )
+              else
+                AnimatedSwitcher(
+                  duration: duration,
+                  switchInCurve: AppMotion.curveStandard,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale:
+                          Tween<double>(begin: .75, end: 1).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  // AnimatedSwitcher needs a real child. Constructing the Icon
+                  // inside transitionBuilder left it with no child to render.
+                  child: Icon(
+                    selected ? item.activeIcon : item.icon,
+                    key: ValueKey(selected),
+                    size: 23,
+                    color: selected ? activeColor : idleColor,
                   ),
                 ),
-                // AnimatedSwitcher needs a real child. Constructing the Icon
-                // inside transitionBuilder left it with no child to render.
-                child: Icon(
-                  selected ? item.activeIcon : item.icon,
-                  key: ValueKey(selected),
-                  size: 23,
-                  color: selected ? activeColor : idleColor,
-                ),
-              ),
-              const SizedBox(height: 2),
+              SizedBox(height: item.kind == null ? 2 : 3),
               Flexible(
                 child: AnimatedDefaultTextStyle(
                   duration: duration,
                   style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                        fontSize: 10,
+                        fontSize: item.kind == null ? 10 : 10.5,
                         color: selected ? activeColor : idleColor,
                         fontWeight:
                             selected ? FontWeight.w800 : FontWeight.w600,

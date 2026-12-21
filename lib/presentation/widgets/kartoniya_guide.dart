@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import 'cartoon_nav_icon.dart';
 
 /// A bundled, illustrated greeting character. Only the illustration is
 /// shipped; it contains no profile data and never needs a network request.
@@ -42,7 +43,14 @@ class KartoniyaGuideSticker extends StatelessWidget {
   }
 }
 
-enum GuideDestination { games, categories, search, favorites, cinema, parents }
+enum GuideDestination {
+  popular,
+  categories,
+  search,
+  favorites,
+  cinema,
+  parents
+}
 
 /// Compact, discoverable entrance beside the core home features.
 class KartoniyaGuideCard extends StatelessWidget {
@@ -90,7 +98,7 @@ class KartoniyaGuideCard extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w900)),
                     const SizedBox(height: 4),
                     Text(
-                      'سلام! دوست داری بریم بازی کنیم یا کارتون ببینیم؟',
+                      'سلام! چه کارتونی دوست داری ببینیم؟',
                       style: context.appText.bodySmall
                           ?.copyWith(color: context.secondaryTextColor),
                     ),
@@ -123,11 +131,11 @@ class _GuideSheet extends StatelessWidget {
 
   static const _destinations = [
     (
-      GuideDestination.games,
-      Icons.videogame_asset_rounded,
-      AppColors.violet,
-      'بازی کنیم',
-      'بازی‌های فکری و سرگرمی'
+      GuideDestination.popular,
+      Icons.local_fire_department_rounded,
+      AppColors.coral,
+      'محبوب‌ها را ببین',
+      'رتبه‌بندی کارتون‌های پرطرفدار'
     ),
     (
       GuideDestination.categories,
@@ -161,8 +169,8 @@ class _GuideSheet extends StatelessWidget {
       GuideDestination.parents,
       Icons.family_restroom_rounded,
       AppColors.coral,
-      'بخش والدین',
-      'تنظیمات و امکانات خانواده'
+      'پروفایل و تنظیمات',
+      'ظاهر و امکانات خانواده'
     ),
   ];
 
@@ -223,10 +231,19 @@ class _GuideSheet extends StatelessWidget {
                           accent.withOpacity(.16), context.surfaceColor),
                       borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
                     ),
-                    child: Icon(
-                      icon,
-                      color: AppColors.readableOn(context.surfaceColor, accent),
-                    ),
+                    child: switch (destination) {
+                      GuideDestination.popular => const CartoonNavIcon(
+                          kind: CartoonNavKind.popular, size: 37),
+                      GuideDestination.categories => const CartoonNavIcon(
+                          kind: CartoonNavKind.categories, size: 37),
+                      GuideDestination.search => const CartoonNavIcon(
+                          kind: CartoonNavKind.search, size: 37),
+                      GuideDestination.favorites => const CartoonNavIcon(
+                          kind: CartoonNavKind.favorite, size: 37),
+                      _ => Icon(icon,
+                          color: AppColors.readableOn(
+                              context.surfaceColor, accent)),
+                    },
                   ),
                   title: Text(label,
                       style: const TextStyle(fontWeight: FontWeight.w800)),

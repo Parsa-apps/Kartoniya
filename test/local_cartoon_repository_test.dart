@@ -22,22 +22,22 @@ void main() {
       );
     });
 
-    test('۱۰۰ کارت و ۱۰۸ ویدئو با تفکیک محتوای تأییدشده و آزمایشی', () async {
+    test('۱۰۳ کارت و ۱۱۱ ویدئو با تفکیک محتوای تأییدشده و آزمایشی', () async {
       final cartoons =
           await LocalCartoonRepository(storeRelease: false).fetchCartoons();
-      expect(cartoons.length, 100);
+      expect(cartoons.length, 103);
       final verified =
           cartoons.where((c) => c.verification.isReviewed).toList();
       final previews = cartoons
           .where((c) => c.verification == VerificationStatus.preview)
           .toList();
       expect(verified.length, 8);
-      expect(previews.length, 92);
+      expect(previews.length, 95);
       expect(verified.every((c) => c.episodes.length == 2), isTrue);
       final episodes = cartoons.expand((c) => c.episodes).toList();
-      expect(episodes.length, 108);
-      expect(episodes.map((e) => e.id).toSet().length, 108);
-      expect(episodes.map((e) => e.aparatVideoHash).toSet().length, 108);
+      expect(episodes.length, 111);
+      expect(episodes.map((e) => e.id).toSet().length, 111);
+      expect(episodes.map((e) => e.aparatVideoHash).toSet().length, 111);
       expect(episodes.every((e) => e.aparatEmbedUri != null), isTrue);
       expect(episodes.every((e) => e.durationSeconds >= 30), isTrue);
       expect(episodes.every((e) => e.description.isNotEmpty), isTrue);
@@ -59,6 +59,9 @@ void main() {
               c.firstEpisode.verification == VerificationStatus.preview),
           isTrue);
       expect(previews.map((c) => c.id).toSet(), {
+        'paw_patrol',
+        'super_why',
+        'minions',
         for (var n = 1; n <= 92; n++) 'pending_${n.toString().padLeft(3, '0')}',
       });
     });

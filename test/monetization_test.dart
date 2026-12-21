@@ -7,12 +7,14 @@ import 'package:kartoniya/core/monetization/catalog.dart';
 import 'package:kartoniya/core/monetization/monetization_provider.dart';
 import 'package:kartoniya/core/theme/app_theme.dart';
 import 'package:kartoniya/data/models/game_model.dart';
+import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
+import 'package:kartoniya/presentation/pages/player_page.dart';
+import 'package:kartoniya/presentation/widgets/aparat_player.dart';
 import 'package:kartoniya/data/providers/cartoons_provider.dart';
 import 'package:kartoniya/data/providers/games_provider.dart';
 import 'package:kartoniya/data/repositories/local_game_repository.dart';
 import 'package:kartoniya/presentation/pages/game_detail_page.dart';
 import 'package:kartoniya/presentation/pages/plus_page.dart';
-import 'package:kartoniya/presentation/pages/profile_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class TestGateway implements BillingGateway {
@@ -239,13 +241,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final storage = await prefs();
-    await tester.pumpWidget(host(storage, const ProfilePage()));
+    await tester.pumpWidget(host(storage, const PlusPage()));
     await tester.pump(const Duration(milliseconds: 400));
-    final plus = find.text('کارتونیا پلاس');
-    await tester.scrollUntilVisible(plus, 220,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(plus);
-    await tester.pumpAndSettle();
     expect(find.byType(PlusPage), findsOneWidget);
     expect(find.text('نسخهٔ آزمایشی'), findsOneWidget);
     expect(find.text('ادامه به خرید'), findsNothing);
@@ -292,5 +289,33 @@ void main() {
     final visible = await container.read(playableGamesProvider.future);
     expect(visible.length, basicGameIds.length);
     expect(visible.every((g) => basicGameIds.contains(g.id)), isTrue);
+  });
+  test('catalog locks 82 of 103 QA titles and six of eight store titles',
+      () async {
+    final qa =
+        await LocalCartoonRepository(storeRelease: false).fetchCartoons();
+    final store =
+        await LocalCartoonRepository(storeRelease: true).fetchCartoons();
+    const basic =
+        MonetizationState(enabled: false, phase: BillingPhase.preview);
+    expect(qa.length, 103);
+    expect(qa.where(basic.canWatch).length, 21);
+    expect(store.length, 8);
+    expect(store.where(basic.canWatch).length, 2);
+    expect(store.every((t) => t.verification.isReviewed), isTrue);
+  });
+
+  testWidgets(
+      'premium direct player path blocked in QA, no player until explicit review',
+      (tester) async {
+    final storage = await prefs();
+    final cartoons = await LocalCartoonRepository().fetchCartoons();
+    final premium = cartoons
+        .firstWhere((c) => !isFreeCartoon(c) && c.verification.isReviewed);
+    await tester.pumpWidget(host(
+        storage, PlayerPage(cartoon: premium, episode: premium.firstEpisode)));
+    expect(find.text('عنوان کارتونیا پلاس'), findsOneWidget);
+    expect(find.text('بازبینی آزمایشی بدون خرید'), findsOneWidget);
+    expect(find.byType(AparatPlayer), findsNothing);
   });
 }

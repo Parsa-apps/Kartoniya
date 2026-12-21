@@ -13,7 +13,7 @@ import '../widgets/app_feedback.dart';
 import '../widgets/kartoniya_story_banner.dart';
 
 /// تنظیمات والدین: ظاهر، بازخورد لمسی، پخش و داده‌های محلی.
-/// رسیدن به این صفحه خودش از قفل والدین می‌گذرد و عملیات حساس
+/// عملیات حساس
 /// (پاک‌سازی داده) یک بار دیگر تأیید صریح می‌خواهد.
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -143,7 +143,7 @@ class SettingsPage extends ConsumerWidget {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'زمان حضور در صفحهٔ پخش محاسبه می‌شود؛ بازی‌ها در این محدودیت نیستند.',
+                                'زمان حضور در صفحهٔ پخش محاسبه می‌شود.',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                               const SizedBox(height: 10),

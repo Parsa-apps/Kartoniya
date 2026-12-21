@@ -6,6 +6,11 @@ import 'package:kartoniya/main.dart';
 import 'package:kartoniya/presentation/pages/cinema_page.dart';
 import 'package:kartoniya/presentation/pages/home_page.dart';
 import 'package:kartoniya/presentation/pages/onboarding_page.dart';
+import 'package:kartoniya/presentation/pages/popular_page.dart';
+import 'package:kartoniya/presentation/pages/profile_page.dart';
+import 'package:kartoniya/presentation/pages/plus_page.dart';
+import 'package:kartoniya/presentation/pages/settings_page.dart';
+import 'package:kartoniya/presentation/widgets/cartoon_nav_icon.dart';
 import 'package:kartoniya/presentation/pages/splash_page.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_guide.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_mascot.dart';
@@ -69,6 +74,26 @@ void main() {
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.byType(KartoniyaGuideCard), findsOneWidget);
       expect(prefs.getBool('onboarding_completed'), isTrue);
+      final navIcons = tester
+          .widgetList<CartoonNavIcon>(find.descendant(
+            of: find.byType(KartoniyaNavBar),
+            matching: find.byType(CartoonNavIcon),
+          ))
+          .toList();
+      expect(navIcons.map((icon) => icon.kind), CartoonNavKind.values);
+      expect(navIcons.every((icon) => icon.size >= 34), isTrue);
+      expect(
+          find.descendant(
+            of: find.byType(KartoniyaNavBar),
+            matching: find.text('بازی‌ها'),
+          ),
+          findsNothing);
+      expect(
+          find.descendant(
+            of: find.byType(KartoniyaNavBar),
+            matching: find.text('خرید'),
+          ),
+          findsOneWidget);
 
       Future<void> selectGuide(String label) async {
         await tester.tap(find.byType(KartoniyaGuideCard));
@@ -97,11 +122,10 @@ void main() {
       }
 
       for (final (label, index) in [
-        ('بازی کنیم', 1),
+        ('محبوب‌ها را ببین', 1),
         ('دسته‌ها را ببین', 2),
         ('کارتون پیدا کن', 4),
         ('دلخواه‌هایم', 3),
-        ('بخش والدین', 5),
       ]) {
         await selectGuide(label);
         expect(
@@ -109,9 +133,44 @@ void main() {
                 .widget<KartoniyaNavBar>(find.byType(KartoniyaNavBar))
                 .selectedIndex,
             index);
+        if (index == 1) {
+          expect(find.byType(PopularPage).hitTestable(), findsOneWidget);
+        }
         expect(tester.takeException(), isNull);
         await returnHome();
       }
+      await selectGuide('پروفایل و تنظیمات');
+      expect(find.byType(ProfilePage), findsOneWidget);
+      final settings = find.text('تنظیمات والدین');
+      await tester.scrollUntilVisible(
+        settings,
+        220,
+        scrollable: find
+            .descendant(
+              of: find.byType(ProfilePage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(settings);
+      await tester.pump();
+      await tester.tap(settings);
+      await frames(tester);
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing,
+          reason: 'Opening local settings no longer asks arithmetic');
+      await tester.tap(find.byTooltip('بازگشت'));
+      await frames(tester);
+      await tester.pageBack();
+      await frames(tester);
+      await tester.tap(find.descendant(
+        of: find.byType(KartoniyaNavBar),
+        matching: find.text('خرید'),
+      ));
+      await frames(tester);
+      expect(find.byType(PlusPage), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      await returnHome();
       await selectGuide('بریم سینما');
       expect(find.byType(CinemaPage), findsOneWidget);
       expect(tester.takeException(), isNull);

@@ -327,8 +327,48 @@ class LocalCartoonRepository implements CartoonRepository {
     return result;
   }
 
+  // Editorial picks: public embed availability does not establish a right to
+  // offer or monetize them. These are QA candidates excluded from store builds.
+  CartoonModel _ownerPick(String id, String title, String hash, int duration,
+          String emoji, int color, String sourceTitle) =>
+      CartoonModel(
+        id: id,
+        title: title,
+        originalTitle: sourceTitle,
+        description: 'انتخاب ویژهٔ پارسا؛ برای بازبینی پیش از انتشار.',
+        category: 'سرگرمی',
+        duration: (duration + 59) ~/ 60,
+        rating: 0,
+        ageRange: '',
+        artworkEmoji: emoji,
+        artworkColorValue: color,
+        verification: VerificationStatus.preview,
+        license: ContentLicense.unknown,
+        source: ContentSource.aparat,
+        episodes: [
+          EpisodeModel(
+              id: '$id-1',
+              title: title,
+              description: sourceTitle,
+              durationSeconds: duration,
+              videoUrl: 'https://www.aparat.com/v/$hash',
+              verification: VerificationStatus.preview,
+              license: ContentLicense.unknown,
+              source: ContentSource.aparat)
+        ],
+      );
+  late final List<CartoonModel> _ownerPicks = [
+    _ownerPick('paw_patrol', 'سگ‌های نگهبان', 'x2381mm', 1397, '🐶', 0xFF2878D9,
+        'سگ‌های نگهبان دوبله فارسی'),
+    _ownerPick('super_why', 'سوپر وای', 'a910228', 293, '📖', 0xFF28A96D,
+        'سوپر وای، فصل دوم قسمت شش'),
+    _ownerPick('minions', 'مینیون‌ها', 'u43a8cm', 150, '💛', 0xFFFFC43D,
+        'انیمیشن مینیون‌ها'),
+  ];
+
   late final List<CartoonModel> _cartoons = [
     ..._verified,
+    ..._ownerPicks,
     ..._buildPreviews(),
   ];
 

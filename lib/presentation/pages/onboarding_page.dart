@@ -53,7 +53,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       showGuide: true,
       title: 'هر روز یک ماجرای تازه',
       description:
-          'سلام! من راهنمای کارتونیا هستم. بیا با هم کارتون‌های رنگی و بازی‌های فکری رو پیدا کنیم!',
+          'سلام! من راهنمای کارتونیا هستم. بیا با هم کارتون‌های رنگی و قصه‌های تازه رو پیدا کنیم!',
       color: AppColors.sky,
     ),
     _OnboardingData(
@@ -70,7 +70,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       scene: KartoniyaScene.twilight,
       title: 'کنترل در دست والدین',
       description:
-          'تنظیمات مهم با یک پرسش ریاضی تصادفی محافظت می‌شود تا کودک با خیال راحت تماشا کند.',
+          'از پروفایل خانه، ظاهر و زمان تماشا را تنظیم کنید؛ خرید فقط با تأیید پرداخت فروشگاه انجام می‌شود.',
       color: AppColors.teal,
     ),
   ];

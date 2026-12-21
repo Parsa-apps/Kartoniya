@@ -7,6 +7,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/models/cartoon_model.dart';
+import '../../domain/cartoon_popularity.dart';
 import 'cartoon_artwork.dart';
 import 'favorite_button.dart';
 
@@ -203,7 +204,7 @@ class _SpotlightCard extends StatelessWidget {
     return Semantics(
       container: true,
       label: '${cartoon.title}، ${cartoon.category}، '
-          'امتیاز ${toFaDigits(cartoon.rating.toStringAsFixed(1))}',
+          '${toFaDigits(cartoon.episodeCount.toString())} قسمت',
       child: PressableScale(
         onTap: onOpen,
         pressedScale: .985,
@@ -279,7 +280,7 @@ class _SpotlightCard extends StatelessWidget {
                     children: [
                       const _GlassPill(
                         icon: Icons.auto_awesome_rounded,
-                        label: 'منتخب این هفته',
+                        label: 'انتخاب ویژه',
                         color: AppColors.goldLight,
                       ),
                       if (cartoon.isNew) ...[
@@ -357,13 +358,13 @@ class _SpotlightCard extends StatelessWidget {
                       runSpacing: 5,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        _MetaChip(
-                          icon: Icons.star_rounded,
-                          iconColor: AppColors.goldLight,
-                          label: toFaDigits(
-                            cartoon.rating.toStringAsFixed(1),
+                        if (publicViews(cartoon) != null)
+                          _MetaChip(
+                            icon: Icons.visibility_outlined,
+                            iconColor: AppColors.goldLight,
+                            label:
+                                '${toFaDigits(publicViews(cartoon).toString())} بازدید',
                           ),
-                        ),
                         _MetaChip(
                           icon: Icons.movie_outlined,
                           label:

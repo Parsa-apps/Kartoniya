@@ -9,6 +9,9 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/models/cartoon_model.dart';
+import '../../core/monetization/monetization_provider.dart';
+import '../../core/monetization/catalog.dart';
+import '../../domain/cartoon_popularity.dart';
 import '../../data/models/content_source.dart';
 import '../../data/providers/cartoons_provider.dart';
 import 'animated_progress.dart';
@@ -28,19 +31,29 @@ class CartoonCard extends ConsumerWidget {
     required this.onTap,
     this.compact = false,
     this.showProgress = true,
+    this.rank,
   });
 
   final CartoonModel cartoon;
   final VoidCallback onTap;
   final bool compact;
   final bool showProgress;
+  final int? rank;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isFavorite = ref.watch(favoritesProvider).contains(cartoon.id);
     final categoryColor = AppColors.categoryColor(cartoon.category);
     final isPreview = cartoon.verification == VerificationStatus.preview;
-    final hasRating = cartoon.verification.isReviewed && cartoon.rating > 0;
+    final int? views = publicViews(cartoon);
+    final viewCount = views ?? 0;
+    final hasViews = viewCount > 0;
+    final locked = !ref.watch(monetizationProvider).canWatch(cartoon);
+    final accessLabel = locked
+        ? 'پلاس'
+        : isFreeCartoon(cartoon)
+            ? 'رایگان'
+            : 'باز';
     final progress =
         showProgress ? _maxProgress(ref.watch(watchHistoryProvider)) : 0.0;
 
@@ -48,7 +61,7 @@ class CartoonCard extends ConsumerWidget {
       button: true,
       label: '${cartoon.title}، ${cartoon.category}'
           '${isPreview ? '، آزمایشی' : ''}'
-          '${hasRating ? '، امتیاز ${toFaDigits(cartoon.rating.toStringAsFixed(1))}' : ''}',
+          '${hasViews ? '، ${toFaDigits('$views')} بازدید' : ''}، $accessLabel${isPreview ? '، آزمایشی' : ''}',
       child: PressableScale(
         onTap: onTap,
         pressedScale: .965,
@@ -111,30 +124,47 @@ class CartoonCard extends ConsumerWidget {
                             .toggle(cartoon.id),
                       ),
                     ),
-                    if (isPreview || !cartoon.verification.isPlayable)
-                      PositionedDirectional(
-                        bottom: 8,
-                        start: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: isPreview
-                                ? const Color(0xFF145F65)
-                                : const Color(0xFF8A4600),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            isPreview ? 'آزمایشی' : 'به‌زودی',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                            ),
+
+                    PositionedDirectional(
+                      bottom: 8,
+                      start: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isPreview
+                              ? const Color(0xFF145F65)
+                              : const Color(0xFF8A4600),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          !cartoon.verification.isPlayable
+                              ? 'به‌زودی'
+                              : '${rank == null ? '' : '#${toFaDigits('$rank')} · '}${locked ? '🔒 ' : ''}$accessLabel',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
-                    if (cartoon.ageRange.trim().isNotEmpty)
+                    ),
+                    if (isPreview)
+                      PositionedDirectional(
+                          top: 8,
+                          end: 8,
+                          child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 3),
+                              decoration: BoxDecoration(
+                                  color: const Color(0xFF145F65),
+                                  borderRadius: BorderRadius.circular(8)),
+                              child: const Text('آزمایشی',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800)))),
+                    if (!isPreview && cartoon.ageRange.trim().isNotEmpty)
                       PositionedDirectional(
                         top: 9,
                         end: 9,
@@ -215,16 +245,20 @@ class CartoonCard extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            if (hasRating) ...[
+                            if (hasViews) ...[
                               const SizedBox(width: 7),
                               const Icon(
-                                Icons.star_rounded,
+                                Icons.visibility_rounded,
                                 color: AppColors.gold,
                                 size: 14,
                               ),
                               const SizedBox(width: 1),
                               Text(
-                                toFaDigits(cartoon.rating.toStringAsFixed(1)),
+                                toFaDigits(viewCount >= 1000000
+                                    ? '${(viewCount / 1000000).toStringAsFixed(1)}م'
+                                    : viewCount >= 1000
+                                        ? '${(viewCount / 1000).toStringAsFixed(1)}ه'
+                                        : '$views'),
                                 style: Theme.of(context)
                                     .textTheme
                                     .labelLarge

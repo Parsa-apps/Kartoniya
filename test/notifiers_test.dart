@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartoniya/domain/cartoon_popularity.dart';
 import 'package:kartoniya/core/services/app_haptics.dart';
 import 'package:kartoniya/data/providers/cartoons_provider.dart';
 import 'package:kartoniya/data/models/child_profile_model.dart';
@@ -184,7 +185,15 @@ void main() {
       final results = await container.read(searchResultsProvider.future);
       expect(results.length, greaterThanOrEqualTo(2));
       // هر دو آموزشی‌اند و کارتونی با امتیاز بالاتر اول است.
-      expect(results.first.rating, greaterThanOrEqualTo(results.last.rating));
+      for (var i = 1; i < results.length; i++) {
+        final a = searchRelevanceScore(results[i - 1], 'آموزشی');
+        final b = searchRelevanceScore(results[i], 'آموزشی');
+        expect(a, lessThanOrEqualTo(b));
+        if (a == b) {
+          expect(comparePopularity(results[i - 1], results[i]),
+              lessThanOrEqualTo(0));
+        }
+      }
     });
 
     test('continueWatching فقط قسمت‌های معتبر و نیمه‌تمام را نشان می‌دهد',

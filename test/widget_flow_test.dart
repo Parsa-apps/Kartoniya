@@ -97,9 +97,7 @@ void main() {
     expect(prefs.getStringList('favorite_cartoon_ids'), contains(cartoon.id));
   });
 
-  testWidgets(
-      'قفل والدین: پاسخ غلط دیالوگ را باز نگه می‌دارد و '
-      'پاسخ درست اجازه ورود می‌دهد', (tester) async {
+  testWidgets('تأیید سادهٔ پیوند بیرونی بدون پرسش ریاضی', (tester) async {
     usePhone(tester);
     final prefs = await initPrefs();
     var gateResolved = false;
@@ -131,28 +129,11 @@ void main() {
 
     await tester.tap(find.text('باز کردن قفل'));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('ورود والدین'), findsOneWidget);
-
-    // پاسخ نادرست: دیالوگ باید باز بماند و مسئله تازه‌ای بدهد.
-    final firstChallenge = _readChallenge(tester);
-    await tester.enterText(
-      find.byType(TextField),
-      '${firstChallenge.answer + 1}',
-    );
-    await tester.tap(find.text('تأیید'));
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('ورود والدین'), findsOneWidget);
+    expect(find.text('باز کردن پیوند بیرونی'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
     expect(gateResolved, isFalse);
-
-    // پاسخ درست: دیالوگ با اجازهٔ ورود بسته می‌شود.
-    final secondChallenge = _readChallenge(tester);
-    await tester.enterText(
-      find.byType(TextField),
-      '${secondChallenge.answer}',
-    );
-    await tester.tap(find.text('تأیید'));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('ادامه'));
+    await tester.pumpAndSettle();
     expect(gateResolved, isTrue);
     expect(gateAllowed, isTrue);
 
@@ -224,29 +205,4 @@ void main() {
     expect(AppHaptics.enabled, isFalse);
     expect(prefs.getBool('haptics_enabled'), isFalse);
   });
-}
-
-class _Challenge {
-  _Challenge(this.answer);
-
-  final int answer;
-}
-
-_Challenge _readChallenge(WidgetTester tester) {
-  for (final element in find.textContaining('=').evaluate()) {
-    final widget = element.widget;
-    if (widget is Text && widget.data != null && widget.data!.contains('؟')) {
-      final match =
-          RegExp(r'(\d+)\s*([+×−\-])\s*(\d+)').firstMatch(widget.data!);
-      if (match == null) continue;
-      final a = int.parse(match.group(1)!);
-      final b = int.parse(match.group(3)!);
-      return switch (match.group(2)) {
-        '+' => _Challenge(a + b),
-        '×' => _Challenge(a * b),
-        _ => _Challenge(a - b),
-      };
-    }
-  }
-  throw StateError('مسئله قفل والدین پیدا نشد');
 }

@@ -8,6 +8,9 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/models/cartoon_model.dart';
+import '../../core/monetization/catalog.dart';
+import '../../core/monetization/monetization_provider.dart';
+import '../../domain/cartoon_popularity.dart';
 import '../../data/models/content_source.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../widgets/animated_progress.dart';
@@ -32,6 +35,9 @@ class CartoonDetailPage extends ConsumerWidget {
     final categoryColor = AppColors.categoryColor(cartoon.category);
     final isPreview = cartoon.verification == VerificationStatus.preview;
 
+    final locked = !ref.watch(monetizationProvider).canWatch(cartoon);
+    final episodes = eligibleEpisodes(cartoon);
+    final int? views = publicViews(cartoon);
     final resume = _resumeTarget(history);
     final nextEpisode = _nextEpisode(history);
 
@@ -167,13 +173,11 @@ class CartoonDetailPage extends ConsumerWidget {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            if (cartoon.verification.isReviewed &&
-                                cartoon.rating > 0)
+                            if (views != null && views > 0)
                               InfoPill(
-                                icon: Icons.star_rounded,
+                                icon: Icons.visibility_rounded,
                                 color: AppColors.goldDark,
-                                text: toFaDigits(
-                                    cartoon.rating.toStringAsFixed(1)),
+                                text: toFaDigits('$views بازدید'),
                               ),
                             InfoPill(
                               icon: Icons.schedule_rounded,
@@ -261,7 +265,7 @@ class CartoonDetailPage extends ConsumerWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'ویدئوی آزمایشی؛ فقط برای بازبینی والدین. '
+                                  'ویدئوی آزمایشی؛ فقط برای بررسی نسخهٔ تست. '
                                   'مجوز و مناسب‌بودن محتوا هنوز تأیید نشده است.',
                                   style: Theme.of(context).textTheme.bodyMedium,
                                 ),
@@ -271,7 +275,7 @@ class CartoonDetailPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      if (!cartoon.verification.isPlayable)
+                      if (episodes.isEmpty)
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
@@ -288,7 +292,7 @@ class CartoonDetailPage extends ConsumerWidget {
                               SizedBox(width: 8),
                               Expanded(
                                   child: Text(
-                                      'این عنوان در حال بررسی مجوز است و به‌زودی فعال می‌شود — ظرفیت ۱۰۰تایی حفظ شده است.',
+                                      'این عنوان در حال بررسی محتوا و مجوز است.',
                                       style: TextStyle(color: Colors.orange))),
                             ],
                           ),
@@ -297,14 +301,18 @@ class CartoonDetailPage extends ConsumerWidget {
                         StaggeredReveal(
                           index: 3,
                           child: GradientButton(
-                            label: isPreview
-                                ? 'آزمون پخش توسط والدین'
+                            label: locked
+                                ? 'مشاهدهٔ دسترسی پلاس'
+                                : isPreview
+                                    ? 'بازبینی آزمایشی'
+                                    : resume == null
+                                        ? 'شروع تماشا'
+                                        : 'ادامه از ${resume.episodeTitle}',
+                            icon: locked
+                                ? Icons.lock_outline
                                 : resume == null
-                                    ? 'شروع تماشا'
-                                    : 'ادامه از ${resume.episodeTitle}',
-                            icon: resume == null
-                                ? Icons.play_circle_fill_rounded
-                                : Icons.play_arrow_rounded,
+                                    ? Icons.play_circle_fill_rounded
+                                    : Icons.play_arrow_rounded,
                             expand: true,
                             gradient: LinearGradient(
                               colors: [
@@ -313,8 +321,8 @@ class CartoonDetailPage extends ConsumerWidget {
                               ],
                             ),
                             glowColor: categoryColor,
-                            onPressed: () => _play(context,
-                                resume?.episode ?? cartoon.firstEpisode),
+                            onPressed: () => _play(
+                                context, resume?.episode ?? episodes.first),
                           ),
                         ),
                       if (nextEpisode != null) ...[
@@ -364,7 +372,7 @@ class CartoonDetailPage extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      ...cartoon.episodes.map(
+                      ...episodes.map(
                         (episode) => _EpisodeTile(
                           episode: episode,
                           color: categoryColor,
@@ -425,7 +433,7 @@ class CartoonDetailPage extends ConsumerWidget {
   ) {
     EpisodeModel? best;
     var bestValue = 0.0;
-    for (final episode in cartoon.episodes) {
+    for (final episode in eligibleEpisodes(cartoon)) {
       final value = history[episode.id] ?? 0.0;
       if (value > .01 && value < .995 && value > bestValue) {
         best = episode;
@@ -438,7 +446,7 @@ class CartoonDetailPage extends ConsumerWidget {
 
   /// معرفی قسمت بعدی؛ اولین قسمتی که هنوز تماشا نشده است.
   ({EpisodeModel episode})? _nextEpisode(Map<String, double> history) {
-    for (final episode in cartoon.episodes) {
+    for (final episode in eligibleEpisodes(cartoon)) {
       final value = history[episode.id] ?? 0.0;
       if (value <= .01) {
         return (episode: episode);

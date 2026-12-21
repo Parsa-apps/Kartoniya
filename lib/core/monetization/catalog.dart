@@ -1,4 +1,6 @@
 import '../../data/models/game_model.dart';
+import '../../data/models/cartoon_model.dart';
+import '../../data/models/content_source.dart';
 
 enum PlusProductKind { offlinePack }
 
@@ -15,7 +17,7 @@ class PlusProduct {
   static const lifetime = PlusProduct(
       'kartoniya_plus_lifetime',
       'خرید دائمی کارتونیا پلاس',
-      'یک‌بار پرداخت برای باز شدن تمام ۷۵ بازی اختصاصی فعلی؛ بدون تمدید یا هزینهٔ دوره‌ای.',
+      'یک‌بار پرداخت برای دسترسی دائمی به عنوان‌های پلاس دارای مجوز، بدون تمدید یا هزینهٔ دوره‌ای.',
       PlusProductKind.offlinePack,
       pack: OfflinePack.lifetime);
   static const all = [lifetime];
@@ -54,3 +56,57 @@ const basicGameIds = <String>{
 
 OfflinePack? packForGame(GameModel game) =>
     basicGameIds.contains(game.id) ? null : OfflinePack.lifetime;
+
+/// QA is a separate build condition; store packages can NEVER bypass title access.
+const storeRelease = bool.fromEnvironment('KARTONIYA_STORE_RELEASE');
+const qaReviewEnabled = !storeRelease &&
+    bool.fromEnvironment('KARTONIYA_QA_REVIEW', defaultValue: true);
+const basicCartoonIds = <String>{
+  'felak',
+  'alefba',
+  'paw_patrol',
+  'super_why',
+  'minions',
+  'pending_001',
+  'pending_002',
+  'pending_003',
+  'pending_004',
+  'pending_005',
+  'pending_006',
+  'pending_007',
+  'pending_008',
+  'pending_009',
+  'pending_010',
+  'pending_011',
+  'pending_012',
+  'pending_013',
+  'pending_014',
+  'pending_015',
+  'pending_016',
+};
+
+bool isFreeCartoon(CartoonModel cartoon) =>
+    basicCartoonIds.contains(cartoon.id);
+
+bool _recorded(ContentLicense license) =>
+    license != ContentLicense.unknown &&
+    license != ContentLicense.notApplicable;
+
+bool titleEligible(CartoonModel cartoon, {bool release = storeRelease}) =>
+    cartoon.isActive &&
+    (release
+        ? cartoon.verification.isReviewed && _recorded(cartoon.license)
+        : cartoon.verification.isPlayable);
+
+List<EpisodeModel> eligibleEpisodes(CartoonModel cartoon,
+    {bool release = storeRelease}) {
+  if (!titleEligible(cartoon, release: release)) return const [];
+  return cartoon.episodes
+      .where((e) =>
+          e.isActive &&
+          e.hasValidAparatHash &&
+          (release
+              ? e.verification.isReviewed && _recorded(e.license)
+              : e.verification.isPlayable))
+      .toList(growable: false);
+}
