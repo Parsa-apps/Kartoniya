@@ -3,6 +3,7 @@ import '../../domain/repositories/cartoon_repository.dart';
 import '../models/cartoon_model.dart';
 import '../models/content_source.dart';
 import 'aparat_preview_catalog.dart';
+import 'store_release_catalog.dart';
 
 /// کاتالوگ کارتونیا — ظرفیت ۱۰۰ عنوان با تفکیک وضعیت تأیید.
 /// ویدئوهای دارای مجوزِ اولیه (verified) از کاتالوگ آزمون (preview) مستقل‌اند.
@@ -16,26 +17,26 @@ class LocalCartoonRepository implements CartoonRepository {
   final bool _storeRelease;
 
   @override
-  Future<List<CartoonModel>> fetchCartoons() async =>
-      List<CartoonModel>.unmodifiable(_storeRelease
-          ? _cartoons.where((cartoon) =>
-              cartoon.isActive &&
-              cartoon.verification.isReviewed &&
-              _hasRecordedLicense(cartoon.license) &&
-              cartoon.activeEpisodes.isNotEmpty &&
-              cartoon.activeEpisodes.every((episode) =>
-                  episode.verification.isReviewed &&
-                  _hasRecordedLicense(episode.license) &&
-                  episode.hasValidAparatHash))
-          : _cartoons);
-
-  static bool _hasRecordedLicense(ContentLicense license) =>
-      license != ContentLicense.unknown &&
-      license != ContentLicense.notApplicable;
+  Future<List<CartoonModel>> fetchCartoons() async {
+    if (_storeRelease) {
+      final titles = await loadReleaseCatalog();
+      final known =
+          _categories.where((c) => c.id != 'all').map((c) => c.name).toSet();
+      if (titles.any((c) => !known.contains(c.category))) {
+        throw const FormatException('Unknown release catalog category');
+      }
+      return titles;
+    }
+    return List<CartoonModel>.unmodifiable(_cartoons);
+  }
 
   @override
-  Future<List<CategoryModel>> fetchCategories() async =>
-      List<CategoryModel>.unmodifiable(_categories);
+  Future<List<CategoryModel>> fetchCategories() async {
+    if (!_storeRelease) return List<CategoryModel>.unmodifiable(_categories);
+    final used = (await fetchCartoons()).map((c) => c.category).toSet();
+    return List<CategoryModel>.unmodifiable(
+        _categories.where((c) => c.id == 'all' || used.contains(c.name)));
+  }
 
   EpisodeModel _episode(String cartoonId, int number, String hash, String title,
       int seconds, String publisher) {

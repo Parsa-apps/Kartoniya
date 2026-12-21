@@ -45,6 +45,7 @@ enum VerificationStatus {
 enum ContentLicense {
   licensed('licensed', 'دارای مجوز'),
   ccBy('cc-by', 'CC BY'),
+  cc0('cc0', 'CC0'),
   ccBySa('cc-by-sa', 'CC BY-SA'),
   publicDomain('pd', 'مالکیت عمومی'),
   unknown('unknown', 'نامشخص'),

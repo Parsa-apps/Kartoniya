@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'content_source.dart';
+import 'open_media_credit.dart';
 
 /// دادهٔ نمایشی یک قسمت. آدرس ویدئو باید فقط به محتوای دارای مجوز اشاره کند.
 ///
@@ -22,6 +23,7 @@ class EpisodeModel {
     this.source = ContentSource.aparat,
     this.verification = VerificationStatus.verified,
     this.license = ContentLicense.licensed,
+    this.openCredit,
   });
 
   final String id;
@@ -48,6 +50,17 @@ class EpisodeModel {
 
   /// مجوز
   final ContentLicense license;
+  final OpenMediaCredit? openCredit;
+
+  Uri? get approvedDirectUri => source == ContentSource.creativeCommons &&
+          verification.isReviewed &&
+          openCredit?.approved == true &&
+          openCredit?.license == license
+      ? directMediaUri(videoUrl)
+      : null;
+  String? get playableMediaKey =>
+      approvedDirectUri?.toString() ??
+      (source == ContentSource.aparat ? aparatVideoHash : null);
 
   /// هش رسمی ویدئوی آپارات (مثلاً ddy5427)، نه URL کامل.
   /// فقط قالب کانونی HTTPS بدون query/fragment/port پذیرفته می‌شود.
@@ -121,6 +134,9 @@ class CartoonModel {
   /// عنوان اصلی (در صورت نیاز)
   final String? originalTitle;
 
+  /// Explicit, stable manifest assignment, null for legacy QA titles.
+  final bool? releaseFree;
+
   /// منبع تأمین برای مدیریت داخلی
   final ContentSource source;
 
@@ -148,6 +164,7 @@ class CartoonModel {
     this.isActive = true,
     this.sortOrder = 0,
     this.originalTitle,
+    this.releaseFree,
     this.source = ContentSource.aparat,
     this.verification = VerificationStatus.verified,
     this.license = ContentLicense.licensed,
@@ -205,6 +222,7 @@ class CartoonModel {
       isActive: isActive ?? this.isActive,
       sortOrder: sortOrder ?? this.sortOrder,
       originalTitle: originalTitle ?? this.originalTitle,
+      releaseFree: releaseFree,
       source: source ?? this.source,
       verification: verification ?? this.verification,
       license: license ?? this.license,

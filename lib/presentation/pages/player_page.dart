@@ -246,8 +246,7 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   }
 
   Future<void> _initializePlayer(EpisodeModel episode) async {
-    final source = episode.videoUrl.trim();
-    final sourceUri = Uri.tryParse(source);
+    final sourceUri = episode.approvedDirectUri;
     if (sourceUri == null ||
         sourceUri.scheme != 'https' ||
         sourceUri.host.isEmpty ||

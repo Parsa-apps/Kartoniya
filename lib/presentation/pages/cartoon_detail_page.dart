@@ -245,6 +245,35 @@ class CartoonDetailPage extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 18),
+                      for (final episode
+                          in episodes.where((e) => e.openCredit != null))
+                        Card(
+                            child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text('حقوق و منبع: ${episode.title}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium),
+                                      if (cartoon.originalTitle != null)
+                                        SelectableText(
+                                            'عنوان اصلی: ${cartoon.originalTitle}'),
+                                      SelectableText(
+                                          'سازنده: ${episode.openCredit!.creator}'),
+                                      SelectableText(
+                                          'مجوز: ${episode.license.labelFa}'),
+                                      SelectableText(
+                                          episode.openCredit!.licenseUrl,
+                                          textDirection: TextDirection.ltr),
+                                      const Text(
+                                          'اثر بدون تغییر؛ صفحهٔ اصلی اثر:'),
+                                      SelectableText(
+                                          episode.openCredit!.sourceUrl,
+                                          textDirection: TextDirection.ltr),
+                                    ]))),
                       if (isPreview) ...[
                         Container(
                           width: double.infinity,

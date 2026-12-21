@@ -4,6 +4,7 @@ import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
 import 'package:kartoniya/data/models/content_source.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('LocalCartoonRepository', () {
     test('کاتالوگ دارای شناسه‌های یکتا و قسمت قابل پخش است', () async {
       final repository = LocalCartoonRepository();
@@ -69,15 +70,12 @@ void main() {
     test('ساخت فروشگاهی محتوای بدون بازبینی و مجوز را حذف می‌کند', () async {
       final approved =
           await LocalCartoonRepository(storeRelease: true).fetchCartoons();
-      expect(approved.length, 8);
-      expect(approved.expand((c) => c.episodes).length, 16);
       expect(
           approved.every((c) =>
+              c.releaseFree != null &&
               c.verification.isReviewed &&
-              c.license == ContentLicense.licensed &&
-              c.episodes.every((e) =>
-                  e.verification.isReviewed &&
-                  e.license == ContentLicense.licensed)),
+              c.source == ContentSource.creativeCommons &&
+              c.episodes.every((e) => e.approvedDirectUri != null)),
           isTrue);
     });
 

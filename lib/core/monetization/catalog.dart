@@ -86,16 +86,17 @@ const basicCartoonIds = <String>{
 };
 
 bool isFreeCartoon(CartoonModel cartoon) =>
-    basicCartoonIds.contains(cartoon.id);
-
-bool _recorded(ContentLicense license) =>
-    license != ContentLicense.unknown &&
-    license != ContentLicense.notApplicable;
+    cartoon.releaseFree ??
+    (!storeRelease && basicCartoonIds.contains(cartoon.id));
 
 bool titleEligible(CartoonModel cartoon, {bool release = storeRelease}) =>
     cartoon.isActive &&
     (release
-        ? cartoon.verification.isReviewed && _recorded(cartoon.license)
+        ? cartoon.releaseFree != null &&
+            cartoon.source == ContentSource.creativeCommons &&
+            cartoon.verification.isReviewed &&
+            cartoon.activeEpisodes.isNotEmpty &&
+            cartoon.activeEpisodes.every((e) => e.approvedDirectUri != null)
         : cartoon.verification.isPlayable);
 
 List<EpisodeModel> eligibleEpisodes(CartoonModel cartoon,
@@ -104,9 +105,8 @@ List<EpisodeModel> eligibleEpisodes(CartoonModel cartoon,
   return cartoon.episodes
       .where((e) =>
           e.isActive &&
-          e.hasValidAparatHash &&
           (release
-              ? e.verification.isReviewed && _recorded(e.license)
-              : e.verification.isPlayable))
+              ? e.approvedDirectUri != null
+              : e.verification.isPlayable && e.playableMediaKey != null))
       .toList(growable: false);
 }

@@ -4,6 +4,7 @@ import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
 import 'package:kartoniya/domain/cartoon_popularity.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test(
       'editorial choices are 1–3; remaining titles ranked by verified public view counts',
       () async {
@@ -24,7 +25,7 @@ void main() {
     }
     final store = rankedCartoons(
         await LocalCartoonRepository(storeRelease: true).fetchCartoons());
-    expect(store.length, 8);
+    expect(store.every((c) => c.releaseFree != null), isTrue);
     expect(store.any((c) => pinnedCartoons.contains(c.id)), isFalse);
     expect(store.every((c) => c.verification.isReviewed), isTrue);
   });

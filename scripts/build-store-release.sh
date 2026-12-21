@@ -4,6 +4,10 @@ set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/.."
 
+# Refuse to create an empty/legacy store catalog, before loading signing secrets.
+flutter test --no-pub test/store_release_catalog_test.dart \
+  --dart-define=KARTONIYA_REQUIRE_RELEASE_CATALOG=true
+
 for name in KARTONIYA_KEYSTORE_BASE64 KARTONIYA_STORE_PASSWORD \
   KARTONIYA_KEY_PASSWORD KARTONIYA_KEY_ALIAS KARTONIYA_CERT_SHA256; do
   if [[ -z ${!name:-} ]]; then

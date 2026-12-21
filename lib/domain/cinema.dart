@@ -1,4 +1,5 @@
 import '../data/models/cartoon_model.dart';
+import '../core/monetization/catalog.dart';
 
 typedef Pick = ({CartoonModel show, EpisodeModel episode});
 
@@ -13,15 +14,15 @@ List<Pick> makeProgram(List<CartoonModel> shows, int minutes, int round,
   final seen = <String>{};
   final choices = <Pick>[];
   for (final show in shows) {
-    if (!show.isActive ||
+    if (!titleEligible(show) ||
         !show.verification.isReviewed ||
         (only != null && !only.contains(show.id))) continue;
-    for (final e in show.activeEpisodes) {
+    for (final e in eligibleEpisodes(show)) {
       if (e.verification.isReviewed &&
           e.durationSeconds > 0 &&
           e.durationSeconds <= limit &&
-          e.hasValidAparatHash &&
-          seen.add(e.aparatVideoHash!)) {
+          e.playableMediaKey != null &&
+          seen.add(e.playableMediaKey!)) {
         choices.add((show: show, episode: e));
       }
     }

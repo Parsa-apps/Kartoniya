@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/navigation/app_routes.dart';
+import '../../core/monetization/catalog.dart';
+import '../../core/monetization/monetization_provider.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../../domain/cinema.dart';
@@ -84,6 +86,7 @@ class _CinemaState extends ConsumerState<CinemaPage> {
     final catalogue = ref.watch(cartoonsProvider);
     final saved = ref.watch(favoritesProvider);
     final history = ref.watch(watchHistoryProvider);
+    final membership = ref.watch(monetizationProvider);
     return Scaffold(
         backgroundColor: _ink,
         appBar: AppBar(
@@ -100,7 +103,10 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                 loading: () => const Center(
                     child: CircularProgressIndicator(color: _mint)),
                 data: (shows) {
-                  final list = makeProgram(shows, minutes, round,
+                  final playable = storeRelease
+                      ? shows.where(membership.canWatch).toList()
+                      : shows;
+                  final list = makeProgram(playable, minutes, round,
                       only: favorites ? saved : null, history: history);
                   final total = runningTime(list);
                   return ListView(
@@ -259,7 +265,7 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                                                   size: 34)
                                             ]))))),
                           const SizedBox(height: 18),
-                          if (makeProgram(shows, minutes, round + 1,
+                          if (makeProgram(playable, minutes, round + 1,
                                       only: favorites ? saved : null,
                                       history: history)
                                   .first
