@@ -24,7 +24,8 @@ void main() {
       'رفتن به سایت منبع',
     ];
     // بررسی مستقیم روی دادهٔ کاتالوگ — فقط عناوین فعال
-    final cartoons = await LocalCartoonRepository().fetchCartoons();
+    final cartoons =
+        await LocalCartoonRepository(storeRelease: false).fetchCartoons();
     final activeCartoons = cartoons.where((c) => c.isActive).toList();
     for (final cartoon in activeCartoons) {
       for (final episode in cartoon.activeEpisodes) {
@@ -62,7 +63,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('شناسهٔ نامعتبر خطای کنترل‌شده نشان می‌دهد و اپ را کرش نمی‌کند', (tester) async {
+  testWidgets('شناسهٔ نامعتبر خطای کنترل‌شده نشان می‌دهد و اپ را کرش نمی‌کند',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final badEpisode = const EpisodeModel(
@@ -126,15 +128,18 @@ void main() {
     expect(find.textContaining('آپارات ·'), findsNothing);
   });
 
-  test('هر hash باید به همان ویدئوی تأییدشده برسد (عدم جستجوی تصادفی)', () async {
-    final cartoons = await LocalCartoonRepository().fetchCartoons();
+  test('هر hash باید به همان ویدئوی تأییدشده برسد (عدم جستجوی تصادفی)',
+      () async {
+    final cartoons =
+        await LocalCartoonRepository(storeRelease: false).fetchCartoons();
     final episodes = cartoons
         .where((c) => c.isActive)
         .expand((c) => c.activeEpisodes)
         .toList();
     // هر hash یکتا و مستقیماً به URL کانونی map شده
     final hashes = episodes.map((e) => e.aparatVideoHash).toList();
-    expect(hashes.toSet().length, 16);
+    expect(hashes.length, 108);
+    expect(hashes.toSet().length, hashes.length);
     for (final ep in episodes) {
       expect(ep.videoUrl, 'https://www.aparat.com/v/${ep.aparatVideoHash}');
       expect(ep.aparatEmbedUri.toString(),

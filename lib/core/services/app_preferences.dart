@@ -51,6 +51,7 @@ class AppPreferences {
 
   static const _legacyParentNameKey = 'parent_display_name';
   static const _watchProgressKey = 'watch_progress';
+  static const _recentEpisodesKey = 'recent_aparat_episode_ids';
   static const _hapticsKey = 'haptics_enabled';
   static const _childProfileKey = 'child_profile';
   static const _favoriteGamesKey = 'favorite_game_ids';
@@ -210,6 +211,19 @@ class AppPreferences {
   }
 
   Future<void> clearGameScores() async => _storage.remove(_gameScoresKey);
+
+  /// Successful opens of embedded episodes, not an estimate of playback.
+  List<String> get recentAparatEpisodeIds =>
+      (_storage.getStringList(_recentEpisodesKey) ?? const <String>[])
+          .toSet()
+          .take(12)
+          .toList(growable: false);
+
+  Future<bool> saveRecentAparatEpisodeIds(List<String> ids) =>
+      _storage.setStringList(_recentEpisodesKey, ids.toSet().take(12).toList());
+
+  Future<void> clearRecentAparatEpisodes() async =>
+      _storage.remove(_recentEpisodesKey);
 
   Future<void> clearWatchProgress() async => _storage.remove(_watchProgressKey);
   Future<void> clearFavorites() async => _storage.remove(_favoritesKey);

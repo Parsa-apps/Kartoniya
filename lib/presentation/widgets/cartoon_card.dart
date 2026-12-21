@@ -9,6 +9,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/models/cartoon_model.dart';
+import '../../data/models/content_source.dart';
 import '../../data/providers/cartoons_provider.dart';
 import 'animated_progress.dart';
 import 'cartoon_artwork.dart';
@@ -38,13 +39,16 @@ class CartoonCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isFavorite = ref.watch(favoritesProvider).contains(cartoon.id);
     final categoryColor = AppColors.categoryColor(cartoon.category);
+    final isPreview = cartoon.verification == VerificationStatus.preview;
+    final hasRating = cartoon.verification.isReviewed && cartoon.rating > 0;
     final progress =
         showProgress ? _maxProgress(ref.watch(watchHistoryProvider)) : 0.0;
 
     return Semantics(
       button: true,
-      label: '${cartoon.title}، ${cartoon.category}، امتیاز '
-          '${toFaDigits(cartoon.rating.toStringAsFixed(1))}',
+      label: '${cartoon.title}، ${cartoon.category}'
+          '${isPreview ? '، آزمایشی' : ''}'
+          '${hasRating ? '، امتیاز ${toFaDigits(cartoon.rating.toStringAsFixed(1))}' : ''}',
       child: PressableScale(
         onTap: onTap,
         pressedScale: .965,
@@ -107,17 +111,27 @@ class CartoonCard extends ConsumerWidget {
                             .toggle(cartoon.id),
                       ),
                     ),
-                    if (!cartoon.verification.isPlayable)
+                    if (isPreview || !cartoon.verification.isPlayable)
                       PositionedDirectional(
                         bottom: 8,
                         start: 8,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.orange.withOpacity(.95),
+                            color: isPreview
+                                ? const Color(0xFF145F65)
+                                : const Color(0xFF8A4600),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text('به‌زودی', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                          child: Text(
+                            isPreview ? 'آزمایشی' : 'به‌زودی',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                       ),
                     if (cartoon.ageRange.trim().isNotEmpty)
@@ -201,25 +215,25 @@ class CartoonCard extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 7),
-                            const Icon(
-                              Icons.star_rounded,
-                              color: AppColors.gold,
-                              size: 14,
-                            ),
-                            const SizedBox(width: 1),
-                            Text(
-                              toFaDigits(
-                                cartoon.rating.toStringAsFixed(1),
+                            if (hasRating) ...[
+                              const SizedBox(width: 7),
+                              const Icon(
+                                Icons.star_rounded,
+                                color: AppColors.gold,
+                                size: 14,
                               ),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelLarge
-                                  ?.copyWith(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
+                              const SizedBox(width: 1),
+                              Text(
+                                toFaDigits(cartoon.rating.toStringAsFixed(1)),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ],
                           ],
                         ),
                       ],

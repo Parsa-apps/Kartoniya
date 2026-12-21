@@ -12,7 +12,8 @@ class SlidePuzzleGamePage extends ConsumerStatefulWidget {
   final GameModel game;
 
   @override
-  ConsumerState<SlidePuzzleGamePage> createState() => _SlidePuzzleGamePageState();
+  ConsumerState<SlidePuzzleGamePage> createState() =>
+      _SlidePuzzleGamePageState();
 }
 
 class _SlidePuzzleGamePageState extends ConsumerState<SlidePuzzleGamePage> {
@@ -48,7 +49,8 @@ class _SlidePuzzleGamePageState extends ConsumerState<SlidePuzzleGamePage> {
     }
     // ensure not solved (extremely rare after shuffle)
     if (_isSolved) {
-      _board[0] = 2; _board[1] = 1;
+      _board[7] = 0;
+      _board[8] = 8;
     }
     _moves = 0;
     _won = false;
@@ -76,14 +78,14 @@ class _SlidePuzzleGamePageState extends ConsumerState<SlidePuzzleGamePage> {
         _moves++;
         if (_isSolved) {
           _won = true;
-          Future.delayed(const Duration(milliseconds: 200), _showWin);
+          _showWin();
         }
       });
     }
   }
 
   void _showWin() {
-    if (!mounted) return;
+    if (!mounted || !_won) return;
     final computed = (100 - _moves).clamp(20, 100).toInt();
     ref.read(gameScoresProvider.notifier).saveScore(widget.game.id, computed);
     showDialog(
@@ -126,7 +128,8 @@ class _SlidePuzzleGamePageState extends ConsumerState<SlidePuzzleGamePage> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: GridView.builder(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 3,
                       crossAxisSpacing: 8,
                       mainAxisSpacing: 8,
@@ -141,7 +144,11 @@ class _SlidePuzzleGamePageState extends ConsumerState<SlidePuzzleGamePage> {
                           decoration: BoxDecoration(
                             color: widget.game.accentColor,
                             borderRadius: BorderRadius.circular(12),
-                            boxShadow: [BoxShadow(color: Colors.black.withOpacity(.12), blurRadius: 6)],
+                            boxShadow: [
+                              BoxShadow(
+                                  color: Colors.black.withOpacity(.12),
+                                  blurRadius: 6)
+                            ],
                           ),
                           child: Center(
                             child: Text('$v',

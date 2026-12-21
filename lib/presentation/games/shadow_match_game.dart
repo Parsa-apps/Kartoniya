@@ -13,7 +13,8 @@ class ShadowMatchGamePage extends ConsumerStatefulWidget {
   final GameModel game;
 
   @override
-  ConsumerState<ShadowMatchGamePage> createState() => _ShadowMatchGamePageState();
+  ConsumerState<ShadowMatchGamePage> createState() =>
+      _ShadowMatchGamePageState();
 }
 
 class _ShadowMatchGamePageState extends ConsumerState<ShadowMatchGamePage> {
@@ -33,6 +34,8 @@ class _ShadowMatchGamePageState extends ConsumerState<ShadowMatchGamePage> {
       'shadow_animals': ['🐶', '🐱', '🦁', '🐰'],
       'shadow_fruits': ['🍎', '🍌', '🍇', '🍊'],
       'shadow_vehicles': ['🚗', '✈️', '🚀', '🚁'],
+      'shadow_tools': ['🔨', '🔧', '🪚', '🪛'],
+      'shadow_dino': ['🦕', '🦖', '🐊', '🦎'],
     };
     final list = pools[widget.game.id] ?? ['⭐', '❤️', '🌈', '🎈'];
     _items = List.from(list)..shuffle(math.Random());
@@ -56,7 +59,9 @@ class _ShadowMatchGamePageState extends ConsumerState<ShadowMatchGamePage> {
       });
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اشتباه بود، دوباره امتحان کن!'), duration: Duration(milliseconds: 600)),
+        const SnackBar(
+            content: Text('اشتباه بود، دوباره امتحان کن!'),
+            duration: Duration(milliseconds: 600)),
       );
       setState(() => _selected = null);
     }
@@ -110,11 +115,16 @@ class _ShadowMatchGamePageState extends ConsumerState<ShadowMatchGamePage> {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(
-                      color: sel ? widget.game.accentColor : Colors.white,
+                      color: sel
+                          ? widget.game.accentColor.withOpacity(.25)
+                          : Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: widget.game.accentColor, width: sel ? 3 : 1),
+                      border: Border.all(
+                          color: widget.game.accentColor, width: sel ? 3 : 1),
                     ),
-                    child: Center(child: Text(e.value, style: const TextStyle(fontSize: 32))),
+                    child: Center(
+                        child: Text(e.value,
+                            style: const TextStyle(fontSize: 32))),
                   ),
                 );
               }).toList(),
@@ -135,12 +145,18 @@ class _ShadowMatchGamePageState extends ConsumerState<ShadowMatchGamePage> {
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(.08),
+                    color: Theme.of(context).colorScheme.surfaceVariant,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.black26),
+                    border: Border.all(
+                        color: Theme.of(context).colorScheme.outline),
                   ),
                   child: Center(
-                    child: Text(e.value, style: TextStyle(fontSize: 32, color: Colors.black.withOpacity(.45))),
+                    child: ColorFiltered(
+                        colorFilter: ColorFilter.mode(
+                            Theme.of(context).colorScheme.onSurface,
+                            BlendMode.srcIn),
+                        child: Text(e.value,
+                            style: const TextStyle(fontSize: 32))),
                   ),
                 ),
               );

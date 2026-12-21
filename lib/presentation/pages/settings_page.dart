@@ -205,7 +205,7 @@ class SettingsPage extends ConsumerWidget {
                           leading: const Icon(Icons.history_toggle_off_rounded),
                           title: const Text('پاک کردن ادامهٔ تماشا'),
                           subtitle: const Text(
-                              'موقعیت قسمت‌های نیمه‌تمام پاک می‌شود'),
+                              'قسمت‌های نیمه‌تمام و اخیراً بازشده پاک می‌شوند'),
                           trailing: const Icon(Icons.delete_outline_rounded),
                           onTap: () => _clearHistory(context, ref),
                         ),
@@ -274,10 +274,13 @@ class SettingsPage extends ConsumerWidget {
     final confirmed = await confirmParentAction(
       context,
       title: 'پاک کردن ادامهٔ تماشا؟',
-      body: 'این کار موقعیت همهٔ قسمت‌های نیمه‌تمام را پاک می‌کند.',
+      body:
+          'این کار موقعیت قسمت‌های نیمه‌تمام و فهرست اخیراً بازشده را پاک می‌کند.',
     );
     if (!confirmed) return;
     await ref.read(watchHistoryProvider.notifier).clear();
+    if (!context.mounted) return;
+    await ref.read(recentAparatEpisodesProvider.notifier).clear();
     if (context.mounted) {
       showKartoniyaFeedback(
         context,

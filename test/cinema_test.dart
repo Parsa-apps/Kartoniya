@@ -20,8 +20,8 @@ void main() {
         expect(list.map((p) => p.show.id).toSet().length, list.length);
         for (final item in list) {
           expect(
-              item.show.verification.isPlayable &&
-                  item.episode.verification.isPlayable &&
+              item.show.verification.isReviewed &&
+                  item.episode.verification.isReviewed &&
                   item.episode.hasValidAparatHash &&
                   item.episode.isActive &&
                   item.show.isActive,

@@ -40,7 +40,7 @@ final verifiedCartoonsProvider =
     FutureProvider<List<CartoonModel>>((ref) async {
   final all = await ref.watch(cartoonsProvider.future);
   return all
-      .where((c) => c.verification.isPlayable && c.isActive)
+      .where((c) => c.verification.isReviewed && c.isActive)
       .toList(growable: false);
 });
 
@@ -115,8 +115,10 @@ final searchResultsProvider = FutureProvider<List<CartoonModel>>((ref) async {
       cartoon.description,
       cartoon.category,
       ...cartoon.tags,
+      ...cartoon.activeEpisodes.map((episode) => episode.title),
     ].join(' ');
-    return normalizeForSearch(searchableText).contains(query);
+    final normalizedText = normalizeForSearch(searchableText);
+    return query.split(' ').every(normalizedText.contains);
   }).toList();
   matches.sort((a, b) {
     final score = searchRelevanceScore(a, query).compareTo(
@@ -376,4 +378,52 @@ final continueWatchingProvider =
     }
   }
   return List.unmodifiable(entries);
+});
+
+/// A recently opened official embed is distinct from native watch progress.
+final recentAparatEpisodesProvider =
+    StateNotifierProvider<RecentAparatEpisodesNotifier, List<String>>((ref) {
+  return RecentAparatEpisodesNotifier(ref.watch(appPreferencesProvider));
+});
+
+class RecentAparatEpisodesNotifier extends StateNotifier<List<String>> {
+  RecentAparatEpisodesNotifier(this._preferences)
+      : super(List.unmodifiable(_preferences.recentAparatEpisodeIds));
+
+  final AppPreferences _preferences;
+
+  void record(String id) {
+    final next = [id, ...state.where((value) => value != id)].take(12).toList();
+    if (state.isNotEmpty && state.first == id) return;
+    state = List.unmodifiable(next);
+    unawaited(_preferences.saveRecentAparatEpisodeIds(state));
+  }
+
+  void pruneTo(Set<String> validIds) {
+    if (state.every(validIds.contains)) return;
+    state = List.unmodifiable(state.where(validIds.contains));
+    unawaited(_preferences.saveRecentAparatEpisodeIds(state));
+  }
+
+  Future<void> clear() async {
+    state = const [];
+    await _preferences.clearRecentAparatEpisodes();
+  }
+}
+
+typedef RecentAparatEpisode = ({CartoonModel cartoon, EpisodeModel episode});
+
+final recentAparatEntriesProvider =
+    FutureProvider<List<RecentAparatEpisode>>((ref) async {
+  final ids = ref.watch(recentAparatEpisodesProvider);
+  final cartoons = await ref.watch(cartoonsProvider.future);
+  final known = <String, RecentAparatEpisode>{
+    for (final cartoon in cartoons)
+      if (cartoon.isActive && cartoon.verification.isPlayable)
+        for (final episode in cartoon.activeEpisodes)
+          if (episode.isAparatSource && episode.verification.isPlayable)
+            episode.id: (cartoon: cartoon, episode: episode),
+  };
+  return List.unmodifiable(
+      ids.map((id) => known[id]).whereType<RecentAparatEpisode>());
 });

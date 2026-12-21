@@ -21,11 +21,16 @@ class AparatPlayer extends StatefulWidget {
   const AparatPlayer({
     required this.cartoon,
     required this.initialEpisode,
+    this.onEpisodeOpened,
     super.key,
   });
 
   final CartoonModel cartoon;
   final EpisodeModel initialEpisode;
+
+  /// Called when the official episode page loads successfully, at most once
+  /// per load generation. It does not imply that video playback has begun.
+  final ValueChanged<EpisodeModel>? onEpisodeOpened;
 
   @override
   State<AparatPlayer> createState() => _AparatPlayerState();
@@ -112,10 +117,26 @@ class _AparatPlayerState extends State<AparatPlayer>
               ? NavigationDecision.navigate
               : NavigationDecision.prevent;
         },
-        onPageFinished: (_) {
-          if (!mounted || generation != _generation) return;
+        onPageFinished: (url) {
+          if (!mounted ||
+              generation != _generation ||
+              !_loading ||
+              _error != null) {
+            return;
+          }
+          // Ignore page callbacks not belonging to the requested official
+          // embed. The controller can report intermediate blank pages.
+          final loaded = Uri.tryParse(url);
+          if (loaded?.scheme != 'https' ||
+              loaded?.host != uri.host ||
+              loaded?.path != uri.path ||
+              loaded?.userInfo != '' ||
+              (loaded?.hasPort ?? true)) {
+            return;
+          }
           _timeout?.cancel();
           setState(() => _loading = false);
+          widget.onEpisodeOpened?.call(episode);
           final lifecycle = WidgetsBinding.instance.lifecycleState;
           if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
             unawaited(_pause());
@@ -176,6 +197,10 @@ class _AparatPlayerState extends State<AparatPlayer>
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
+    final episodes = widget.cartoon.activeEpisodes;
+    // The viewing surface is always dark even in the app's light theme.
+    // Opaque state colors prevent the global white chip theme from leaking in.
+    final selectedFill = AppColors.readableWithWhiteText(AppColors.sky);
     return Scaffold(
       backgroundColor: const Color(0xFF0D1424),
       body: DecoratedBox(
@@ -321,29 +346,38 @@ class _AparatPlayerState extends State<AparatPlayer>
               const SizedBox(height: 8),
               // فهرست قسمت‌ها - فقط عنوان فارسی، بدون توضیح منبع
               SizedBox(
-                height: 48,
+                height: 52,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
                   separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemCount: widget.cartoon.episodes.length,
+                  itemCount: episodes.length,
                   itemBuilder: (context, index) {
-                    final episode = widget.cartoon.episodes[index];
+                    final episode = episodes[index];
                     final selected = _episode.id == episode.id;
                     return ChoiceChip(
                       label: Text(episode.title),
                       selected: selected,
-                      backgroundColor: Colors.white.withOpacity(.07),
-                      selectedColor: AppColors.sky,
+                      color: MaterialStateProperty.resolveWith<Color?>(
+                        (states) => states.contains(MaterialState.selected)
+                            ? selectedFill
+                            : AppColors.darkSurfaceAlt,
+                      ),
+                      backgroundColor: AppColors.darkSurfaceAlt,
+                      selectedColor: selectedFill,
+                      surfaceTintColor: Colors.transparent,
+                      checkmarkColor: Colors.white,
                       side: BorderSide(
                         color: selected ? AppColors.skyLight : Colors.white24,
                       ),
                       labelStyle: TextStyle(
-                        color: selected ? Colors.white : Colors.white70,
+                        color: selected ? Colors.white : AppColors.darkInk,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
                       ),
-                      onSelected: (_) => unawaited(_load(episode)),
+                      onSelected: (_) {
+                        if (!selected) unawaited(_load(episode));
+                      },
                     );
                   },
                 ),
