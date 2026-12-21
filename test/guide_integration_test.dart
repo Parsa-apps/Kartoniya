@@ -161,7 +161,7 @@ void main() {
           reason: 'Opening local settings no longer asks arithmetic');
       await tester.tap(find.byTooltip('بازگشت'));
       await frames(tester);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('بازگشت به خانه'));
       await frames(tester);
       await tester.tap(find.descendant(
         of: find.byType(KartoniyaNavBar),

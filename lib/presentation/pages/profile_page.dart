@@ -30,7 +30,12 @@ class ProfilePage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.pageBackground,
-      appBar: AppBar(title: const Text('پروفایل و تنظیمات')),
+      appBar: AppBar(
+          title: const Text('پروفایل و تنظیمات'),
+          leading: IconButton(
+              tooltip: 'بازگشت به خانه',
+              icon: const Icon(Icons.arrow_forward_rounded),
+              onPressed: () => Navigator.of(context).maybePop())),
       body: SafeArea(
         top: false,
         child: Center(
