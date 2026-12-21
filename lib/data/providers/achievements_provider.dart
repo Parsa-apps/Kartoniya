@@ -12,8 +12,7 @@ import 'games_provider.dart';
 final gameStatsProvider = Provider<GameStats>((ref) {
   final scores = ref.watch(gameScoresProvider);
   final favorites = ref.watch(favoriteGamesProvider);
-  final games =
-      ref.watch(playableGamesProvider).valueOrNull ?? const <GameModel>[];
+  final games = ref.watch(gamesProvider).valueOrNull ?? const <GameModel>[];
   return GameStats.from(
     bestScores: scores,
     favoriteIds: favorites,
@@ -54,7 +53,8 @@ final achievementsProvider = Provider<List<AchievementProgress>>((ref) {
 });
 
 final unlockedAchievementsProvider = Provider<List<AchievementProgress>>(
-  (ref) => ref.watch(achievementsProvider).where((item) => item.unlocked).toList(),
+  (ref) =>
+      ref.watch(achievementsProvider).where((item) => item.unlocked).toList(),
 );
 
 /// ستاره‌های کسب‌شده؛ جمع ستارهٔ نشان‌های بازشده.

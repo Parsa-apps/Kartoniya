@@ -67,8 +67,18 @@ PY
 unset KARTONIYA_STORE_PASSWORD KARTONIYA_KEY_PASSWORD KARTONIYA_KEY_ALIAS
 export KARTONIYA_REQUIRE_RELEASE_SIGNING=true
 
-flutter build apk --release --no-pub --dart-define=KARTONIYA_STORE_RELEASE=true
-flutter build appbundle --release --no-pub --dart-define=KARTONIYA_STORE_RELEASE=true
+store="${KARTONIYA_BILLING_STORE:-qa}"
+case "$store" in qa|bazaar|myket) ;; *) echo "Unknown billing store." >&2; exit 2;; esac
+defines=(--dart-define=KARTONIYA_STORE_RELEASE=true)
+if [[ ${KARTONIYA_ENABLE_LIVE_BILLING:-false} == true ]]; then
+  [[ "$store" != qa ]] || { echo "Configure a real store before enabling billing." >&2; exit 2; }
+  for name in KARTONIYA_BILLING_MERCHANT_KEY KARTONIYA_BILLING_GRANT_PUBLIC_KEY KARTONIYA_BILLING_VERIFIER_URL; do
+    [[ -n ${!name:-} ]] || { echo "Missing billing setting: $name" >&2; exit 2; }
+  done
+  defines+=(--dart-define=KARTONIYA_ENABLE_MONETIZATION=true)
+fi
+flutter build apk --release --no-pub "${defines[@]}"
+flutter build appbundle --release --no-pub "${defines[@]}"
 
 apk=build/app/outputs/flutter-apk/app-release.apk
 aab=build/app/outputs/bundle/release/app-release.aab

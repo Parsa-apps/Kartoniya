@@ -8,7 +8,7 @@
 4. به عنوان Environment secrets مقدارهای `KARTONIYA_KEYSTORE_BASE64`، `KARTONIYA_STORE_PASSWORD`، `KARTONIYA_KEY_PASSWORD` و `KARTONIYA_KEY_ALIAS` را در همان تنظیمات امن وارد کنید. در Environment variables، اثرانگشت عمومی SHA-256 گواهی انتشار را با نام `KARTONIYA_CERT_SHA256` ثبت کنید. اثرانگشت باید مستقل از فایل ورودی تأیید شود.
 5. از GitHub Actions، workflow «Build signed store candidate» را روی main با تأیید ورودی اجرا کنید. کلید صرفاً هنگام بیلد روی runner موقت آماده و پس از آن پاک می‌شود.
 6. workflow ابتدا تحلیل و آزمون را اجرا می‌کند، سپس وجود کلید و اثرانگشت درست را بررسی می‌کند و پس از ساخت هر دو بسته، امضای APK و AAB را با همان گواهی مطابقت می‌دهد. اگر مشکلی باشد خروجی فروشگاهی تحویل داده نمی‌شود.
-7. خروجی `kartoniya-store-signed` فقط APK، AAB و SHA256SUMS را شامل می‌شود. قبل از ارسال به فروشگاه، نصب واقعی و تطابق محتوا و فرم حریم خصوصی را بررسی کنید.
+7. خروجی `kartoniya-store-signed-<store>` فقط APK، AAB و SHA256SUMS را شامل می‌شود. قبل از ارسال به فروشگاه، نصب واقعی و تطابق محتوا و فرم حریم خصوصی را بررسی کنید.
 
 اثر انگشت عمومی کلید موجود (بدون انتقال کلید یا رمز):
 ```bash
@@ -26,3 +26,6 @@ keytool -genkeypair -v -storetype PKCS12 \
   -alias kartoniya-release -keyalg RSA -keysize 3072 -validity 10000
 ```
 رمز را تعاملی، امن و خارج از گفتگو انتخاب کنید. برای PKCS12 معمولاً رمز کلید و مخزن یکسان است. قبل از استفاده در فروشگاه از فایل و اطلاعات لازم برای دسترسی نسخهٔ پشتیبان رمزگذاری‌شده تهیه کنید. هرگز آن را در Git ثبت نکنید.
+
+## ساخت فروشگاهی با کارتونیا پلاس
+ورودی `store` در workflow به‌صورت پیش‌فرض `qa` است. برای ساخت مخصوص بازار یا مایکت، به‌ترتیب `bazaar` و `myket` را انتخاب کنید. گزینهٔ `enable_billing` همواره پیش‌فرض خاموش است؛ فقط پس از آزمون موفق حساب آزمایشی و تأیید مالک فعال شود. برای فعال‌سازی، متغیرهای محیط محافظت‌شدهٔ GitHub شامل کلید عمومی مرچنت همان فروشگاه (`KARTONIYA_BAZAAR_MERCHANT_PUBLIC_KEY` یا `KARTONIYA_MYKET_MERCHANT_PUBLIC_KEY`)، کلید عمومی grant سرور (`KARTONIYA_BILLING_GRANT_PUBLIC_KEY`)، URL HTTPS اعتبارسنج (`KARTONIYA_BILLING_VERIFIER_URL`) و برای مایکت اثرانگشت معتبر امضای خود برنامهٔ فروشگاه (`KARTONIYA_MYKET_SIGNER_SHA256`) لازم‌اند. رمزهای مرچنت و کلید خصوصی امضای grant فقط روی سرور می‌مانند.

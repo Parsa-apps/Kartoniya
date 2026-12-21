@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/navigation/app_routes.dart';
+import '../../core/monetization/monetization_provider.dart';
+import 'plus_page.dart';
 import '../../core/services/app_haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -24,10 +26,12 @@ class GameDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final canPlay = ref.watch(monetizationProvider).canPlay(game);
     final isFav = ref.watch(favoriteGamesProvider).contains(game.id);
     final best = ref.watch(gameScoresProvider)[game.id];
     final startFill = AppColors.fillAndText(game.accentColor);
-    final accentText = AppColors.readableOn(context.surfaceColor, game.accentColor);
+    final accentText =
+        AppColors.readableOn(context.surfaceColor, game.accentColor);
 
     return Scaffold(
       backgroundColor: context.pageBackground,
@@ -57,13 +61,16 @@ class GameDetailPage extends ConsumerWidget {
                 child: CircleAvatar(
                   backgroundColor: context.surfaceColor,
                   child: IconButton(
-                    tooltip: isFav ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها',
+                    tooltip: isFav
+                        ? 'حذف از علاقه‌مندی‌ها'
+                        : 'افزودن به علاقه‌مندی‌ها',
                     icon: Icon(
                       isFav
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
                       color: isFav
-                          ? AppColors.readableOn(context.surfaceColor, AppColors.coral)
+                          ? AppColors.readableOn(
+                              context.surfaceColor, AppColors.coral)
                           : context.secondaryTextColor,
                     ),
                     onPressed: () {
@@ -96,65 +103,65 @@ class GameDetailPage extends ConsumerWidget {
                       child: SingleChildScrollView(
                         physics: const NeverScrollableScrollPhysics(),
                         child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 92,
-                          height: 92,
-                          decoration: BoxDecoration(
-                            color: context.surfaceColor,
-                            borderRadius: BorderRadius.circular(26),
-                            border: Border.all(
-                              color: game.accentColor.withOpacity(.28),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 92,
+                              height: 92,
+                              decoration: BoxDecoration(
+                                color: context.surfaceColor,
+                                borderRadius: BorderRadius.circular(26),
+                                border: Border.all(
+                                  color: game.accentColor.withOpacity(.28),
+                                ),
+                                boxShadow: AppTheme.glow(game.accentColor,
+                                    opacity: .18, lift: 8),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  game.thumbnailEmoji,
+                                  style: const TextStyle(fontSize: 44),
+                                ),
+                              ),
                             ),
-                            boxShadow: AppTheme.glow(game.accentColor,
-                                opacity: .18, lift: 8),
-                          ),
-                          child: Center(
-                            child: Text(
-                              game.thumbnailEmoji,
-                              style: const TextStyle(fontSize: 44),
+                            const SizedBox(height: 12),
+                            Text(
+                              game.title,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.appText.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w900),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          game.title,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.appText.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w900),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Color.alphaBlend(
-                              game.category.color.withOpacity(.16),
-                              context.surfaceColor,
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            '${game.category.emoji} ${game.category.labelFa} • ${game.difficulty.labelFa}',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.readableOn(
-                                Color.alphaBlend(
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Color.alphaBlend(
                                   game.category.color.withOpacity(.16),
                                   context.surfaceColor,
                                 ),
-                                game.category.color,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '${game.category.emoji} ${game.category.labelFa} • ${game.difficulty.labelFa}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.readableOn(
+                                    Color.alphaBlend(
+                                      game.category.color.withOpacity(.16),
+                                      context.surfaceColor,
+                                    ),
+                                    game.category.color,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                      ],
+                          ],
                         ),
                       ),
                     ),
@@ -260,11 +267,14 @@ class GameDetailPage extends ConsumerWidget {
                     width: double.infinity,
                     height: 54,
                     child: FilledButton.icon(
-                      onPressed: () => _startGame(context, ref),
+                      onPressed: canPlay
+                          ? () => _startGame(context, ref)
+                          : () => pushAppPage<void>(context, const PlusPage()),
                       icon: const Icon(Icons.play_arrow_rounded, size: 26),
-                      label: const Text(
-                        'شروع بازی',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      label: Text(
+                        canPlay ? 'شروع بازی' : 'مشاهدهٔ خرید اختیاری پلاس',
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w800),
                       ),
                       style: FilledButton.styleFrom(
                         backgroundColor: startFill.fill,
@@ -306,6 +316,7 @@ class GameDetailPage extends ConsumerWidget {
   /// مشتق از رکوردهای ذخیره‌شده‌اند، بدون هیچ وضعیت تازه‌ای دقیقاً همان
   /// نشان‌هایی که با همین بازی باز شده‌اند نمایش داده می‌شوند.
   Future<void> _startGame(BuildContext context, WidgetRef ref) async {
+    if (!ref.read(monetizationProvider).canPlay(game)) return;
     final before = unlockedAchievementIds(ref.read(achievementsProvider));
     AppHaptics.medium();
     ref.read(recentGamesProvider.notifier).add(game.id);

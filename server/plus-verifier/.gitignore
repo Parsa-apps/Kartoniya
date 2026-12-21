@@ -1,0 +1,6 @@
+.env
+*.pem
+*.p12
+*.jks
+__pycache__/
+.venv/

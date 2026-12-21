@@ -12,6 +12,7 @@ import '../../data/models/child_profile_model.dart';
 import '../../data/providers/achievements_provider.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../global_widgets/parental_gate_widget.dart';
+import 'plus_page.dart';
 import '../widgets/child_avatar.dart';
 import '../widgets/kartoniya_story_banner.dart';
 import 'about_us_page.dart';
@@ -50,7 +51,9 @@ class ProfilePage extends ConsumerWidget {
                   scene: KartoniyaScene.twilight,
                   height: 172,
                   eyebrow: 'پروفایل کودک',
-                  title: child.hasName ? 'سلام ${child.name}!' : 'دنیای کوچولوی شما',
+                  title: child.hasName
+                      ? 'سلام ${child.name}!'
+                      : 'دنیای کوچولوی شما',
                   subtitle: 'نام، سن و آواتار فقط روی همین دستگاه می‌ماند',
                   semanticLabel: 'پروفایل کودک در کارتونیا',
                 ),
@@ -154,6 +157,15 @@ class ProfilePage extends ConsumerWidget {
                   child: Card(
                     child: Column(
                       children: [
+                        _ActionTile(
+                          icon: Icons.stars_rounded,
+                          color: AppColors.violet,
+                          title: 'کارتونیا پلاس',
+                          subtitle: 'خرید دائمی اختیاری',
+                          onTap: () =>
+                              pushAppPage<void>(context, const PlusPage()),
+                        ),
+                        const Divider(indent: 72, endIndent: 16),
                         _ActionTile(
                           icon: Icons.lock_outline_rounded,
                           color: AppColors.sky,
@@ -556,7 +568,8 @@ class _AvatarOption extends StatelessWidget {
             height: 68,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: selected ? color.withOpacity(.18) : context.surfaceAltColor,
+              color:
+                  selected ? color.withOpacity(.18) : context.surfaceAltColor,
               shape: BoxShape.circle,
               border: Border.all(
                 color: selected ? color : context.softBorderColor,

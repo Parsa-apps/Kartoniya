@@ -7,6 +7,7 @@ import '../models/game_model.dart';
 import '../repositories/local_game_repository.dart';
 import '../../domain/repositories/game_repository.dart';
 import '../../core/services/app_preferences.dart';
+import '../../core/monetization/monetization_provider.dart';
 import '../../core/utils/text_normalizer.dart';
 import 'cartoons_provider.dart'; // برای sharedPreferencesProvider
 
@@ -19,8 +20,9 @@ final gamesProvider = FutureProvider<List<GameModel>>((ref) {
 });
 
 final playableGamesProvider = FutureProvider<List<GameModel>>((ref) async {
+  final entitlement = ref.watch(monetizationProvider);
   final games = await ref.watch(gamesProvider.future);
-  return games.where((g) => g.isPlayable).toList(growable: false);
+  return games.where(entitlement.canPlay).toList(growable: false);
 });
 
 final gamesByCategoryProvider =

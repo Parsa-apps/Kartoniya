@@ -37,6 +37,27 @@ if (strictReleaseSigning && !hasReleaseKeystore) {
     throw new GradleException('Store build requires an existing release keystore and android/key.properties.')
 }
 
+// Select one billing implementation at build time, retaining the normal
+// flutter build apk output when QA is selected. No store SDK in QA.
+def billingStore = System.getenv('KARTONIYA_BILLING_STORE') ?: 'qa'
+if (!(billingStore in ['qa','bazaar','myket'])) throw new GradleException('Unknown billing store')
+def billingEnabled = System.getenv('KARTONIYA_ENABLE_LIVE_BILLING') == 'true'
+def merchantKey = System.getenv('KARTONIYA_BILLING_MERCHANT_KEY') ?: ''
+def grantPublicKey = System.getenv('KARTONIYA_BILLING_GRANT_PUBLIC_KEY') ?: ''
+def verifierUrl = System.getenv('KARTONIYA_BILLING_VERIFIER_URL') ?: ''
+def myketSigner = System.getenv('KARTONIYA_MYKET_SIGNER_SHA256') ?: ''
+def dartDefines = (project.findProperty('dart-defines') ?: '').toString().split(',').findAll { it }.collect {
+    new String(it.decodeBase64(), 'UTF-8')
+}
+def dartEnabled = dartDefines.contains('KARTONIYA_ENABLE_MONETIZATION=true')
+if (billingEnabled != dartEnabled) throw new GradleException('Native/Dart billing flags must match')
+if (billingEnabled && (!strictReleaseSigning || billingStore == 'qa' ||
+    merchantKey.isEmpty() || grantPublicKey.isEmpty() || !verifierUrl.startsWith('https://') ||
+    (billingStore == 'myket' && !(myketSigner ==~ /(?i)[a-f0-9:]{64,95}/)))) {
+    throw new GradleException('Store billing requires explicit, verified release configuration')
+}
+def stringLiteral = { value -> groovy.json.JsonOutput.toJson(value) }
+
 android {
     namespace "ir.parsaapps.kartoniya"
     compileSdkVersion 34
@@ -51,12 +72,27 @@ android {
         jvmTarget = '1.8'
     }
 
+    buildFeatures {
+        buildConfig true
+        aidl = (billingStore == 'myket')
+    }
+
     sourceSets {
-        main.java.srcDirs += 'src/main/kotlin'
+        main.java.srcDirs += ['src/main/kotlin', "src/billing_${billingStore}/kotlin"]
+        if (billingStore == 'myket') {
+            main.aidl.srcDirs += ['src/billing_myket/aidl']
+            release.manifest.srcFile 'src/billing_myket/AndroidManifest.xml'
+        }
     }
 
     defaultConfig {
         applicationId "ir.parsaapps.kartoniya"
+        buildConfigField 'boolean', 'BILLING_ENABLED', billingEnabled.toString()
+        buildConfigField 'String', 'BILLING_STORE', stringLiteral(billingStore)
+        buildConfigField 'String', 'BILLING_MERCHANT_KEY', stringLiteral(merchantKey)
+        buildConfigField 'String', 'BILLING_GRANT_PUBLIC_KEY', stringLiteral(grantPublicKey)
+        buildConfigField 'String', 'BILLING_VERIFIER_URL', stringLiteral(verifierUrl)
+        buildConfigField 'String', 'BILLING_MYKET_SIGNER_SHA256', stringLiteral(myketSigner)
         minSdkVersion 21
         targetSdkVersion 34
         versionCode flutterVersionCode.toInteger()
@@ -88,4 +124,17 @@ android {
 
 flutter {
     source '../..'
+}
+
+// One dependency only, and none in default QA or direct Myket IPC.
+if (billingStore == 'bazaar') {
+    repositories {
+        maven {
+            url 'https://jitpack.io'
+            content { includeGroup 'com.github.cafebazaar.Poolakey' }
+        }
+    }
+    dependencies {
+        implementation 'com.github.cafebazaar.Poolakey:poolakey:2.3.0'
+    }
 }
