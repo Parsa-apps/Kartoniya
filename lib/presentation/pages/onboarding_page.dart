@@ -9,6 +9,7 @@ import '../../core/utils/fa_digits.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../widgets/aurora_background.dart';
 import '../widgets/kartoniya_logo.dart';
+import '../widgets/kartoniya_guide.dart';
 import '../widgets/kartoniya_story_banner.dart';
 import 'home_page.dart';
 
@@ -17,6 +18,7 @@ class _OnboardingData {
     required this.icon,
     required this.scene,
     this.overlayMascot = true,
+    this.showGuide = false,
     required this.title,
     required this.description,
     required this.color,
@@ -25,6 +27,7 @@ class _OnboardingData {
   final IconData icon;
   final KartoniyaScene scene;
   final bool overlayMascot;
+  final bool showGuide;
   final String title;
   final String description;
   final Color color;
@@ -47,9 +50,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     _OnboardingData(
       icon: Icons.auto_awesome_rounded,
       scene: KartoniyaScene.cloudworld,
+      showGuide: true,
       title: 'هر روز یک ماجرای تازه',
       description:
-          'کارتون‌های کوتاه و رنگی را براساس علاقه و سن کودک پیدا کنید و همان‌جا تماشا کنید.',
+          'سلام! من راهنمای کارتونیا هستم. بیا با هم کارتون‌های رنگی و بازی‌های فکری رو پیدا کنیم!',
       color: AppColors.sky,
     ),
     _OnboardingData(
@@ -177,28 +181,42 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 28),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _OnboardingHero(item: item),
-                            const SizedBox(height: 34),
-                            Text(
-                              item.title,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.headlineMedium,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              item.description,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyLarge
-                                  ?.copyWith(
-                                    color: context.secondaryTextColor,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) =>
+                              SingleChildScrollView(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  minHeight: constraints.maxHeight),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _OnboardingHero(
+                                      item: item,
+                                      height: (constraints.maxHeight * .52)
+                                          .clamp(140.0, 238.0)),
+                                  const SizedBox(height: 24),
+                                  Text(
+                                    item.title,
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium,
                                   ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    item.description,
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyLarge
+                                        ?.copyWith(
+                                          color: context.secondaryTextColor,
+                                        ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     );
@@ -265,14 +283,15 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 }
 
 class _OnboardingHero extends StatelessWidget {
-  const _OnboardingHero({required this.item});
+  const _OnboardingHero({required this.item, required this.height});
 
   final _OnboardingData item;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 238,
+      height: height,
       width: double.infinity,
       child: RepaintBoundary(
         child: ClipRRect(
@@ -311,13 +330,23 @@ class _OnboardingHero extends StatelessWidget {
                 ),
               ),
               if (item.overlayMascot)
-                const PositionedDirectional(
-                  end: -10,
-                  bottom: -25,
+                PositionedDirectional(
+                  end: item.showGuide ? 4 : -10,
+                  bottom: item.showGuide ? -8 : -25,
                   child: PreRenderedFlak(
-                    width: 176,
-                    height: 242,
-                    semanticLabel: 'فندوقی، راهنمای کارتونیا',
+                    width: height * (item.showGuide ? .54 : .74),
+                    height: height * (item.showGuide ? .83 : 1.02),
+                    semanticLabel: 'فندوقی، شخصیت کارتونیا',
+                  ),
+                ),
+              if (item.showGuide)
+                PositionedDirectional(
+                  start: 45,
+                  bottom: 2,
+                  child: KartoniyaGuideSticker(
+                    width: height * .60,
+                    height: height * .90,
+                    decorative: false,
                   ),
                 ),
               PositionedDirectional(

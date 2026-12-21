@@ -17,6 +17,7 @@ import '../widgets/child_avatar.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/featured_carousel.dart';
 import '../widgets/kartoniya_logo.dart';
+import '../widgets/kartoniya_guide.dart';
 import '../widgets/kartoniya_mascot.dart';
 import '../widgets/kartoniya_nav_bar.dart';
 import '../widgets/kartoniya_story_banner.dart';
@@ -66,6 +67,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               _DiscoverTab(
                 onOpenCategories: () => _selectTab(2),
                 onOpenProfile: () => _selectTab(5),
+                onOpenFavorites: () => _selectTab(3),
                 onOpenSearch: () {
                   ref.read(searchFocusRequestProvider.notifier).state++;
                   _selectTab(4);
@@ -125,12 +127,14 @@ class _DiscoverTab extends ConsumerStatefulWidget {
   const _DiscoverTab({
     required this.onOpenCategories,
     required this.onOpenProfile,
+    required this.onOpenFavorites,
     required this.onOpenSearch,
     required this.onOpenGames,
   });
 
   final VoidCallback onOpenCategories;
   final VoidCallback onOpenProfile;
+  final VoidCallback onOpenFavorites;
   final VoidCallback onOpenSearch;
   final VoidCallback onOpenGames;
 
@@ -153,6 +157,26 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
       context,
       PlayerPage(cartoon: cartoon, episode: cartoon.firstEpisode),
     );
+  }
+
+  Future<void> _openGuide() async {
+    final destination = await showKartoniyaGuide(context);
+    if (!mounted || destination == null) return;
+    switch (destination) {
+      case GuideDestination.games:
+        widget.onOpenGames();
+      case GuideDestination.categories:
+        ref.read(selectedCategoryProvider.notifier).state = null;
+        widget.onOpenCategories();
+      case GuideDestination.search:
+        widget.onOpenSearch();
+      case GuideDestination.favorites:
+        widget.onOpenFavorites();
+      case GuideDestination.cinema:
+        pushAppPage<void>(context, const CinemaPage());
+      case GuideDestination.parents:
+        widget.onOpenProfile();
+    }
   }
 
   Future<void> _refresh() async {
@@ -231,6 +255,17 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                 2,
               ),
               child: _SearchPrompt(onTap: widget.onOpenSearch),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pageMargin,
+                12,
+                AppTheme.pageMargin,
+                0,
+              ),
+              child: KartoniyaGuideCard(onTap: _openGuide),
             ),
           ),
           // ——— منتخب این هفته ———

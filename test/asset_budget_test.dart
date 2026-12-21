@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartoniya/presentation/widgets/kartoniya_guide.dart';
 
 /// بودجهٔ واقعی دارایی‌های تصویری.
 ///
@@ -75,6 +77,23 @@ void main() {
       reason: 'مجموع ${(total / 1024).round()} KiB از بودجهٔ '
           '${(maxTotalBytes / 1024).round()} KiB بیشتر است',
     );
+  });
+
+  test('guide sticker stays compact, decoded and transparent', () async {
+    final bytes = File(KartoniyaGuideSticker.assetPath).readAsBytesSync();
+    expect(bytes.length, lessThan(80 * 1024));
+    final codec = await ui.instantiateImageCodec(bytes);
+    final frame = await codec.getNextFrame();
+    expect(frame.image.width, 512);
+    expect(frame.image.height, 768);
+    final rgba =
+        await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    expect(rgba, isNotNull);
+    // The transparent upper-left corner allows the illustration to sit on
+    // any theme without a white box.
+    expect(rgba!.getUint8(3), 0);
+    frame.image.dispose();
+    codec.dispose();
   });
 
   test('هیچ تصویری در بستهٔ اپ بی‌استفاده (یتیم) نمانده است', () {
