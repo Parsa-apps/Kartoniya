@@ -420,7 +420,7 @@ class MonetizationController extends StateNotifier<MonetizationState> {
       }
       // Verified Myket receipt (RSA signature checked natively): unlock now.
       state = state.copyWith(
-          packIds: const {PlusProduct.lifetime.id},
+          packIds: Set.unmodifiable({PlusProduct.lifetime.id}),
           purchasableIds: const {},
           phase: BillingPhase.ready,
           checkoutAllowed: false,

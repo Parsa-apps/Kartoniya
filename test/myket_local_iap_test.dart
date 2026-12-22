@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartoniya/core/monetization/billing_gateway.dart';
 import 'package:kartoniya/core/monetization/catalog.dart';
 import 'package:kartoniya/core/monetization/monetization_provider.dart';
-import 'package:kartoniya/core/services/app_preferences.dart';
+import 'package:kartoniya/data/providers/cartoons_provider.dart';
 import 'package:kartoniya/core/services/kartoniya_store_launcher.dart';
 import 'package:kartoniya/core/theme/app_theme.dart';
 import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
@@ -20,8 +20,8 @@ class FakeLocalMyketGateway implements BillingGateway {
   bool offlineConfiguration = false;
   CheckoutResult? forcedPurchaseResult;
   Object? purchaseError;
-  int configurationCalls = 0;
-  purchaseCalls = 0,
+  int configurationCalls = 0,
+      purchaseCalls = 0,
       inventoryCalls = 0,
       cachedCalls = 0,
       acceptGrantCalls = 0;
