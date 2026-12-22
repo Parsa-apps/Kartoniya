@@ -148,6 +148,29 @@ class VerifierTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Service(self.store_key,{})
 
+    def test_bazaar_legacy_key_requires_exact_pin_and_never_relaxes_other_stores(self):
+        import hashlib
+        legacy = rsa.generate_private_key(public_exponent=65537, key_size=1392)
+        der = legacy.public_key().public_bytes(
+            serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        public = base64.b64encode(der).decode()
+        env = {"BAZAAR_CONTRACT_CONFIRMED":"true","BAZAAR_ACCESS_TOKEN":"fixture",
+               "BAZAAR_PUBLIC_RSA_BASE64":public,"BAZAAR_LIFETIME_ENABLED":"true"}
+        with self.assertRaises(ValueError):
+            env_store("bazaar",env)
+        env["BAZAAR_LEGACY_RSA1392_SHA256"]="0"*64
+        with self.assertRaises(ValueError):
+            env_store("bazaar",env)
+        env["BAZAAR_LEGACY_RSA1392_SHA256"]=hashlib.sha256(der).hexdigest()
+        self.assertEqual(env_store("bazaar",env).key.key_size,1392)
+        env.update({"MYKET_CONTRACT_CONFIRMED":"true","MYKET_ACCESS_TOKEN":"fixture",
+                    "MYKET_PUBLIC_RSA_BASE64":public,"MYKET_LIFETIME_ENABLED":"true",
+                    "MYKET_ALLOW_LEGACY_RSA1024":"true"})
+        with self.assertRaises(ValueError):
+            env_store("myket",env)
+        with self.assertRaises(ValueError):
+            Service(legacy,{})
+
     def test_myket_legacy_wsgi_requires_authoritative_api_and_matching_payload(self):
         legacy_public=base64.b64encode(self.legacy_store_key.public_key().public_bytes(
             serialization.Encoding.DER,serialization.PublicFormat.SubjectPublicKeyInfo)).decode()

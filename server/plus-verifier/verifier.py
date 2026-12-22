@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -53,16 +55,28 @@ def strict_json(text: str) -> object:
     return json.loads(text, object_pairs_hook=pairs, parse_constant=constant)
 
 
-def public_key(value: str, *, allow_legacy_myket_rsa1024: bool = False) -> rsa.RSAPublicKey:
+def public_key(value: str, *, allow_legacy_myket_rsa1024: bool = False,
+               bazaar_legacy_rsa1392_sha256: str = "") -> rsa.RSAPublicKey:
     try:
         result = serialization.load_der_public_key(base64.b64decode(value, validate=True))
     except (ValueError, TypeError) as exc:
         raise ValueError("invalid store RSA public key") from exc
     if not isinstance(result, rsa.RSAPublicKey):
         raise ValueError("store key must be RSA")
+    # The Bazaar merchant panel can issue a 1392-bit key. Permit only that
+    # exact size, exponent and explicitly configured DER fingerprint, and only
+    # via env_store("bazaar"). This never relaxes authenticated API validation.
+    pin = bazaar_legacy_rsa1392_sha256.strip().lower()
+    if pin and not re.fullmatch(r"[a-f0-9]{64}", pin):
+        raise ValueError("invalid pinned Bazaar merchant RSA fingerprint")
+    der = result.public_bytes(serialization.Encoding.DER,
+                              serialization.PublicFormat.SubjectPublicKeyInfo)
+    pinned_bazaar = (result.key_size == 1392 and result.public_numbers().e == 65537
+                     and bool(pin)
+                     and hmac.compare_digest(hashlib.sha256(der).hexdigest(), pin))
     if result.key_size < 2048 and not (
-            allow_legacy_myket_rsa1024 and result.key_size == 1024):
-        raise ValueError("store key must be RSA >=2048 bits (Myket legacy exception requires explicit opt-in)")
+            allow_legacy_myket_rsa1024 and result.key_size == 1024) and not pinned_bazaar:
+        raise ValueError("store RSA key must be >=2048 bits unless explicitly pinned legacy store key")
     return result
 
 
@@ -353,7 +367,10 @@ def env_store(name: str, env: Mapping[str,str]) -> Store | None:
     # signed receipt must STILL pass authenticated store API verification.
     legacy_myket = (name == "myket" and
                     env.get("MYKET_ALLOW_LEGACY_RSA1024") == "true")
-    return Store(public_key(key, allow_legacy_myket_rsa1024=legacy_myket),
+    bazaar_pin = (env.get("BAZAAR_LEGACY_RSA1392_SHA256", "")
+                  if name == "bazaar" else "")
+    return Store(public_key(key, allow_legacy_myket_rsa1024=legacy_myket,
+                            bazaar_legacy_rsa1392_sha256=bazaar_pin),
                  token, {"inapp": endpoint})
 
 
