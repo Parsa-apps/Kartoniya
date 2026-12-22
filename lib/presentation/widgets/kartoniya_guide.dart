@@ -4,6 +4,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import 'cartoon_nav_icon.dart';
 
+/// شاخص برگهٔ فعال در پوستهٔ خانه (`HomePage`)؛ راهنمای پندو در هر صفحه
+/// می‌تواند با تغییر آن کاربر را به برگهٔ درخواستی ببرد.
+final ValueNotifier<int> kartoniyaShellTab = ValueNotifier<int>(0);
+
 /// A bundled, illustrated greeting character. Only the illustration is
 /// shipped; it contains no profile data and never needs a network request.
 class KartoniyaGuideSticker extends StatelessWidget {

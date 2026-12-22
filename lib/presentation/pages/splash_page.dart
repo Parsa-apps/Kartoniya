@@ -11,6 +11,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../widgets/kartoniya_logo.dart';
+import '../widgets/kartoniya_companion.dart';
 import '../widgets/kartoniya_guide.dart';
 import '../widgets/parsa_brand.dart';
 import '../widgets/kartoniya_mascot.dart';
@@ -23,7 +24,7 @@ import 'onboarding_page.dart';
 /// تیره، خط نور طلایی، ورود لوگوی اصلی Parsa Apps با هاله و بازتاب نور، و
 /// نوار پیشرفت طلایی با «در حال آماده‌سازی...») و سپس کراس‌فید نرم به صحنهٔ
 /// شبانهٔ کارتونیا (ابرهای نرم، جزیرهٔ قصه، ماه، ستاره‌های چشمک‌زن و ورود
-/// پلکانی نشان/نام/فندوقی) و خروج نرم به صفحهٔ بعد.
+/// پلکانی نشان/نام/پندو) و خروج نرم به صفحهٔ بعد.
 ///
 /// هیچ تأخیر تزئینیِ قفل‌کننده وجود ندارد: خروج زمانی رخ می‌دهد که کمینهٔ
 /// نمایش برند دیده شده باشد **و** انیمیشن ورود تمام شده باشد **و** کاتالوگ
@@ -84,6 +85,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
   @override
   void initState() {
     super.initState();
+    CompanionGate.enter();
     _entrance = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1300),
@@ -176,6 +178,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
 
   @override
   void dispose() {
+    CompanionGate.leave();
     _tapEnableTimer?.cancel();
     _sceneTimer?.cancel();
     _entrance.dispose();
@@ -353,7 +356,7 @@ class _SplashScene extends StatelessWidget {
         final safeBottom = MediaQuery.maybeOf(context)?.padding.bottom ?? 0;
 
         // ترکیب صحنه: ماه بالا-راست، نشان و نام روی باند آرام آسمان،
-        // فندوقی نشسته روی تخت ابر پایین کادر. اندازه‌ها نسبی‌اند تا روی
+        // پندو نشسته روی تخت ابر پایین کادر. اندازه‌ها نسبی‌اند تا روی
         // گوشی کوتاه، تبلت و صفحهٔ بلند یکسان درست بنشیند.
         final logoSize = math.min(
           compact ? 62.0 : 78.0,
@@ -512,7 +515,7 @@ class _SplashBackdrop extends StatelessWidget {
   }
 }
 
-/// فندوقی روی لبهٔ صحنهٔ ابری: نور گرم پشت، ورود از پایین و «سلام» کوتاه.
+/// پندو روی لبهٔ صحنهٔ ابری: نور گرم پشت، ورود از پایین و «سلام» کوتاه.
 ///
 /// شخصیت خودش لایه‌ای و متحرک است؛ این ویجت فقط چیدمان ورود/شناوری و
 /// هالهٔ نور پشت او را می‌سازد.
@@ -589,7 +592,7 @@ class _CharacterStage extends StatelessWidget {
           interactive: false,
           entrance: true,
           greet: true,
-          semanticLabel: 'فندوقی، شخصیت کارتونی کارتونیا',
+          semanticLabel: 'پندو، شخصیت کارتونی کارتونیا',
         ),
       ),
     );

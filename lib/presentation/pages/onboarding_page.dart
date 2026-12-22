@@ -11,6 +11,7 @@ import '../widgets/aurora_background.dart';
 import '../widgets/kartoniya_logo.dart';
 import '../widgets/kartoniya_guide.dart';
 import '../widgets/kartoniya_story_banner.dart';
+import '../widgets/kartoniya_companion.dart';
 import 'home_page.dart';
 
 class _OnboardingData {
@@ -51,15 +52,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       icon: Icons.auto_awesome_rounded,
       scene: KartoniyaScene.cloudworld,
       showGuide: true,
+      overlayMascot: false,
       title: 'هر روز یک ماجرای تازه',
       description:
-          'سلام! من راهنمای کارتونیا هستم. بیا با هم کارتون‌های رنگی و قصه‌های تازه رو پیدا کنیم!',
+          'سلام! من پندو هستم، دوست و راهنمای کارتونیا. بیا با هم کارتون‌های رنگی و قصه‌های تازه رو پیدا کنیم!',
       color: AppColors.sky,
     ),
     _OnboardingData(
       icon: Icons.favorite_rounded,
       scene: KartoniyaScene.reading,
-      overlayMascot: false,
+      overlayMascot: true,
       title: 'فضایی آرام برای کودک',
       description:
           'علاقه‌مندی‌ها و ادامهٔ تماشا فقط روی همین دستگاه ذخیره می‌شوند؛ در خود برنامه حساب کاربری ساخته نمی‌شود.',
@@ -76,7 +78,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    CompanionGate.enter();
+  }
+
+  @override
   void dispose() {
+    CompanionGate.leave();
     _pageController.dispose();
     super.dispose();
   }
@@ -336,7 +345,7 @@ class _OnboardingHero extends StatelessWidget {
                   child: PreRenderedFlak(
                     width: height * (item.showGuide ? .54 : .74),
                     height: height * (item.showGuide ? .83 : 1.02),
-                    semanticLabel: 'فندوقی، شخصیت کارتونیا',
+                    semanticLabel: 'پندو، شخصیت کارتونیا',
                   ),
                 ),
               if (item.showGuide)

@@ -23,18 +23,16 @@ extension KartoniyaSceneAssets on KartoniyaScene {
         KartoniyaScene.cloudworld => 'asset/images/cloudworld_hero.webp',
         KartoniyaScene.storybook => 'asset/images/storybook_garden.webp',
         KartoniyaScene.twilight => 'asset/images/twilight_library.webp',
-        KartoniyaScene.reading => 'asset/images/flak_reading_scene.webp',
-        KartoniyaScene.fandaqReading =>
-          'asset/images/fandaq_scene_reading.webp',
-        KartoniyaScene.fandaqNight => 'asset/images/fandaq_scene_night.webp',
+        KartoniyaScene.reading => 'asset/images/twilight_library.webp',
+        KartoniyaScene.fandaqReading => 'asset/images/twilight_library.webp',
+        KartoniyaScene.fandaqNight => 'asset/images/fandaq_splash_night.webp',
       };
 }
 
-/// تصویر «فندوقی» با اندازهٔ دلخواه.
+/// تصویر زندهٔ «پندو» با اندازهٔ دلخواه.
 ///
-/// به‌جای یک PNG ثابت، همان شخصیت لایه‌ای و متحرک نمایش داده می‌شود؛ بدون
-/// لمس و بدون شناوری عمودی تا در بنرها/آواتارها آرام بماند، ولی نفس و تاب
-/// برگ همچنان زنده است. تصویر کامل ([assetPath]) برای پیش‌بارگذاری و
+/// پندوی سه‌بعدی متحرک نمایش داده می‌شود؛ بدون لمس و بدون شناوری عمودی
+/// تا در بنرها/آواتارها آرام بماند، ولی نفس و پلک شخصیت زنده می‌ماند. تصویر کامل ([assetPath]) برای پیش‌بارگذاری و
 /// تست‌ها نگه داشته شده است.
 class PreRenderedFlak extends StatelessWidget {
   const PreRenderedFlak({
@@ -42,7 +40,7 @@ class PreRenderedFlak extends StatelessWidget {
     this.width,
     this.height,
     this.alignment = Alignment.center,
-    this.semanticLabel = 'فندوقی، شخصیت کارتونی کارتونیا',
+    this.semanticLabel = 'پندو، شخصیت کارتونی کارتونیا',
     this.animate = true,
     this.mood = MascotMood.happy,
     this.greet = false,
@@ -76,7 +74,7 @@ class PreRenderedFlak extends StatelessWidget {
         alignment: alignment,
         child: KartoniyaMascot(
           width: 240,
-          height: 240 * 651 / 599,
+          height: 240,
           animate: animate,
           mood: mood,
           greet: greet,
@@ -119,7 +117,7 @@ class KartoniyaStoryBanner extends StatefulWidget {
   final bool showMascot;
   final String? semanticLabel;
 
-  /// چهرهٔ فندوقی در بنر؛ بنر شب خواب‌آلود و بنر روز خندان است.
+  /// چهرهٔ پندو در بنر؛ بنر شب خواب‌آلود و بنر روز خندان است.
   final MascotMood mood;
 
   /// یک سلام کوتاه (تکان دست) وقتی بنر ساخته می‌شود.
@@ -262,7 +260,7 @@ class _KartoniyaStoryBannerState extends State<KartoniyaStoryBanner> {
                                   mood: widget.mood,
                                   greet: widget.greet,
                                   semanticLabel:
-                                      'فندوقی، شخصیت کارتونی کارتونیا',
+                                      'پندو، شخصیت کارتونی کارتونیا',
                                 ),
                               ),
                             ),

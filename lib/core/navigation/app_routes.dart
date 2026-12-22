@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_motion.dart';
 
+/// کلید سراسری Navigator ریشه برای دسترسی همراه «پندو» از بالای همهٔ صفحه‌ها.
+final GlobalKey<NavigatorState> kartoniyaRootNavigatorKey =
+    GlobalKey<NavigatorState>();
+
 /// ترنزیشن یکنواخت صفحات کارتونیا: محو + مقیاس و لغزش بسیار ظریف.
 ///
 /// تمام `Navigator.push`های برنامه باید از `pushAppPage` یا

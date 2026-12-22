@@ -24,11 +24,10 @@ void main() {
 
   test('bundled 3D stills decode within the mobile asset budget', () async {
     const assets = [
-      'asset/images/flak_3d.webp',
-      'asset/images/flak_reading_scene.webp',
       'asset/images/cloudworld_hero.webp',
       'asset/images/storybook_garden.webp',
       'asset/images/twilight_library.webp',
+      'asset/images/panda_puzzle.webp',
     ];
     var totalBytes = 0;
 
@@ -43,9 +42,9 @@ void main() {
 
     expect(totalBytes, lessThan(300 * 1024));
 
-    // ——— شخصیت لایه‌ای فندوقی ———
-    // همهٔ لایه‌ها (بدن، دست‌ها، پاها، برگ و حالت چشم/دهان) باید در APK
-    // باشند، رمزگشایی شوند و با هم زیر بودجهٔ حافظه بمانند.
+    // ——— شخصیت سه‌بعدی پندو ———
+    // هر ۲۴ پوز سه‌بعدی کامل باید در APK باشند، رمزگشایی شوند و با هم
+    // زیر بودجهٔ حافظه بمانند.
     var rigBytes = 0;
     for (final path in FandaqAssets.all) {
       final data = await rootBundle.load(path);
@@ -55,9 +54,8 @@ void main() {
       expect(image.height, greaterThan(40), reason: path);
       image.dispose();
     }
-    // چهار چهرهٔ حالت (چشم/ابرو + دهان) به مجموعه اضافه شده است؛ سقف
-    // با همان نسبت حافظهٔ قبلی بالا می‌رود، نه بی‌حساب.
-    expect(rigBytes, lessThan(250 * 1024));
+    // ۲۴ فریم سه‌بعدی رندرشده مجموعاً کمتر از ۴۰۰ کیلوبایت هستند.
+    expect(rigBytes, lessThan(400 * 1024));
 
     // ——— پرترهٔ برند ———
     final markData = await rootBundle.load(FandaqAssets.faceMark);
@@ -157,8 +155,8 @@ void main() {
     // Eight 1080x810 WebP posters stay below 600 KiB in the APK.
     expect(totalBytes, lessThan(600 * 1024));
 
-    // پس‌زمینهٔ اسپلش نسخهٔ شبانهٔ بدون شخصیت است تا فندوقی زندهٔ
-    // لایه‌ای روی آن بنشیند.
+    // پس‌زمینهٔ اسپلش نسخهٔ شبانهٔ بدون شخصیت است تا پندوی زندهٔ
+    // سه‌بعدی روی آن بنشیند.
     final splashData = await rootBundle.load(
       'asset/images/fandaq_splash_night.webp',
     );
@@ -169,10 +167,10 @@ void main() {
     splash.dispose();
 
     final sceneData = await rootBundle.load(
-      'asset/images/fandaq_scene_reading.webp',
+      'asset/images/panda_puzzle.webp',
     );
     expect(sceneData.lengthInBytes, lessThan(120 * 1024));
-    final scene = await decode('asset/images/fandaq_scene_reading.webp');
+    final scene = await decode('asset/images/panda_puzzle.webp');
     expect(scene.width, greaterThanOrEqualTo(1000));
     scene.dispose();
 

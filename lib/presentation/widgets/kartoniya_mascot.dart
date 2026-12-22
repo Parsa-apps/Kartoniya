@@ -6,219 +6,84 @@ import '../../core/services/app_haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 
-/// حالت‌های احساسی شخصیت «فندوقی».
-///
-/// هر حالت چهرهٔ اختصاصی خودش را دارد (چشم/ابرو + دهان) و поз بدن هم
-/// متناسب با همان حالت کمی تغییر می‌کند؛ حالت `happy` چهرهٔ پایهٔ تصویر
-/// اصلی است و لایهٔ اضافه‌ای نمی‌خواهد.
+/// حالت‌های احساسی شخصیت «پندو»، پاندای قرمز سه‌بعدی کارتونیا.
 enum MascotMood { happy, sleepy, confused, cheering, sad }
 
-/// دارایی‌های ریگ‌شدهٔ «فندوقی»، شخصیت اصلی کارتونیا.
+/// دارایی‌های سه‌بعدی «پندو» که از مدل اصلی بلندر کاربر رندر شده‌اند.
 ///
-/// تصویر اصلی توسط مالک پروژه ارائه شده و پس‌زمینه‌اش حذف شده است. بدن،
-/// دست‌ها، پاها و برگ به‌صورت لایه‌های جدا برش خورده‌اند تا در Flutter
-/// واقعاً حرکت کنند (نه یک تصویر ثابت با افکت). این یک رندر از پیش ساخته
-/// است؛ مدل سه‌بعدی بلادرنگ یا فایل glTF در پروژه وجود ندارد و ادعای 3D
-/// زنده نمی‌شود.
-abstract final class FandaqAssets {
-  static const _dir = 'asset/images/fandaq';
+/// همهٔ پوزها از یک دوربین ثابت در کادر ۳۶۰×۳۶۰ با پس‌زمینهٔ شفاف ساخته شده‌اند
+/// تا تعویض فریم‌ها بدون پرش و بدون برش دُم یا دست اجرا شود.
+abstract final class PandaAssets {
+  static const pandaIdle0 = 'asset/images/panda_idle_0.webp';
+  static const pandaIdle1 = 'asset/images/panda_idle_1.webp';
+  static const pandaBlink = 'asset/images/panda_blink.webp';
+  static const pandaWave0 = 'asset/images/panda_wave_0.webp';
+  static const pandaWave1 = 'asset/images/panda_wave_1.webp';
+  static const pandaWave2 = 'asset/images/panda_wave_2.webp';
+  static const pandaLaugh0 = 'asset/images/panda_laugh_0.webp';
+  static const pandaLaugh1 = 'asset/images/panda_laugh_1.webp';
+  static const pandaCrouch = 'asset/images/panda_crouch.webp';
+  static const pandaJump = 'asset/images/panda_jump.webp';
+  static const pandaCheer = 'asset/images/panda_cheer.webp';
+  static const pandaClap0 = 'asset/images/panda_clap_0.webp';
+  static const pandaClap1 = 'asset/images/panda_clap_1.webp';
+  static const pandaSleepy0 = 'asset/images/panda_sleepy_0.webp';
+  static const pandaSleepy1 = 'asset/images/panda_sleepy_1.webp';
+  static const pandaSad0 = 'asset/images/panda_sad_0.webp';
+  static const pandaSad1 = 'asset/images/panda_sad_1.webp';
+  static const pandaCurious0 = 'asset/images/panda_curious_0.webp';
+  static const pandaCurious1 = 'asset/images/panda_curious_1.webp';
+  static const pandaShy = 'asset/images/panda_shy.webp';
+  static const pandaTumble = 'asset/images/panda_tumble.webp';
+  static const pandaWiggle = 'asset/images/panda_wiggle.webp';
+  static const pandaBow = 'asset/images/panda_bow.webp';
+  static const pandaPoint = 'asset/images/panda_point.webp';
 
-  static const body = '$_dir/body.webp';
-  static const leaf = '$_dir/leaf.webp';
-  static const armLeft = '$_dir/arm_left.webp';
-  static const armWave = '$_dir/arm_wave.webp';
-  static const legLeft = '$_dir/leg_left.webp';
-  static const legRight = '$_dir/leg_right.webp';
-  static const eyesClosed = '$_dir/eyes_closed.webp';
+  /// پرترهٔ چهرهٔ پندو برای کاشی لوگوی برند.
+  static const faceMark = 'asset/images/fandaq/face_mark.webp';
 
-  // چهره‌های چهار حالت؛ از فریم‌های هم‌قابِ ساخته‌شده از تصویر اصلی برش
-  // خورده‌اند تا ابرو/چشم/دهان هر حالت جدا و هم‌تراز باشد.
-  static const eyesLaugh = '$_dir/eyes_laugh.webp';
-  static const mouthLaugh = '$_dir/mouth_laugh.webp';
-  static const eyesSad = '$_dir/eyes_sad.webp';
-  static const mouthSad = '$_dir/mouth_sad.webp';
-  static const eyesCurious = '$_dir/eyes_curious.webp';
-  static const mouthCurious = '$_dir/mouth_curious.webp';
-  static const eyesSleepy = '$_dir/eyes_sleepy.webp';
-  static const mouthSleepy = '$_dir/mouth_sleepy.webp';
+  /// قاب پایهٔ شخصیت برای پیش‌بارگذاری و تست دارایی‌ها.
+  static const still = pandaIdle0;
 
-  /// تصویر کامل برای جاهایی که فقط یک تصویر ثابت لازم است.
-  static const still = '$_dir/pose.webp';
-
-  /// پرترهٔ برند: چهرهٔ شاد فندوقی با لبهٔ نرم برای کاشی لوگو.
-  /// عمداً در [all] نیست؛ ریگ شخصیت و نشان برند دو مصرف جدا دارند و
-  /// بودجهٔ حافظهٔ ریگ نباید به‌خاطر لوگو بزرگ‌تر شود.
-  static const faceMark = '$_dir/face_mark.webp';
-
-  /// همهٔ لایه‌ها با هم پیش‌بارگذاری می‌شوند تا اولین ورود پرش نداشته باشد.
-  static const all = [
-    body,
-    leaf,
-    armLeft,
-    armWave,
-    legLeft,
-    legRight,
-    eyesClosed,
-    eyesLaugh,
-    mouthLaugh,
-    eyesSad,
-    mouthSad,
-    eyesCurious,
-    mouthCurious,
-    eyesSleepy,
-    mouthSleepy,
+  /// همهٔ ۲۴ پوز کامل سه‌بعدی پندو.
+  static const all = <String>[
+    pandaIdle0,
+    pandaIdle1,
+    pandaBlink,
+    pandaWave0,
+    pandaWave1,
+    pandaWave2,
+    pandaLaugh0,
+    pandaLaugh1,
+    pandaCrouch,
+    pandaJump,
+    pandaCheer,
+    pandaClap0,
+    pandaClap1,
+    pandaSleepy0,
+    pandaSleepy1,
+    pandaSad0,
+    pandaSad1,
+    pandaCurious0,
+    pandaCurious1,
+    pandaShy,
+    pandaTumble,
+    pandaWiggle,
+    pandaBow,
+    pandaPoint,
   ];
 }
 
-/// هندسهٔ یک لایه روی بوم اصلی (۵۹۹×۶۵۱).
-class _Part {
-  const _Part(this.asset, this.x, this.y, this.width, this.height, this.pivot);
+/// نام قدیمی کلاس دارایی‌ها به‌صورت مستعار سالم مانده تا نشان برند و بقیهٔ
+/// ارجاع‌ها همچنان درست کار کنند؛ محتوا اکنون پندوی سه‌بعدی است.
+typedef FandaqAssets = PandaAssets;
 
-  final String asset;
-  final double x;
-  final double y;
-  final double width;
-  final double height;
-
-  /// نقطهٔ لولا به‌صورت کسری از خود اسپرایت (۰..۱).
-  final Alignment pivot;
-}
-
-abstract final class _Rig {
-  static const frameWidth = 599.0;
-  static const frameHeight = 651.0;
-
-  static const legLeft = _Part(
-    FandaqAssets.legLeft,
-    92,
-    487,
-    196,
-    164,
-    Alignment(.061, -.78),
-  );
-  static const legRight = _Part(
-    FandaqAssets.legRight,
-    254,
-    521,
-    180,
-    130,
-    Alignment(0, -.862),
-  );
-  static const armLeft = _Part(
-    FandaqAssets.armLeft,
-    0,
-    339,
-    114,
-    204,
-    Alignment(-.035, -.402),
-  );
-  static const armWave = _Part(
-    FandaqAssets.armWave,
-    512,
-    249,
-    87,
-    152,
-    Alignment(-1, .987),
-  );
-  static const body =
-      _Part(FandaqAssets.body, 38, 0, 504, 598, Alignment.center);
-  static const leaf = _Part(
-    FandaqAssets.leaf,
-    273,
-    0,
-    250,
-    138,
-    Alignment(-.784, .043),
-  );
-  static const eyesClosed = _Part(
-    FandaqAssets.eyesClosed,
-    93,
-    227,
-    352,
-    130,
-    Alignment.center,
-  );
-  // چهره‌های حالت‌ها؛ اعداد از همین اسپرایت‌های برش‌خورده آمده‌اند
-  // (manifest در flakwork ساختهٔ ابزار است و در زمان اجرا لازم نیست).
-  static const eyesLaugh = _Part(
-    FandaqAssets.eyesLaugh,
-    39,
-    119,
-    460,
-    284,
-    Alignment.center,
-  );
-  static const mouthLaugh = _Part(
-    FandaqAssets.mouthLaugh,
-    181,
-    291,
-    246,
-    196,
-    Alignment.center,
-  );
-  static const eyesSad = _Part(
-    FandaqAssets.eyesSad,
-    40,
-    119,
-    458,
-    284,
-    Alignment.center,
-  );
-  static const mouthSad = _Part(
-    FandaqAssets.mouthSad,
-    181,
-    291,
-    246,
-    196,
-    Alignment.center,
-  );
-  static const eyesCurious = _Part(
-    FandaqAssets.eyesCurious,
-    39,
-    119,
-    460,
-    284,
-    Alignment.center,
-  );
-  static const mouthCurious = _Part(
-    FandaqAssets.mouthCurious,
-    181,
-    291,
-    246,
-    196,
-    Alignment.center,
-  );
-  static const eyesSleepy = _Part(
-    FandaqAssets.eyesSleepy,
-    39,
-    119,
-    460,
-    284,
-    Alignment.center,
-  );
-  static const mouthSleepy = _Part(
-    FandaqAssets.mouthSleepy,
-    181,
-    291,
-    246,
-    196,
-    Alignment.center,
-  );
-}
-
-/// «فندوقی» — شخصیت اصلی و راهنمای کارتونیا.
+/// «پندو» — شخصیت اصلی و راهنمای کارتونیا با فریم‌های کامل سه‌بعدی.
 ///
-/// رفتارها:
-/// * تنفس و شناوری آرام، تاب خوردن برگ و دست‌ها، پلک‌زدن نامنظم.
-/// * لمس: پرش کوتاه، تکان دست و چهرهٔ خندان؛ با بازخورد لمسیِ قابل‌خاموش‌کردن.
-/// * حالت‌ها: شاد، خواب‌آلود (پلک سنگین + خمیازه)، کنجکاو (ابروی بالا +
-///   دهان گرد)، هیجان‌زده (چشم بستهٔ خندان + دهان باز) و غمگین/همدل
-///   (ابروی افتاده + لب پایین). هر چهره از تصویر اصلی برش خورده است.
-/// * با «کاهش حرکت» همهٔ کنترلرها و تایمرها می‌ایستند و یک فریم ثابت
-///   آرام نمایش داده می‌شود (چهرهٔ همان حالت).
-///
-/// همهٔ کنترلرها و تایمرها در [dispose] آزاد می‌شوند و هیچ ticker در پس‌زمینه
-/// با از دست رفتن فوکوس اجرا نمی‌شود (TickerMode خود Flutter متوقف می‌کند).
+/// به‌جای لایه‌های گردوی قبلی، فریم‌های رندرشده در بلندر را با تنفس و تاب آرام،
+/// پلک زدن، سلام دستی و واکنش به لمس ترکیب می‌کند. اندازهٔ ویجت بیرونی همیشه
+/// دقیقاً همان `width` و `height` خواسته‌شده است. با «کاهش حرکت» تمام تیکرها
+/// متوقف می‌شوند و فریم ثابت همان حالت نمایش داده می‌شود.
 class KartoniyaMascot extends StatefulWidget {
   const KartoniyaMascot({
     super.key,
@@ -229,7 +94,7 @@ class KartoniyaMascot extends StatefulWidget {
     this.accent = AppColors.sky,
     this.float = true,
     this.onTap,
-    this.semanticLabel = 'فندوقی، شخصیت کارتونی کارتونیا',
+    this.semanticLabel = 'پندو، شخصیت کارتونی کارتونیا',
     this.interactive = true,
     this.entrance = false,
     this.greet = false,
@@ -237,34 +102,16 @@ class KartoniyaMascot extends StatefulWidget {
   });
 
   final MascotMood mood;
-
-  /// عرض بوم؛ اگر [width] داده شود اندازهٔ دقیق همان است.
   final double size;
   final double? width;
   final double? height;
-
-  /// رنگ تأکید صحنه (برای هالهٔ بسیار ملایم پشت شخصیت).
   final Color accent;
-
-  /// شناوری عمودی آرام؛ در ردیف‌های کوچک خاموش شود.
-  ///
-  /// نفس کشیدن، تاب برگ و تکان دست‌ها مستقل از این پرچم همیشه زنده‌اند؛
-  /// این پرچم فقط بالا–پایین رفتن کل بدن را روشن/خاموش می‌کند.
   final bool float;
-
   final VoidCallback? onTap;
   final String semanticLabel;
-
-  /// اگر false باشد لمس و نقش دکمه حذف می‌شود (تصویر تزئینی).
   final bool interactive;
-
-  /// ورود نرم (مقیاس + محو) در اولین نمایش.
   final bool entrance;
-
-  /// یک «سلام» کوتاه پس از ورود: دست تکان می‌خورد و چشم‌ها برق می‌زنند.
   final bool greet;
-
-  /// اگر false باشد کاملاً ثابت می‌ماند (برای آواتارهای کوچک).
   final bool animate;
 
   @override
@@ -274,405 +121,323 @@ class KartoniyaMascot extends StatefulWidget {
 class _KartoniyaMascotState extends State<KartoniyaMascot>
     with TickerProviderStateMixin {
   late final AnimationController _idle;
-  late final AnimationController _blink;
-  late final AnimationController _reaction;
-  late final AnimationController _intro;
+  late final AnimationController _react;
+  late final AnimationController _greetController;
+  late final AnimationController _entranceController;
 
-  bool _motion = true;
+  static const _funTapPoses = <String>[
+    PandaAssets.pandaLaugh0,
+    PandaAssets.pandaJump,
+    PandaAssets.pandaCheer,
+    PandaAssets.pandaTumble,
+    PandaAssets.pandaClap1,
+    PandaAssets.pandaWiggle,
+    PandaAssets.pandaShy,
+    PandaAssets.pandaLaugh1,
+  ];
 
-  /// پلک‌زدن با یک کنترلر تکرارشونده انجام می‌شود (نه Timer) تا در تست‌های
-  /// ویجت هیچ تایمر معلقی نماند و TickerMode هنگام رفتن به پس‌زمینه آن را
-  /// خودکار متوقف کند.
-  static const _blinkCycle = Duration(milliseconds: 4600);
+  int _tapIndex = 0;
+  String _activeTapPose = PandaAssets.pandaLaugh0;
+  int _waveFrame = 0;
 
   @override
   void initState() {
     super.initState();
+    final motionOnAtStart = context.motionEnabledAtInit;
     _idle = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3600),
+      duration: const Duration(milliseconds: 4600),
     );
-    _blink = AnimationController(vsync: this, duration: _blinkCycle);
-    _reaction = AnimationController(
+    _react = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 820),
+      duration: const Duration(milliseconds: 760),
     );
-    _intro = AnimationController(
+    _greetController = AnimationController(
       vsync: this,
-      duration: AppMotion.entrance,
-      value: 1,
+      duration: const Duration(milliseconds: 1500),
+    )..addListener(_onGreetTick);
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 560),
+      value: widget.entrance ? 0 : 1,
     );
-    _motion = context.motionEnabledAtInit;
-
-    if (widget.entrance && _motion) {
-      _intro.value = 0;
-      _intro.forward();
+    if (widget.entrance && motionOnAtStart) {
+      _entranceController.forward();
+    } else {
+      _entranceController.value = 1;
     }
-    if (widget.greet) {
-      if (!_motion) {
-        // با کاهش حرکت، سلام به‌صورت یک فریم ایستا دیده می‌شود.
-        _reaction.value = 1;
-      } else if (widget.entrance) {
-        _intro.addStatusListener(_onIntroStatus);
-      } else {
-        _reaction.forward();
-      }
+    if (widget.greet && motionOnAtStart) {
+      _greetController.forward(from: 0);
     }
-    _applyMotion();
-    // تصاویر پس از اولین فریم در کش می‌نشینند تا تعویض حالت‌ها پرش نداشته باشد.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      for (final asset in FandaqAssets.all) {
-        precacheImage(AssetImage(asset), context);
-      }
-    });
   }
 
-  void _onIntroStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed) {
-      _intro.removeStatusListener(_onIntroStatus);
-      if (!mounted || !_motion) return;
-      if (widget.greet) _reaction.forward();
+  void _onGreetTick() {
+    if (!mounted) {
+      return;
+    }
+    const order = <int>[0, 1, 2, 1];
+    final phase = (_greetController.value * 8).floor() % 4;
+    final next = order[phase];
+    if (_waveFrame != next) {
+      setState(() => _waveFrame = next);
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final enabled = widget.animate && context.motion.enabled;
-    if (enabled != _motion) {
-      _motion = enabled;
-      _applyMotion();
-    }
-  }
-
-  void _applyMotion() {
-    if (!mounted) return;
-    if (_motion) {
-      // چرخهٔ آیدل همیشه می‌چرخد تا آواتارهای کوچک هم «زنده» باشند؛
-      // فقط شناوری عمودی بدن به [widget.float] گره خورده است.
-      if (!_idle.isAnimating) _idle.repeat(reverse: true);
-      if (!_blink.isAnimating) _blink.repeat();
-    } else {
-      _idle.stop();
-      _blink.stop();
-      if (!widget.greet) _reaction.stop();
-      if (_idle.value != 0) _idle.value = 0;
-    }
+    _syncTickers();
   }
 
   @override
   void didUpdateWidget(covariant KartoniyaMascot oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.animate != widget.animate) _applyMotion();
+    if (widget.greet && !oldWidget.greet && context.motion.enabled) {
+      _greetController.forward(from: 0);
+    }
+    if (widget.entrance && !oldWidget.entrance) {
+      if (context.motion.enabled) {
+        _entranceController.forward(from: 0);
+      } else {
+        _entranceController.value = 1;
+      }
+    }
+    if (!context.motion.enabled) {
+      _greetController.stop();
+      _react.stop();
+    }
+    _syncTickers();
   }
 
-  void _react() {
-    if (_motion) {
-      AppHaptics.selection();
-      _reaction.forward(from: 0);
+  void _syncTickers() {
+    final shouldIdle =
+        widget.animate && context.motion.enabled && TickerMode.of(context);
+    if (shouldIdle) {
+      if (!_idle.isAnimating) {
+        _idle.repeat();
+      }
+    } else {
+      if (_idle.isAnimating) {
+        _idle.stop();
+      }
+      if (_idle.value != 0) {
+        _idle.value = 0;
+      }
     }
-    widget.onTap?.call();
   }
 
   @override
   void dispose() {
-    _intro.removeStatusListener(_onIntroStatus);
+    _greetController.removeListener(_onGreetTick);
     _idle.dispose();
-    _blink.dispose();
-    _reaction.dispose();
-    _intro.dispose();
+    _react.dispose();
+    _greetController.dispose();
+    _entranceController.dispose();
     super.dispose();
+  }
+
+  void _handleTap() {
+    if (!widget.interactive) {
+      return;
+    }
+    if (context.motion.enabled) {
+      _greetController.stop();
+      AppHaptics.selection();
+      setState(() {
+        _activeTapPose = _funTapPoses[_tapIndex % _funTapPoses.length];
+        _tapIndex++;
+      });
+      _react.forward(from: 0);
+    }
+    widget.onTap?.call();
+  }
+
+  String _poseFor(double idleT, bool motionEnabled) {
+    if (_react.isAnimating && motionEnabled) {
+      return _activeTapPose;
+    }
+    if (_greetController.isAnimating && motionEnabled) {
+      return switch (_waveFrame) {
+        0 => PandaAssets.pandaWave0,
+        1 => PandaAssets.pandaWave1,
+        _ => PandaAssets.pandaWave2,
+      };
+    }
+    switch (widget.mood) {
+      case MascotMood.sleepy:
+        return (motionEnabled && idleT >= .5)
+            ? PandaAssets.pandaSleepy1
+            : PandaAssets.pandaSleepy0;
+      case MascotMood.confused:
+        return (motionEnabled && idleT >= .5)
+            ? PandaAssets.pandaCurious1
+            : PandaAssets.pandaCurious0;
+      case MascotMood.sad:
+        return (motionEnabled && idleT >= .5)
+            ? PandaAssets.pandaSad1
+            : PandaAssets.pandaSad0;
+      case MascotMood.cheering:
+        if (!motionEnabled) {
+          return PandaAssets.pandaCheer;
+        }
+        return const <String>[
+          PandaAssets.pandaCheer,
+          PandaAssets.pandaJump,
+          PandaAssets.pandaClap1,
+        ][(idleT * 4).floor() % 3];
+      case MascotMood.happy:
+        if (motionEnabled &&
+            widget.animate &&
+            idleT >= .86 &&
+            idleT <= .93) {
+          return PandaAssets.pandaBlink;
+        }
+        final flip = motionEnabled && idleT >= .25 && idleT < .62;
+        return flip ? PandaAssets.pandaIdle1 : PandaAssets.pandaIdle0;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final width = widget.width ?? widget.size;
-    final height =
-        widget.height ?? widget.size * _Rig.frameHeight / _Rig.frameWidth;
-    final mood = widget.mood;
+    final w = widget.width ?? widget.size;
+    final h = widget.height ?? widget.size;
+    final motion = context.motion;
+    final showSleepZ = widget.mood == MascotMood.sleepy && motion.enabled;
+    final entranceOn = widget.entrance && motion.enabled;
 
-    return Semantics(
-      container: true,
-      image: true,
-      button: widget.interactive,
-      enabled: widget.interactive,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.interactive ? _react : null,
-        child: SizedBox(
-          width: width,
-          height: height,
-          child: RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_idle, _blink, _reaction, _intro]),
-              builder: (context, _) {
-                final t = _idle.value;
-                final tap = Curves.easeOutCubic.transform(_reaction.value);
-                // پلک: یک پنجرهٔ کوتاه در هر چرخه، دو نیم‌پلک برای حس طبیعی.
-                final blinkPhase = _blink.value;
-                final blinking = blinkPhase > .86 && blinkPhase < .93;
-                final intro = Curves.easeOutBack.transform(
-                  Curves.easeOutCubic.transform(_intro.value),
-                );
+    final body = SizedBox(
+      width: w,
+      height: h,
+      child: AnimatedBuilder(
+        animation: Listenable.merge(<Listenable>[
+          _idle,
+          _react,
+          _greetController,
+          _entranceController,
+        ]),
+        builder: (context, _) {
+          final mOn = motion.enabled && widget.animate;
+          final t = mOn ? _idle.value : 0.0;
+          final breath = mOn ? math.sin(t * 2 * math.pi * 2) : 0.0;
+          final bob = widget.float && mOn ? math.sin(t * 2 * math.pi) : 0.0;
+          final dy = widget.float ? bob * h * .018 : breath * h * .006;
 
-                // ——— نفس و شناوری ———
-                final bob = widget.float && _motion
-                    ? math.sin(t * math.pi) * height * .012
-                    : 0.0;
-                final jump = -math.sin(math.pi * tap) * height * .05;
+          var reactScale = 1.0;
+          var reactAngle = 0.0;
+          var jumpLift = 0.0;
+          if (_react.isAnimating && motion.enabled) {
+            final r = _react.value;
+            reactScale = 1 + .12 * math.sin(math.pi * r);
+            jumpLift = -h * .07 * math.sin(math.pi * r);
+            reactAngle = _activeTapPose == PandaAssets.pandaTumble
+                ? math.pi * 2 * r
+                : .09 * math.sin(r * 4 * math.pi);
+          }
+          if (_greetController.isAnimating && motion.enabled) {
+            reactAngle += .04 * math.sin(_greetController.value * 6 * math.pi);
+          }
 
-                // ——— حالت‌ها ———
-                final sleepy = mood == MascotMood.sleepy;
-                final sad = mood == MascotMood.sad;
-                final waving = mood == MascotMood.cheering || (tap > 0 && !sad);
+          final entranceT = entranceOn
+              ? AppMotion.curveEntrance.transform(_entranceController.value)
+              : 1.0;
+          final entranceScale = entranceOn ? (.92 + .08 * entranceT) : 1.0;
+          final scaleY =
+              ((1 + .024 * breath) * reactScale * entranceScale)
+                  .clamp(.4, 2.0)
+                  .toDouble();
+          final scaleX =
+              ((1 - .016 * breath) * (2 - reactScale) * entranceScale)
+                  .clamp(.4, 2.0)
+                  .toDouble();
+          final pose = _poseFor(t, motion.enabled);
 
-                final bodyTilt = sad
-                    ? -.026
-                    : sleepy
-                        ? .018 * math.sin(t * math.pi * 2)
-                        : mood == MascotMood.confused
-                            ? .045
-                            : .012 * math.sin(t * math.pi * 2 + .6);
-
-                final leafSwing = sad
-                    ? -.075 + .025 * math.sin(t * math.pi * 2)
-                    : sleepy
-                        ? .035 * math.sin(t * math.pi * 2) - .05
-                        : .055 * math.sin(t * math.pi * 2 + .4);
-
-                final waveSwing = waving
-                    ? .20 * math.sin(t * math.pi * 4) + .10
-                    : .05 * math.sin(t * math.pi * 2 + 1.2) - .02;
-                // چرخش مثبت دستِ بالا را کمی پایین می‌آورد؛ بیش از این
-                // مقدار، شانه از بدن جدا می‌شود.
-                final armWave = waveSwing +
-                    tap * .35 +
-                    (sleepy ? .12 : 0) +
-                    (sad ? .20 : 0);
-
-                final armLeft = .045 * math.sin(t * math.pi * 2 + 2.2) +
-                    (sleepy ? .12 : 0) +
-                    (sad ? .10 : 0);
-                final legSwing = sad
-                    ? .006 * math.sin(t * math.pi * 2 + .9)
-                    : .022 * math.sin(t * math.pi * 2 + .9);
-
-                // چشم‌ها فقط برای پلک یا واکنش لمسی بسته می‌شوند؛ حالت
-                // خواب‌آلود چهرهٔ پلک‌سنگین خودش را دارد.
-                final closing = (_motion && blinking) || (tap > 0 && tap < .62);
-
-                final (_Part? eyesPatch, _Part? mouthPatch) = switch (mood) {
-                  MascotMood.cheering => (_Rig.eyesLaugh, _Rig.mouthLaugh),
-                  MascotMood.sad => (_Rig.eyesSad, _Rig.mouthSad),
-                  MascotMood.confused => (_Rig.eyesCurious, _Rig.mouthCurious),
-                  MascotMood.sleepy => (_Rig.eyesSleepy, _Rig.mouthSleepy),
-                  MascotMood.happy => (null, null),
-                };
-
-                // اسکواش و استرچ کارتونی هنگام لمس؛ با کاهش حرکت خنثی
-                // می‌شود. نفس هم یک کشش بسیار ملایم عمودی دارد.
-                final squash = _motion
-                    ? math.sin(math.pi * tap) * .06 +
-                        math.sin(t * math.pi * 2) * .006
-                    : 0.0;
-
-                return Opacity(
-                  opacity: _intro.value.clamp(0.0, 1.0),
-                  child: Transform.scale(
-                    scale: .9 + .1 * intro,
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (showSleepZ) ...[
+                Positioned(
+                  left: w * .58,
+                  top: h * .15 - (mOn ? ((t * 2 % 1.0) * h * .035) : 0),
+                  child: IgnorePointer(
+                    child: Text(
+                      'z',
+                      style: TextStyle(
+                        fontSize:
+                            (math.min(w, h) * .15).clamp(8.0, 30.0).toDouble(),
+                        fontWeight: FontWeight.w900,
+                        color: widget.accent,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: w * .74,
+                  top: h * .05 - (mOn ? (((t * 2 + .5) % 1.0) * h * .035) : 0),
+                  child: IgnorePointer(
+                    child: Text(
+                      'z',
+                      style: TextStyle(
+                        fontSize:
+                            (math.min(w, h) * .19).clamp(10.0, 34.0).toDouble(),
+                        fontWeight: FontWeight.w900,
+                        color: widget.accent,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              Transform.translate(
+                offset: Offset(
+                  0,
+                  dy + jumpLift + (entranceOn ? (1 - entranceT) * 14 : 0),
+                ),
+                child: Transform(
+                  alignment: Alignment.bottomCenter,
+                  transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
+                  child: Transform.rotate(
+                    angle: reactAngle,
                     alignment: Alignment.bottomCenter,
-                    child: Transform.translate(
-                      offset: Offset(0, bob + jump),
-                      child: Transform.scale(
-                        scaleX: 1 + squash * .6,
-                        scaleY: 1 - squash,
+                    child: Opacity(
+                      opacity: entranceOn ? entranceT.clamp(0.0, 1.0) : 1.0,
+                      child: Image.asset(
+                        pose,
+                        width: w,
+                        height: h,
+                        fit: BoxFit.contain,
                         alignment: Alignment.bottomCenter,
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final scale = math.min(
-                              constraints.maxWidth / _Rig.frameWidth,
-                              constraints.maxHeight / _Rig.frameHeight,
-                            );
-                            final dx = (constraints.maxWidth -
-                                    _Rig.frameWidth * scale) /
-                                2;
-                            final dy = (constraints.maxHeight -
-                                    _Rig.frameHeight * scale) /
-                                2;
-
-                            Widget part(
-                              _Part spec, {
-                              double angle = 0,
-                              Widget? child,
-                            }) {
-                              final content = child ??
-                                  Image.asset(
-                                    spec.asset,
-                                    fit: BoxFit.fill,
-                                    filterQuality: FilterQuality.medium,
-                                    gaplessPlayback: true,
-                                    excludeFromSemantics: true,
-                                  );
-                              return Positioned(
-                                left: dx + spec.x * scale,
-                                top: dy + spec.y * scale,
-                                width: spec.width * scale,
-                                height: spec.height * scale,
-                                child: angle == 0
-                                    ? content
-                                    : Transform.rotate(
-                                        angle: angle,
-                                        alignment: spec.pivot,
-                                        child: content,
-                                      ),
-                              );
-                            }
-
-                            return Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                // پاها و دست‌ها پشت بدن می‌نشینند.
-                                part(_Rig.legLeft, angle: legSwing),
-                                part(_Rig.legRight, angle: -legSwing),
-                                part(_Rig.armLeft, angle: armLeft),
-                                part(_Rig.armWave, angle: armWave),
-                                Transform.rotate(
-                                  angle: bodyTilt,
-                                  alignment: Alignment.bottomCenter,
-                                  child: SizedBox.expand(
-                                    child: Stack(
-                                      clipBehavior: Clip.none,
-                                      children: [
-                                        part(_Rig.body),
-                                        // چهره‌ها روی بدن و زیر برگ؛ ابتدا
-                                        // چهرهٔ حالت، بعد پلک/واکنش روی چشم‌ها.
-                                        if (eyesPatch != null) part(eyesPatch),
-                                        if (mouthPatch != null)
-                                          part(mouthPatch),
-                                        // پلک آخر از همه می‌آید تا لبهٔ دهان/گونه
-                                        // روی چشم بسته نیفتد.
-                                        if (closing) part(_Rig.eyesClosed),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                part(_Rig.leaf, angle: leafSwing),
-                                // ——— افکت‌های حالت (بدون فایل تصویری) ———
-                                // خواب: سه «z» کوچک که بالای سر محو می‌شوند.
-                                if (sleepy && _motion && width > 64)
-                                  for (var i = 0; i < 3; i++)
-                                    _DozingZ(
-                                      phase: (t + i / 3) % 1,
-                                      left: dx + 120 * scale,
-                                      top: dy + 96 * scale,
-                                      size: (16 * scale + 4)
-                                          .clamp(9.0, 22.0)
-                                          .toDouble(),
-                                      color: AppColors.deepInk,
-                                    ),
-                                // شادی: دو جرقهٔ کوچک اطراف سر.
-                                if (mood == MascotMood.cheering && _motion)
-                                  for (var i = 0; i < 2; i++)
-                                    _Twinkle(
-                                      phase: (t * 2 + i * .5) % 1,
-                                      left: dx + (i == 0 ? 96 : 470) * scale,
-                                      top: dy + (i == 0 ? 84 : 200) * scale,
-                                      size: (13 * scale + 3)
-                                          .clamp(8.0, 20.0)
-                                          .toDouble(),
-                                      color: AppColors.gold,
-                                    ),
-                              ],
-                            );
-                          },
+                        filterQuality: FilterQuality.medium,
+                        gaplessPlayback: true,
+                        excludeFromSemantics: true,
+                        errorBuilder: (context, error, stackTrace) => Center(
+                          child: Icon(
+                            Icons.pets_rounded,
+                            color: widget.accent,
+                            size: math.min(w, h) * .45,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                );
-              },
-            ),
-          ),
-        ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
-  }
-}
 
-/// «z» خواب که به‌آرامی بالا می‌رود و محو می‌شود.
-class _DozingZ extends StatelessWidget {
-  const _DozingZ({
-    required this.phase,
-    required this.left,
-    required this.top,
-    required this.size,
-    required this.color,
-  });
-
-  final double phase;
-  final double left;
-  final double top;
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final fade = math.sin(math.pi * phase).clamp(0.0, 1.0).toDouble();
-    return Positioned(
-      left: left + phase * size * .9,
-      top: top - phase * size * 2.4,
-      child: IgnorePointer(
-        child: Opacity(
-          opacity: fade * .75,
-          child: Text(
-            'z',
-            style: TextStyle(
-              fontSize: size,
-              fontWeight: FontWeight.w800,
-              height: 1,
-              color: color,
-              fontFamily: 'Vazirmatn',
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// جرقهٔ چهارپر کوچک برای حالت هیجان‌زده.
-class _Twinkle extends StatelessWidget {
-  const _Twinkle({
-    required this.phase,
-    required this.left,
-    required this.top,
-    required this.size,
-    required this.color,
-  });
-
-  final double phase;
-  final double left;
-  final double top;
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final pulse = .5 + .5 * math.sin(phase * math.pi * 2);
-    return Positioned(
-      left: left,
-      top: top,
-      child: IgnorePointer(
-        child: Transform.scale(
-          scale: .7 + .5 * pulse,
-          child: Opacity(
-            opacity: .35 + .5 * pulse,
-            child: Icon(Icons.auto_awesome_rounded, size: size, color: color),
-          ),
-        ),
-      ),
+    return Semantics(
+      container: true,
+      button: widget.interactive,
+      enabled: widget.interactive,
+      label: widget.semanticLabel,
+      child: widget.interactive
+          ? GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _handleTap,
+              child: body,
+            )
+          : body,
     );
   }
 }

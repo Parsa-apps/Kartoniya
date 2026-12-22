@@ -445,7 +445,7 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// صفحهٔ شروع جست‌وجو: پیشنهادهای واقعی کاتالوگ + دعوت فندوقی.
+/// صفحهٔ شروع جست‌وجو: پیشنهادهای واقعی کاتالوگ + دعوت پندو.
 class _SearchLanding extends StatelessWidget {
   const _SearchLanding({
     required this.catalogue,
@@ -632,7 +632,7 @@ class _FelakSearchPrompt extends StatelessWidget {
         child: Row(
           children: [
             // خود شخصیت (لایه‌ای) به‌جای عکس ثابت: در صفحهٔ جست‌وجو هم
-            // فندوقی زنده و هم‌هویت با بقیهٔ برنامه دیده می‌شود. لمس خودش
+            // پندو زنده و هم‌هویت با بقیهٔ برنامه دیده می‌شود. لمس خودش
             // هم همان «برو به جست‌وجو» را اجرا می‌کند تا هیچ لمسی بی‌پاسخ
             // نماند؛ کارتِ پشتش هم همین اکشن را دارد.
             SizedBox(
@@ -644,7 +644,7 @@ class _FelakSearchPrompt extends StatelessWidget {
                 float: false,
                 greet: true,
                 onTap: onTap,
-                semanticLabel: 'از فندوقی بپرس و جست‌وجو کن',
+                semanticLabel: 'از پندو بپرس و جست‌وجو کن',
               ),
             ),
             const SizedBox(width: 12),
@@ -653,7 +653,7 @@ class _FelakSearchPrompt extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'از فندوقی بپرس',
+                    'از پندو بپرس',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
@@ -661,7 +661,7 @@ class _FelakSearchPrompt extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'نام کارتون یا موضوعی که دوست داری بنویس؛ '
-                    'فندوقی بهترین نتیجه‌ها را پیدا می‌کند.',
+                    'پندو بهترین نتیجه‌ها را پیدا می‌کند.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: context.secondaryTextColor,
                           height: 1.6,

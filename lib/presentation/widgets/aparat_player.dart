@@ -11,7 +11,9 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/full_screen_utils.dart';
 import '../../data/models/cartoon_model.dart';
 import 'cartoon_artwork.dart';
-import 'player_brand_overlay.dart';
+import 'kartoniya_companion.dart';
+import 'parental_lock.dart';
+import 'player_feedback_bar.dart';
 
 /// پخش‌کنندهٔ رسمی مبتنی بر WebView.
 /// فقط endpoint مجاز embed آپارات را باز می‌کند؛ هیچ استخراج CDN،
@@ -46,10 +48,12 @@ class _AparatPlayerState extends State<AparatPlayer>
   int _generation = 0;
   bool _landscapeLock = true;
   Brightness _returnBrightness = Brightness.light;
+  bool _locked = false;
 
   @override
   void initState() {
     super.initState();
+    CompanionGate.enter();
     _episode = widget.initialEpisode;
     WidgetsBinding.instance.addObserver(this);
     unawaited(FullScreenUtils.enablePlayerMode());
@@ -170,6 +174,9 @@ class _AparatPlayerState extends State<AparatPlayer>
   }
 
   Future<void> _toggleOrientationLock() async {
+    if (_locked) {
+      return;
+    }
     final lockLandscape = !_landscapeLock;
     setState(() => _landscapeLock = lockLandscape);
     await SystemChrome.setPreferredOrientations(
@@ -182,10 +189,24 @@ class _AparatPlayerState extends State<AparatPlayer>
     );
   }
 
+  void _setLocked(bool value) {
+    if (_locked == value) {
+      return;
+    }
+    setState(() => _locked = value);
+  }
+
+  Future<void> _tryUnlock() async {
+    final ok = await showParentalUnlockDialog(context);
+    if (ok && mounted) {
+      setState(() => _locked = false);
+    }
+  }
+
   @override
   void dispose() {
+    CompanionGate.leave();
     ++_generation;
-    WidgetsBinding.instance.removeObserver(this);
     _timeout?.cancel();
     unawaited(_pause());
     unawaited(WakelockPlus.disable());
@@ -198,143 +219,189 @@ class _AparatPlayerState extends State<AparatPlayer>
   Widget build(BuildContext context) {
     final controller = _controller;
     final episodes = widget.cartoon.activeEpisodes;
-    // The viewing surface is always dark even in the app's light theme.
-    // Opaque state colors prevent the global white chip theme from leaking in.
     final selectedFill = AppColors.readableWithWhiteText(AppColors.sky);
-    return Scaffold(
-      backgroundColor: const Color(0xFF0D1424),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [Color(0xFF1D2A43), Color(0xFF0D1424), Color(0xFF090E19)],
+    return PopScope(
+      canPop: !_locked,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0D1424),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                Color(0xFF1D2A43),
+                Color(0xFF0D1424),
+                Color(0xFF090E19),
+              ],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // هدر تمیز: فقط عنوان، بدون معرفی منبع
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'بستن پخش‌کننده',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_forward_rounded),
-                      color: Colors.white,
-                    ),
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: AppColors.coral.withOpacity(.18),
-                        borderRadius: BorderRadius.circular(13),
-                        border:
-                            Border.all(color: AppColors.coral.withOpacity(.32)),
+          child: SafeArea(
+            child: Column(
+              children: [
+                // هدر همیشه قابل دسترسی (از جمله دکمهٔ قفل والدین)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'بستن پخش‌کننده',
+                        onPressed: () {
+                          if (!_locked) {
+                            Navigator.of(context).maybePop();
+                          }
+                        },
+                        icon: const Icon(Icons.arrow_forward_rounded),
+                        color: Colors.white,
                       ),
-                      child: const Icon(
-                        Icons.play_arrow_rounded,
-                        color: AppColors.coralLight,
-                        size: 24,
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.coral.withOpacity(.18),
+                          borderRadius: BorderRadius.circular(13),
+                          border:
+                              Border.all(color: AppColors.coral.withOpacity(.32)),
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: AppColors.coralLight,
+                          size: 24,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${widget.cartoon.title} · ${_episode.title}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: Colors.white,
-                                ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${widget.cartoon.title} · ${_episode.title}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    color: Colors.white,
+                                  ),
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: _landscapeLock
-                          ? 'چرخش آزاد: روشن'
-                          : 'چرخش آزاد: خاموش',
-                      onPressed: () => unawaited(_toggleOrientationLock()),
-                      icon: Icon(_landscapeLock
-                          ? Icons.screen_lock_rotation_rounded
-                          : Icons.screen_rotation_rounded),
-                      color: Colors.white70,
-                    ),
-                    IconButton(
-                      tooltip: 'بارگذاری دوباره',
-                      onPressed: () => unawaited(_load(_episode)),
-                      icon: const Icon(Icons.refresh_rounded),
-                      color: Colors.white,
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: _landscapeLock
+                            ? 'چرخش آزاد: روشن'
+                            : 'چرخش آزاد: خاموش',
+                        onPressed: _locked
+                            ? null
+                            : () => unawaited(_toggleOrientationLock()),
+                        icon: Icon(_landscapeLock
+                            ? Icons.screen_lock_rotation_rounded
+                            : Icons.screen_rotation_rounded),
+                        color: Colors.white70,
+                      ),
+                      IconButton(
+                        tooltip: 'بارگذاری دوباره',
+                        onPressed: () {
+                          if (!_locked) {
+                            unawaited(_load(_episode));
+                          }
+                        },
+                        icon: const Icon(Icons.refresh_rounded),
+                        color: Colors.white,
+                      ),
+                      IconButton(
+                        tooltip: _locked
+                            ? 'باز کردن قفل والدین'
+                            : 'قفل صفحه برای کودک',
+                        onPressed: () {
+                          if (_locked) {
+                            unawaited(_tryUnlock());
+                          } else {
+                            _setLocked(true);
+                          }
+                        },
+                        icon: Icon(
+                          _locked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                        ),
+                        color: _locked ? AppColors.gold : Colors.white,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 860),
-                      child: AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: ClipRRect(
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.radiusLarge),
-                          child: ColoredBox(
-                            color: Colors.black,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                // WebView ویدئو
-                                if (controller != null && _error == null)
-                                  WebViewWidget(
-                                    key: ValueKey(controller),
-                                    controller: controller,
-                                  ),
-                                // لوگوی برند با هالهٔ نئونی - فقط وقتی ویدئو آماده یا در حال پخش
-                                if (!_loading && _error == null)
-                                  const Positioned.fill(
-                                    child: PlayerBrandOverlay(),
-                                  )
-                                else if (_loading && controller == null)
-                                  // پوستر هنگام آماده‌سازی (بدون لود شبکه)
-                                  Positioned.fill(
-                                    child: _LoadingPoster(
-                                      cartoon: widget.cartoon,
-                                      episode: _episode,
+                Expanded(
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 860),
+                        child: AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: ClipRRect(
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLarge),
+                            child: ColoredBox(
+                              color: Colors.black,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  if (controller != null && _error == null)
+                                    WebViewWidget(
+                                      key: ValueKey(controller),
+                                      controller: controller,
+                                    )
+                                  else if (_loading && controller == null)
+                                    Positioned.fill(
+                                      child: _LoadingPoster(
+                                        cartoon: widget.cartoon,
+                                        episode: _episode,
+                                      ),
                                     ),
-                                  ),
-                                if (_loading && controller != null)
-                                  // لودینگ سبک روی WebView در حال اتصال
-                                  DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withOpacity(.32),
-                                    ),
-                                    child: const Center(
-                                      child: SizedBox(
-                                        width: 28,
-                                        height: 28,
-                                        child: CircularProgressIndicator(
-                                          color: AppColors.skyLight,
-                                          strokeWidth: 2.8,
+                                  if (_loading && controller != null)
+                                    DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withOpacity(.32),
+                                      ),
+                                      child: const Center(
+                                        child: SizedBox(
+                                          width: 28,
+                                          height: 28,
+                                          child: CircularProgressIndicator(
+                                            color: AppColors.skyLight,
+                                            strokeWidth: 2.8,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                if (_loading && controller == null)
-                                  // لودینگ اصلی هنگام ساخت کنترلر
-                                  const _CenterLoading(),
-                                if (_error != null)
-                                  _ErrorView(
-                                    message: _error!,
-                                    onRetry: () => unawaited(_load(_episode)),
-                                    onBack: () =>
-                                        Navigator.of(context).maybePop(),
-                                  ),
-                              ],
+                                  if (_loading && controller == null)
+                                    const _CenterLoading(),
+                                  if (_error != null)
+                                    _ErrorView(
+                                      message: _error!,
+                                      onRetry: () {
+                                        if (!_locked) {
+                                          unawaited(_load(_episode));
+                                        }
+                                      },
+                                      onBack: () {
+                                        if (!_locked) {
+                                          Navigator.of(context).maybePop();
+                                        }
+                                      },
+                                    ),
+                                  if (_locked)
+                                    Positioned.fill(
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => unawaited(_tryUnlock()),
+                                        child: const ColoredBox(
+                                          color: Color(0x26000000),
+                                          child: Center(
+                                            child: Icon(
+                                              Icons.lock_rounded,
+                                              color: Colors.white70,
+                                              size: 36,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -342,53 +409,67 @@ class _AparatPlayerState extends State<AparatPlayer>
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              // فهرست قسمت‌ها - فقط عنوان فارسی، بدون توضیح منبع
-              SizedBox(
-                height: 52,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemCount: episodes.length,
-                  itemBuilder: (context, index) {
-                    final episode = episodes[index];
-                    final selected = _episode.id == episode.id;
-                    return ChoiceChip(
-                      label: Text(episode.title),
-                      selected: selected,
-                      color: MaterialStateProperty.resolveWith<Color?>(
-                        (states) => states.contains(MaterialState.selected)
-                            ? selectedFill
-                            : AppColors.darkSurfaceAlt,
-                      ),
-                      backgroundColor: AppColors.darkSurfaceAlt,
-                      selectedColor: selectedFill,
-                      surfaceTintColor: Colors.transparent,
-                      checkmarkColor: Colors.white,
-                      side: BorderSide(
-                        color: selected ? AppColors.skyLight : Colors.white24,
-                      ),
-                      labelStyle: TextStyle(
-                        color: selected ? Colors.white : AppColors.darkInk,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                      onSelected: (_) {
-                        if (!selected) unawaited(_load(episode));
-                      },
-                    );
-                  },
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SizedBox(
+                    height: 44,
+                    child: PlayerFeedbackBar(
+                      cartoonId: widget.cartoon.id,
+                      enabled: !_locked,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                // فهرست قسمت‌ها - فقط عنوان فارسی، بدون توضیح منبع
+                SizedBox(
+                  height: 52,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemCount: episodes.length,
+                    itemBuilder: (context, index) {
+                      final episode = episodes[index];
+                      final selected = _episode.id == episode.id;
+                      return ChoiceChip(
+                        label: Text(episode.title),
+                        selected: selected,
+                        color: MaterialStateProperty.resolveWith<Color?>(
+                          (states) => states.contains(MaterialState.selected)
+                              ? selectedFill
+                              : AppColors.darkSurfaceAlt,
+                        ),
+                        backgroundColor: AppColors.darkSurfaceAlt,
+                        selectedColor: selectedFill,
+                        surfaceTintColor: Colors.transparent,
+                        checkmarkColor: Colors.white,
+                        side: BorderSide(
+                          color: selected ? AppColors.skyLight : Colors.white24,
+                        ),
+                        labelStyle: TextStyle(
+                          color: selected ? Colors.white : AppColors.darkInk,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                        onSelected: (_) {
+                          if (!_locked && !selected) {
+                            unawaited(_load(episode));
+                          }
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
+
 
 class _LoadingPoster extends StatelessWidget {
   const _LoadingPoster({required this.cartoon, required this.episode});

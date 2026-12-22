@@ -117,7 +117,7 @@ class AchievementsPage extends ConsumerWidget {
                               accent: AppColors.gold,
                               float: false,
                               semanticLabel:
-                                  'فندوقی و پیشرفت بازی‌های کودک',
+                                  'پندو و پیشرفت بازی‌های کودک',
                             ),
                           ),
                           const SizedBox(width: 12),

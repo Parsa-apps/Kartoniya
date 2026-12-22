@@ -21,8 +21,10 @@ import '../widgets/animated_progress.dart';
 import '../widgets/aparat_player.dart';
 import '../widgets/cartoon_artwork.dart';
 import '../widgets/gradient_button.dart';
+import '../widgets/kartoniya_companion.dart';
 import '../widgets/kartoniya_story_banner.dart';
-import '../widgets/player_brand_overlay.dart';
+import '../widgets/parental_lock.dart';
+import '../widgets/player_feedback_bar.dart';
 import '../widgets/watch_budget_gate.dart';
 
 /// پخش‌کنندهٔ واقعی ویدئو کارتونیا.
@@ -126,6 +128,7 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   late final WatchHistoryNotifier _historyNotifier;
   double _volume = 1.0;
   bool _isMuted = false;
+  bool _locked = false;
 
   /// موقعیت «+۱۰/-۱۰» بعد از دابل‌تپ: انیمیشن حبابی موقت.
   final ValueNotifier<_SeekBurst?> _seekBurst =
@@ -149,6 +152,7 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   @override
   void initState() {
     super.initState();
+    CompanionGate.enter();
     _episode = widget.episode;
     _historyNotifier = ref.read(watchHistoryProvider.notifier);
     WidgetsBinding.instance.addObserver(this);
@@ -166,6 +170,7 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
 
   @override
   void dispose() {
+    CompanionGate.leave();
     WidgetsBinding.instance.removeObserver(this);
     _controlsTimer?.cancel();
     _nextEpisodeTimer?.cancel();
@@ -328,7 +333,8 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
       _historyNotifier.saveProgress(_current.id, progress);
     }
 
-    if (controller.value.isCompleted &&
+    if (!_locked &&
+        controller.value.isCompleted &&
         _nextEpisodeTimer == null &&
         _errorMessage == null) {
       _startNextEpisodeFlow();
@@ -353,6 +359,9 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   // ——— ادامهٔ خودکار به قسمت بعد ———
 
   void _startNextEpisodeFlow() {
+    if (_locked) {
+      return;
+    }
     final next = _nextEpisode;
     final autoplay = ref.read(autoplayProvider);
     if (next == null || !autoplay) {
@@ -362,8 +371,9 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
     _nextCountdown = _nextEpisodeCountdown;
     setState(() {});
     _nextEpisodeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
+      if (!mounted || _locked) {
         timer.cancel();
+        _nextEpisodeTimer = null;
         return;
       }
       if (_nextCountdown <= 1) {
@@ -383,6 +393,9 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   }
 
   Future<void> _switchEpisode(EpisodeModel next) async {
+    if (_locked) {
+      return;
+    }
     _cancelNextEpisodeFlow();
     _saveCurrentProgress();
     final old = _videoController;
@@ -412,12 +425,15 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   }
 
   void _toggleControls() {
-    if (_isLoading || _errorMessage != null) return;
+    if (_locked || _isLoading || _errorMessage != null) return;
     setState(() => _showControls = !_showControls);
     if (_showControls) _scheduleControlsHide();
   }
 
   Future<void> _togglePlay() async {
+    if (_locked) {
+      return;
+    }
     final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) return;
     AppHaptics.medium();
@@ -435,6 +451,9 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   }
 
   Future<void> _seekBy(int seconds, {bool fromDoubleTap = false}) async {
+    if (_locked) {
+      return;
+    }
     final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) return;
     final targetMilliseconds =
@@ -459,6 +478,9 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   }
 
   Future<void> _seekTo(double value) async {
+    if (_locked) {
+      return;
+    }
     final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) return;
     await controller.seekTo(
@@ -470,6 +492,9 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   }
 
   Future<void> _retry() async {
+    if (_locked) {
+      return;
+    }
     final oldController = _videoController;
     oldController?.removeListener(_onVideoChanged);
     if (oldController != null) await oldController.dispose();
@@ -482,6 +507,9 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   }
 
   Future<void> _toggleOrientationLock() async {
+    if (_locked) {
+      return;
+    }
     AppHaptics.selection();
     final lockLandscape = !_landscapeLock;
     setState(() => _landscapeLock = lockLandscape);
@@ -496,6 +524,9 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   }
 
   Future<void> _toggleMute() async {
+    if (_locked) {
+      return;
+    }
     final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) return;
     AppHaptics.selection();
@@ -507,6 +538,9 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
   }
 
   Future<void> _setVolume(double value) async {
+    if (_locked) {
+      return;
+    }
     final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) return;
     final v = value.clamp(0.0, 1.0);
@@ -515,6 +549,25 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
       _isMuted = v == 0;
     });
     await controller.setVolume(v);
+  }
+
+  void _setLocked(bool value) {
+    if (_locked == value) {
+      return;
+    }
+    if (value) {
+      _nextEpisodeTimer?.cancel();
+      _nextEpisodeTimer = null;
+      _controlsTimer?.cancel();
+    }
+    setState(() => _locked = value);
+  }
+
+  Future<void> _tryUnlock() async {
+    final ok = await showParentalUnlockDialog(context);
+    if (ok && mounted) {
+      setState(() => _locked = false);
+    }
   }
 
   // ——— UI ———
@@ -535,119 +588,188 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
     final controller = _videoController;
     final ready = controller != null && controller.value.isInitialized;
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _toggleControls,
-        onDoubleTapDown: ready
-            ? (details) {
-                final width = MediaQuery.sizeOf(context).width;
-                final right = details.globalPosition.dx > width / 2;
-                unawaited(
-                  _seekBy(right ? 10 : -10, fromDoubleTap: true),
-                );
-              }
-            : null,
-        child: Stack(
-          fit: StackFit.expand,
+    return PopScope(
+      canPop: !_locked,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Column(
           children: [
-            const ColoredBox(color: Color(0xFF000910)),
-            if (ready)
-              Center(
-                child: AspectRatio(
-                  aspectRatio: controller.value.aspectRatio <= 0
-                      ? 16 / 9
-                      : controller.value.aspectRatio,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      VideoPlayer(controller),
-                      // لوگوی برند با هالهٔ نئونی در دو گوشهٔ ویدئو
-                      const PlayerBrandOverlay(),
-                    ],
-                  ),
-                ),
-              ),
-            // تصویر بندانگشتی هنگام آماده‌سازی native
-            if (_isLoading && !ready)
-              Positioned.fill(
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _toggleControls,
+                onDoubleTapDown: ready && !_locked
+                    ? (details) {
+                        final width = MediaQuery.sizeOf(context).width;
+                        final right = details.globalPosition.dx > width / 2;
+                        unawaited(
+                          _seekBy(right ? 10 : -10, fromDoubleTap: true),
+                        );
+                      }
+                    : null,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CartoonArtwork(
-                      cartoon: widget.cartoon,
-                      borderRadius: 0,
-                      showPlayAffordance: false,
-                    ),
-                    DecoratedBox(
-                      decoration:
-                          BoxDecoration(color: Colors.black.withOpacity(.45)),
-                      child: const _PlayerLoading(),
+                    const ColoredBox(color: Color(0xFF000910)),
+                    if (ready)
+                      Center(
+                        child: AspectRatio(
+                          aspectRatio: controller.value.aspectRatio <= 0
+                              ? 16 / 9
+                              : controller.value.aspectRatio,
+                          child: VideoPlayer(controller),
+                        ),
+                      ),
+                    if (_isLoading && !ready)
+                      Positioned.fill(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CartoonArtwork(
+                              cartoon: widget.cartoon,
+                              borderRadius: 0,
+                              showPlayAffordance: false,
+                            ),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(.45),
+                              ),
+                              child: const _PlayerLoading(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (ready &&
+                        controller.value.isBuffering &&
+                        !_isLoading)
+                      const _BufferingBadge(),
+                    if (_errorMessage != null)
+                      _PlayerError(
+                        message: _errorMessage!,
+                        onRetry: () => unawaited(_retry()),
+                      ),
+                    if (ready && _errorMessage == null && !_locked) ...[
+                      ValueListenableBuilder<_SeekBurst?>(
+                        valueListenable: _seekBurst,
+                        builder: (context, burst, _) =>
+                            _SeekBurstOverlay(burst: burst),
+                      ),
+                      _PlayerTopBar(
+                        title: '${widget.cartoon.title} · ${_current.title}',
+                        visible: _showControls,
+                        onBack: () {
+                          if (!_locked) {
+                            Navigator.of(context).maybePop();
+                          }
+                        },
+                        onToggleOrientation: () =>
+                            unawaited(_toggleOrientationLock()),
+                        orientationLocked: _landscapeLock,
+                        isMuted: _isMuted,
+                        onToggleMute: () => unawaited(_toggleMute()),
+                      ),
+                      _PlayerCenterControl(
+                        isPlaying: controller.value.isPlaying,
+                        visible:
+                            _showControls || !controller.value.isPlaying,
+                        onPressed: () => unawaited(_togglePlay()),
+                      ),
+                      _PlayerBottomControls(
+                        controller: controller,
+                        visible: _showControls,
+                        episodeLabel: _current.title,
+                        isMuted: _isMuted,
+                        volume: _volume,
+                        onTogglePlay: () => unawaited(_togglePlay()),
+                        onSeekBack: () => unawaited(_seekBy(-10)),
+                        onSeekForward: () => unawaited(_seekBy(10)),
+                        onSeek: (value) => unawaited(_seekTo(value)),
+                        onStartSeek: () => _controlsTimer?.cancel(),
+                        onEndSeek: _scheduleControlsHide,
+                        onToggleMute: () => unawaited(_toggleMute()),
+                        onVolumeChanged: (v) =>
+                            unawaited(_setVolume(v)),
+                      ),
+                      if (_nextEpisodeTimer != null &&
+                          _nextEpisode != null)
+                        _NextEpisodeOverlay(
+                          episode: _nextEpisode!,
+                          seconds: _nextCountdown,
+                          onCancel: _cancelNextEpisodeFlow,
+                          onPlayNow: () {
+                            final next = _nextEpisode;
+                            _cancelNextEpisodeFlow();
+                            if (!_locked && next != null) {
+                              unawaited(_switchEpisode(next));
+                            }
+                          },
+                        ),
+                    ],
+                    if (_locked)
+                      Positioned.fill(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => unawaited(_tryUnlock()),
+                          child: const ColoredBox(
+                            color: Color(0x33000000),
+                          ),
+                        ),
+                      ),
+                    PositionedDirectional(
+                      top: 12,
+                      end: 12,
+                      child: SafeArea(
+                        child: Material(
+                          color: Colors.black.withOpacity(.55),
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: IconButton(
+                            tooltip: _locked
+                                ? 'باز کردن قفل والدین'
+                                : 'قفل صفحه برای کودک',
+                            onPressed: () {
+                              if (_locked) {
+                                unawaited(_tryUnlock());
+                              } else {
+                                _setLocked(true);
+                              }
+                            },
+                            icon: Icon(
+                              _locked
+                                  ? Icons.lock_rounded
+                                  : Icons.lock_open_rounded,
+                              color:
+                                  _locked ? AppColors.gold : Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            if (_isLoading && ready) const SizedBox.shrink(),
-            if (ready && controller.value.isBuffering && !_isLoading)
-              const _BufferingBadge(),
-            if (_errorMessage != null)
-              _PlayerError(
-                message: _errorMessage!,
-                onRetry: () => unawaited(_retry()),
-              ),
-            if (ready && _errorMessage == null) ...[
-              ValueListenableBuilder<_SeekBurst?>(
-                valueListenable: _seekBurst,
-                builder: (context, burst, _) => _SeekBurstOverlay(burst: burst),
-              ),
-              _PlayerTopBar(
-                title: '${widget.cartoon.title} · ${_current.title}',
-                visible: _showControls,
-                onBack: () => Navigator.of(context).maybePop(),
-                onToggleOrientation: () => unawaited(_toggleOrientationLock()),
-                orientationLocked: _landscapeLock,
-                isMuted: _isMuted,
-                onToggleMute: () => unawaited(_toggleMute()),
-              ),
-              _PlayerCenterControl(
-                isPlaying: controller.value.isPlaying,
-                visible: _showControls || !controller.value.isPlaying,
-                onPressed: () => unawaited(_togglePlay()),
-              ),
-              _PlayerBottomControls(
-                controller: controller,
-                visible: _showControls,
-                episodeLabel: _current.title,
-                isMuted: _isMuted,
-                volume: _volume,
-                onTogglePlay: () => unawaited(_togglePlay()),
-                onSeekBack: () => unawaited(_seekBy(-10)),
-                onSeekForward: () => unawaited(_seekBy(10)),
-                onSeek: (value) => unawaited(_seekTo(value)),
-                onStartSeek: () => _controlsTimer?.cancel(),
-                onEndSeek: _scheduleControlsHide,
-                onToggleMute: () => unawaited(_toggleMute()),
-                onVolumeChanged: (v) => unawaited(_setVolume(v)),
-              ),
-              if (_nextEpisodeTimer != null)
-                _NextEpisodeOverlay(
-                  episode: _nextEpisode!,
-                  seconds: _nextCountdown,
-                  onCancel: _cancelNextEpisodeFlow,
-                  onPlayNow: () {
-                    final next = _nextEpisode;
-                    _cancelNextEpisodeFlow();
-                    if (next != null) unawaited(_switchEpisode(next));
-                  },
+            ),
+            SafeArea(
+              top: false,
+              child: Container(
+                color: const Color(0xFF0D1424),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                child: SizedBox(
+                  height: 40,
+                  child: PlayerFeedbackBar(
+                    cartoonId: widget.cartoon.id,
+                    enabled: !_locked,
+                  ),
                 ),
-            ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 }
+
 
 class _SeekBurst {
   const _SeekBurst({required this.forward, required this.amount});
@@ -805,7 +927,7 @@ class _PlayerError extends StatelessWidget {
                 const PreRenderedFlak(
                   width: 92,
                   height: 106,
-                  semanticLabel: 'فندوقی در وضعیت خطای پخش',
+                  semanticLabel: 'پندو در وضعیت خطای پخش',
                 ),
                 const SizedBox(height: 13),
                 const Text(

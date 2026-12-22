@@ -28,7 +28,7 @@ class _PicturePuzzleState extends ConsumerState<PicturePuzzleGamePage> {
   bool get _rotate => widget.game.mechanics == 'rotate_puzzle';
   String get _asset => widget.game.id == 'puzzle_jigsaw_3'
       ? 'asset/images/storybook_garden.webp'
-      : 'asset/images/fandaq_scene_reading.webp';
+      : 'asset/images/panda_puzzle.webp';
   @override
   void initState() {
     super.initState();

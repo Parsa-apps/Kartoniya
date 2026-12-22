@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/navigation/app_routes.dart';
 import 'core/services/app_haptics.dart';
 import 'core/services/app_preferences.dart';
 import 'core/theme/app_motion.dart';
@@ -11,6 +12,7 @@ import 'core/theme/app_theme.dart';
 import 'data/models/cartoon_model.dart';
 import 'data/providers/cartoons_provider.dart';
 import 'presentation/pages/splash_page.dart';
+import 'presentation/widgets/kartoniya_companion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +71,7 @@ class _KartoniyaAppState extends ConsumerState<KartoniyaApp> {
     });
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      navigatorKey: kartoniyaRootNavigatorKey,
       title: 'کارتونیا',
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
@@ -93,7 +96,13 @@ class _KartoniyaAppState extends ConsumerState<KartoniyaApp> {
             child: AppLifecycleTickerMode(
               child: MotionScope(
                 info: MotionInfo(reduced: systemReduceMotion),
-                child: child ?? const SizedBox.shrink(),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    child ?? const SizedBox.shrink(),
+                    const Positioned.fill(child: KartoniyaCompanion()),
+                  ],
+                ),
               ),
             ),
           ),

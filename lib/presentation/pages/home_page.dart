@@ -45,9 +45,27 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  var _selectedIndex = 0;
+  late var _selectedIndex = kartoniyaShellTab.value;
+
+  @override
+  void initState() {
+    super.initState();
+    kartoniyaShellTab.addListener(_onExternalTabChange);
+  }
+
+  void _onExternalTabChange() {
+    if (!mounted || _selectedIndex == kartoniyaShellTab.value) return;
+    setState(() => _selectedIndex = kartoniyaShellTab.value);
+  }
+
+  @override
+  void dispose() {
+    kartoniyaShellTab.removeListener(_onExternalTabChange);
+    super.dispose();
+  }
 
   void _selectTab(int index) {
+    if (kartoniyaShellTab.value != index) kartoniyaShellTab.value = index;
     if (_selectedIndex == index) return;
     setState(() => _selectedIndex = index);
   }
@@ -469,7 +487,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
               ),
             ),
           ),
-          // ——— دعوت برندی فندوقی ———
+          // ——— دعوت برندی پندو ———
           SliverToBoxAdapter(
             child: StaggeredReveal(
               index: 4,
@@ -482,21 +500,21 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                   2,
                 ),
                 child: KartoniyaStoryBanner(
-                  // صحنهٔ رنگیِ بدون شخصیت؛ خود فندوقیِ زنده سمت راست
+                  // صحنهٔ رنگیِ بدون شخصیت؛ خود پندوِ زنده سمت راست
                   // می‌نشیند تا شخصیت دوتایی نشود.
                   scene: KartoniyaScene.fandaqNight,
                   height: 172,
                   showMascot: true,
                   mood: MascotMood.cheering,
                   greet: true,
-                  eyebrow: 'همراه فندوقی',
+                  eyebrow: 'همراه پندو',
                   title: childProfile.hasName
                       ? '${childProfile.name}، امروز کجا بریم؟'
                       : 'امروز کجا بریم؟',
                   subtitle: 'یک قصهٔ تازه همیشه منتظر توست.',
                   actionLabel: 'دیدن دسته‌ها',
                   onAction: widget.onOpenCategories,
-                  semanticLabel: 'فندوقی در جزیرهٔ ابری کارتونیا',
+                  semanticLabel: 'پندو در جزیرهٔ ابری کارتونیا',
                 ),
               ),
             ),
@@ -542,10 +560,10 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                   mood: MascotMood.sleepy,
                   eyebrow: 'وقت خواب',
                   title: 'قصه‌های آرام شب',
-                  subtitle: 'فندوقی قصه‌های خیلی آرام را پیشنهاد می‌دهد.',
+                  subtitle: 'پندو قصه‌های خیلی آرام را پیشنهاد می‌دهد.',
                   actionLabel: 'قصه‌های شب',
                   onAction: () => _searchFor('خواب'),
-                  semanticLabel: 'فندوقی خوابیده روی ابرها',
+                  semanticLabel: 'پندو خوابیده روی ابرها',
                 ),
               ),
             ),
