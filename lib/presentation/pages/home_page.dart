@@ -45,7 +45,9 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  late var _selectedIndex = kartoniyaShellTab.value;
+  // همیشه از برگهٔ خانه شروع می‌کنیم؛ `kartoniyaShellTab` فقط درخواست تغییر
+  // برگه از بیرون (راهنمای پندو) برای نمونهٔ در حال نمایش است، نه وضعیت ذخیره.
+  var _selectedIndex = 0;
 
   @override
   void initState() {
@@ -65,7 +67,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   void _selectTab(int index) {
-    if (kartoniyaShellTab.value != index) kartoniyaShellTab.value = index;
     if (_selectedIndex == index) return;
     setState(() => _selectedIndex = index);
   }
