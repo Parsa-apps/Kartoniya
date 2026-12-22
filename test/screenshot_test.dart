@@ -213,7 +213,11 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.ensureVisible(find.byKey(const ValueKey<String>('home_search_prompt')));
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey<String>('home_search_prompt')),
+        -220,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump(const Duration(milliseconds: 150));
       await tester.tap(find.byKey(const ValueKey<String>('home_search_prompt')));
       await tester.pump();
