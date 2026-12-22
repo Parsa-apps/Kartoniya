@@ -160,26 +160,27 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                   only: favorites ? saved : null, history: history);
               final total = runningTime(list);
               return ListView(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
                 children: [
+                  const SizedBox(height: 10),
                   const Text(
                     'چند دقیقه وقت داری؟',
                     style: TextStyle(
-                      fontSize: 26,
+                      fontSize: 22,
                       color: _cream,
                       fontWeight: FontWeight.w900,
-                      height: 1.3,
+                      height: 1.25,
                     ),
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'سالن دنج و مخملی فقط برای توست؛ بلیتت را بگیر و با خیال راحت بنشین.',
-                    style: TextStyle(color: _roseText, fontSize: 14.5, height: 1.5),
+                    'سالن دنج و مخملی فقط برای توست.',
+                    style: TextStyle(color: _roseText, fontSize: 14, height: 1.4),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       for (final t in [5, 10, 15, 30])
                         OutlinedButton(
@@ -196,10 +197,10 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                               width: 1.4,
                             ),
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 12),
-                            minimumSize: const Size(72, 50),
+                                horizontal: 10, vertical: 8),
+                            minimumSize: const Size(56, 44),
                             textStyle: const TextStyle(
-                              fontSize: 15.5,
+                              fontSize: 14,
                               fontWeight: FontWeight.w800,
                             ),
                             shape: RoundedRectangleBorder(
@@ -217,7 +218,7 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Container(
                     decoration: BoxDecoration(
                       color: const Color(0xff390B1C),
@@ -237,7 +238,7 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                         'فقط از دلخواه‌هام',
                         style: TextStyle(
                           color: _cream,
-                          fontSize: 17,
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -249,7 +250,7 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                     ),
                   ),
                   if (list.isEmpty) ...[
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 14),
                     Text(
                       favorites && saved.isEmpty
                           ? 'هنوز کارتونی به دلخواه‌هات اضافه نکردی.'
@@ -257,21 +258,19 @@ class _CinemaState extends ConsumerState<CinemaPage> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: _cream,
-                        fontSize: 17,
-                        height: 1.6,
+                        fontSize: 15,
+                        height: 1.4,
                       ),
                     ),
                     if (favorites)
                       Padding(
-                        padding: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.only(top: 10),
                         child: TextButton(
                           style: TextButton.styleFrom(
                             foregroundColor: _champagne,
-                            minimumSize: const Size(0, 48),
-                            textStyle: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                            ),
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
                           ),
                           onPressed: () => setState(() {
                             favorites = false;

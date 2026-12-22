@@ -72,13 +72,13 @@ jobs:
       - name: تحلیل Flutter
         run: |
           set -o pipefail
-          flutter analyze --no-pub 2>&1 | tee /tmp/flutter-analyze.log || true
+          flutter analyze --no-pub 2>&1 | tee /tmp/flutter-analyze.log
 
       - name: تست‌ها
         timeout-minutes: 6
         run: |
           set -o pipefail
-          flutter test test/zz_probe_diag_test.dart --reporter expanded 2>&1 | tee /tmp/flutter-tests.log
+          flutter test --reporter expanded 2>&1 | tee /tmp/flutter-tests.log
 
       - name: انتشار لاگ تست‌ها
         if: always()
@@ -241,12 +241,15 @@ jobs:
               joined = '\n---\n'.join(blocks)
               if summary or joined:
                   parts.insert(0, (summary + '\n=== FULL EXCEPTIONS (' + str(len(blocks)) + ') ===\n' + joined)[:48000])
-          parts = []
-          alog = pathlib.Path('/tmp/flutter-analyze.log')
-          if alog.exists():
-              parts.append('=== ANALYZE ===\n' + alog.read_text(errors='replace')[-6000:])
-          if tlog.exists():
-              parts.append('=== PROBE LOG ===\n' + tlog.read_text(errors='replace'))
+          for name in (
+              '/tmp/flutter-analyze.log', '/tmp/flutter-build.log',
+              '/tmp/flutter-tests.log', '/tmp/flutter-format.log',
+          ):
+              path = pathlib.Path(name)
+              if path.exists():
+                  log = path.read_text(errors='replace')
+                  cap = 6000 if name == '/tmp/flutter-tests.log' and errs else 12000
+                  parts.append('=== ' + name + ' ===\n' + (log if len(log) <= cap else log[:cap//2] + '\n...\n' + log[-cap//2:]))
           full_text = '\n'.join(parts)
           if len(full_text) > 60000:
               full_text = full_text[:60000]

@@ -49,11 +49,93 @@ class SettingsPage extends ConsumerWidget {
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
                 AppTheme.pageMargin,
-                20,
+                0,
                 AppTheme.pageMargin,
                 40,
               ),
               children: [
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.timer_outlined),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text('زمان روزانهٔ تماشا',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'زمان حضور در صفحهٔ پخش محاسبه می‌شود.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final minutes
+                                in AppPreferences.watchLimitOptions)
+                              ChoiceChip(
+                                label: Text(minutes == 0
+                                    ? 'بدون محدودیت'
+                                    : '${toFaDigits('$minutes')} دقیقه'),
+                                selected: watchLimit == minutes,
+                                onSelected: (selected) {
+                                  if (selected) {
+                                    ref
+                                        .read(watchLimitProvider.notifier)
+                                        .setMinutes(minutes);
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                            'زمان امروز: ${toFaDigits('${usedSeconds ~/ 60}')} دقیقه'),
+                        if (watchLimit > 0) ...[
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: (usedSeconds / (watchLimit * 60))
+                                  .clamp(0.0, 1.0)
+                                  .toDouble(),
+                              minHeight: 8,
+                              semanticsLabel: 'زمان مصرف‌شدهٔ امروز',
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const _SectionLabel(label: 'بازخورد و تعامل'),
+                Card(
+                  child: SwitchListTile.adaptive(
+                    value: hapticsEnabled,
+                    onChanged: (value) =>
+                        ref.read(hapticsProvider.notifier).setEnabled(value),
+                    secondary: const Icon(Icons.vibration_rounded),
+                    title: const Text('بازخورد لمسی'),
+                    subtitle: const Text(
+                      'لرزش‌های ظریف هنگام لمس؛ تنظیم لرزش دستگاه '
+                      'همچنان رعایت می‌شود',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 const StaggeredReveal(
                   index: 0,
                   child: KartoniyaStoryBanner(
@@ -85,112 +167,23 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 24),
                 const StaggeredReveal(
-                  index: 2,
-                  child: _SectionLabel(label: 'بازخورد و تعامل'),
-                ),
-                StaggeredReveal(
-                  index: 3,
-                  child: Card(
-                    child: SwitchListTile.adaptive(
-                      value: hapticsEnabled,
-                      onChanged: (value) =>
-                          ref.read(hapticsProvider.notifier).setEnabled(value),
-                      secondary: const Icon(Icons.vibration_rounded),
-                      title: const Text('بازخورد لمسی'),
-                      subtitle: const Text(
-                        'لرزش‌های ظریف هنگام لمس؛ تنظیم لرزش دستگاه '
-                        'همچنان رعایت می‌شود',
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const StaggeredReveal(
                   index: 4,
                   child: _SectionLabel(label: 'پخش ویدئو'),
                 ),
                 StaggeredReveal(
                   index: 5,
                   child: Card(
-                    child: Column(
-                      children: [
-                        SwitchListTile.adaptive(
-                          value: autoplay,
-                          onChanged: (value) => ref
-                              .read(autoplayProvider.notifier)
-                              .setEnabled(value),
-                          secondary:
-                              const Icon(Icons.play_circle_outline_rounded),
-                          title: const Text('پخش خودکار'),
-                          subtitle: const Text(
-                            'برای فایل‌های ویدئویی مستقیم؛ پلیر آپارات کنترل جداگانه دارد',
-                          ),
-                        ),
-                        const Divider(indent: 18, endIndent: 18),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(Icons.timer_outlined),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text('زمان روزانهٔ تماشا',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'زمان حضور در صفحهٔ پخش محاسبه می‌شود.',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
-                                children: [
-                                  for (final minutes
-                                      in AppPreferences.watchLimitOptions)
-                                    ChoiceChip(
-                                      label: Text(minutes == 0
-                                          ? 'بدون محدودیت'
-                                          : '${toFaDigits('$minutes')} دقیقه'),
-                                      selected: watchLimit == minutes,
-                                      onSelected: (selected) {
-                                        if (selected) {
-                                          ref
-                                              .read(watchLimitProvider.notifier)
-                                              .setMinutes(minutes);
-                                        }
-                                      },
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                  'زمان امروز: ${toFaDigits('${usedSeconds ~/ 60}')} دقیقه'),
-                              if (watchLimit > 0) ...[
-                                const SizedBox(height: 8),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: LinearProgressIndicator(
-                                    value: (usedSeconds / (watchLimit * 60))
-                                        .clamp(0.0, 1.0)
-                                        .toDouble(),
-                                    minHeight: 8,
-                                    semanticsLabel: 'زمان مصرف‌شدهٔ امروز',
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
+                    child: SwitchListTile.adaptive(
+                      value: autoplay,
+                      onChanged: (value) => ref
+                          .read(autoplayProvider.notifier)
+                          .setEnabled(value),
+                      secondary:
+                          const Icon(Icons.play_circle_outline_rounded),
+                      title: const Text('پخش خودکار'),
+                      subtitle: const Text(
+                        'برای فایل‌های ویدئویی مستقیم؛ پلیر آپارات کنترل جداگانه دارد',
+                      ),
                     ),
                   ),
                 ),
