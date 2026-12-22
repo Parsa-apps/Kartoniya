@@ -132,7 +132,7 @@ class MonetizationController extends StateNotifier<MonetizationState> {
       await prefs.remove(previewUnlockPrefsKey);
       final expiresAtMs = prefs.getInt(previewUnlockExpiryPrefsKey);
       final nowMs = DateTime.now().millisecondsSinceEpoch;
-      final saved = !storeRelease &&
+      final saved = previewUnlockAllowed &&
           expiresAtMs != null &&
           expiresAtMs > nowMs;
       if (!saved) {
@@ -164,7 +164,7 @@ class MonetizationController extends StateNotifier<MonetizationState> {
   /// این مدت خودکار خاموش و قفل می‌شود. در بستهٔ فروشگاهی (storeRelease) اعمال نمی‌شود.
   Future<void> setPreviewUnlocked(bool value) async {
     _previewChangedLocally = true;
-    final effective = !storeRelease && value;
+    final effective = previewUnlockAllowed && value;
     if (effective) {
       final expiresAtMs =
           DateTime.now().millisecondsSinceEpoch + previewDuration.inMilliseconds;

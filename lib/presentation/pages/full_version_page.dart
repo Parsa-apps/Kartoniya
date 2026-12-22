@@ -233,7 +233,7 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
                       onPressed: (m.busy || m.plusActive ||
                           (isBazaarDistribution &&
                               (!m.enabled && storeRelease ||
-                                  m.enabled && !m.checkoutAllowed)))
+                                  m.enabled && (!m.checkoutAllowed || storePrice == null))))
                           ? null
                           : (m.enabled
                               ? () => _buyWithStoreIap(context)

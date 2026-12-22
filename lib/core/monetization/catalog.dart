@@ -21,6 +21,8 @@ class PlusProduct {
 
 /// QA is a separate build condition; store packages can NEVER bypass title access.
 const storeRelease = bool.fromEnvironment('KARTONIYA_STORE_RELEASE');
+const paidStoreBuild = bool.fromEnvironment('KARTONIYA_ENABLE_MONETIZATION');
+const previewUnlockAllowed = !storeRelease && !paidStoreBuild;
 const qaReviewEnabled = !storeRelease &&
     bool.fromEnvironment('KARTONIYA_QA_REVIEW', defaultValue: true);
 const basicCartoonIds = <String>{

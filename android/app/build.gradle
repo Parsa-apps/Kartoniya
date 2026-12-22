@@ -43,6 +43,9 @@ def billingStore = System.getenv('KARTONIYA_BILLING_STORE') ?: 'qa'
 if (!(billingStore in ['qa','bazaar','myket'])) throw new GradleException('Unknown billing store')
 def billingEnabled = System.getenv('KARTONIYA_ENABLE_LIVE_BILLING') == 'true'
 def merchantKey = System.getenv('KARTONIYA_BILLING_MERCHANT_KEY') ?: ''
+def bazaarLocalReceipts = System.getenv('KARTONIYA_BAZAAR_LOCAL_RECEIPTS') == 'true'
+def bazaarMerchantPin = (System.getenv('KARTONIYA_BAZAAR_MERCHANT_SHA256') ?: '').toLowerCase()
+def bazaarAppSigner = (System.getenv('KARTONIYA_BAZAAR_APP_SIGNER_SHA256') ?: '').toLowerCase()
 def grantPublicKey = System.getenv('KARTONIYA_BILLING_GRANT_PUBLIC_KEY') ?: ''
 def verifierUrl = System.getenv('KARTONIYA_BILLING_VERIFIER_URL') ?: ''
 def myketSigner = System.getenv('KARTONIYA_MYKET_SIGNER_SHA256') ?: ''
@@ -65,9 +68,23 @@ if (billingEnabled) {
         if (!(normalizedMyketSigner ==~ /^[a-f0-9]{64}$/)) {
             throw new GradleException('Myket billing requires a 64-hex KARTONIYA_MYKET_SIGNER_SHA256')
         }
+    } else if (bazaarLocalReceipts) {
+        // Local receipt mode mirrors the existing store-specific release:
+        // the official SDK authenticates Bazaar and verifies its receipt RSA.
+        // Match the exact issuer key; runtime billing is disabled unless the
+        // APK is subsequently signed with the original owner certificate.
+        if (!(bazaarMerchantPin ==~ /^[a-f0-9]{64}$/) || !(bazaarAppSigner ==~ /^[a-f0-9]{64}$/)) {
+            throw new GradleException('Bazaar local mode requires exact key and app certificate pins')
+        }
+        def bytes = normalizedMerchantKey.decodeBase64()
+        def fp = java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
+        if (fp != bazaarMerchantPin) throw new GradleException('Bazaar merchant key fingerprint mismatch')
     } else if (!strictReleaseSigning || grantPublicKey.isEmpty() || !verifierUrl.startsWith('https://')) {
         throw new GradleException('Bazaar billing requires explicit verified release configuration')
     }
+}
+if (bazaarLocalReceipts && (billingStore != 'bazaar' || !billingEnabled)) {
+    throw new GradleException('Bazaar local verification cannot be configured on another store or QA build')
 }
 def stringLiteral = { value -> groovy.json.JsonOutput.toJson(value) }
 
@@ -103,6 +120,9 @@ android {
         applicationId "ir.parsaapps.kartoniya"
         manifestPlaceholders = [kartoniyaStoreScheme: billingStore == "bazaar" ? "bazaar" : "myket"]
         buildConfigField 'boolean', 'BILLING_ENABLED', billingEnabled.toString()
+        buildConfigField 'boolean', 'BILLING_BAZAAR_LOCAL_RECEIPTS', bazaarLocalReceipts.toString()
+        buildConfigField 'String', 'BILLING_BAZAAR_MERCHANT_SHA256', stringLiteral(bazaarMerchantPin)
+        buildConfigField 'String', 'BILLING_BAZAAR_APP_SIGNER_SHA256', stringLiteral(bazaarAppSigner)
         buildConfigField 'String', 'BILLING_STORE', stringLiteral(billingStore)
         buildConfigField 'String', 'BILLING_MERCHANT_KEY', stringLiteral(normalizedMerchantKey)
         buildConfigField 'String', 'BILLING_GRANT_PUBLIC_KEY', stringLiteral(grantPublicKey)

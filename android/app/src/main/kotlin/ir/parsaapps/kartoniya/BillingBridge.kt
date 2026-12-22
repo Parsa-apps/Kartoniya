@@ -2,6 +2,8 @@ package ir.parsaapps.kartoniya
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -12,6 +14,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
 import java.security.KeyFactory
+import java.security.MessageDigest
 import java.security.Signature
 import java.security.interfaces.RSAPublicKey
 import java.security.spec.X509EncodedKeySpec
@@ -59,6 +62,21 @@ internal fun verifyReceiptSignature(json: String, signature: String, merchantKey
     verifier.verify(Base64.decode(signature, Base64.DEFAULT))
 } catch (_: Exception) { false }
 
+private fun sha256Hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+    .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+@Suppress("DEPRECATION")
+private fun appHasOriginalCertificate(context: Context, expected: String): Boolean = try {
+    val pm = context.packageManager
+    val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            .signingInfo?.apkContentsSigners
+    } else {
+        pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures
+    }
+    signatures != null && signatures.size == 1 && sha256Hex(signatures[0].toByteArray()) == expected
+} catch (_: Exception) { false }
+
 /**
  * Local entitlement cache backed by Myket's cryptographically signed receipts.
  * Nothing unlocks from a mutable boolean: every stored item must carry Myket's
@@ -68,9 +86,12 @@ internal fun verifyReceiptSignature(json: String, signature: String, merchantKey
  */
 internal class LocalReceiptStore(
     private val context: Context,
-    private val merchantKeyBase64: String
+    private val merchantKeyBase64: String,
+    store: String = "myket"
 ) {
-    private val prefs = context.getSharedPreferences("kartoniya_verified_receipts_v1", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(
+        if (store == "bazaar") "kartoniya_bazaar_verified_receipts_v1"
+        else "kartoniya_verified_receipts_v1", Context.MODE_PRIVATE)
 
     init {
         // Fail fast if key is not a valid RSA public key.
@@ -233,11 +254,22 @@ internal class BillingBridge(private val context: Context, private val adapter: 
 
     // Myket local RSA-verified receipts: enabled when Myket store adapter + live billing
     // + a valid Myket per-app Public RSA Key are compiled into this APK.
+    private val bazaarLocalReady = BuildConfig.BILLING_ENABLED &&
+        BuildConfig.BILLING_STORE == "bazaar" && BuildConfig.BILLING_BAZAAR_LOCAL_RECEIPTS &&
+        !BuildConfig.DEBUG && appHasOriginalCertificate(context, BuildConfig.BILLING_BAZAAR_APP_SIGNER_SHA256) &&
+        runCatching {
+            val key = rsaPublicKey(BuildConfig.BILLING_MERCHANT_KEY)
+            key.modulus.bitLength() == 1392 && key.publicExponent.toInt() == 65537 &&
+                sha256Hex(key.encoded) == BuildConfig.BILLING_BAZAAR_MERCHANT_SHA256
+        }.getOrDefault(false)
+
     private val localReceipts: LocalReceiptStore? = if (
         BuildConfig.BILLING_ENABLED &&
-        BuildConfig.BILLING_STORE == "myket" &&
+        (BuildConfig.BILLING_STORE == "myket" || bazaarLocalReady) &&
         BuildConfig.BILLING_MERCHANT_KEY.isNotBlank()
-    ) runCatching { LocalReceiptStore(context, BuildConfig.BILLING_MERCHANT_KEY) }.getOrNull() else null
+    ) runCatching {
+        LocalReceiptStore(context, BuildConfig.BILLING_MERCHANT_KEY, BuildConfig.BILLING_STORE)
+    }.getOrNull() else null
 
     private val grants: SignedGrantStore? = if(localReceipts == null && !BuildConfig.DEBUG &&
         BuildConfig.BILLING_ENABLED && listOf("bazaar","myket").contains(BuildConfig.BILLING_STORE)) runCatching {
@@ -303,6 +335,8 @@ internal class BillingBridge(private val context: Context, private val adapter: 
                     val local = localReceipts
                     if (local != null) {
                         require(sku in BillingProducts.all)
+                        if (BuildConfig.BILLING_STORE == "bazaar")
+                            require(sku in catalogProducts)
                     } else {
                         require(sku in BillingProducts.all && sku in authorizedProducts && sku in catalogProducts &&
                             authorizationDeadline > SystemClock.elapsedRealtime())

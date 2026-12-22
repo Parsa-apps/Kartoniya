@@ -211,8 +211,8 @@ class SettingsPage extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Card(
+                  if (previewUnlockAllowed) const SizedBox(height: 10),
+                  if (previewUnlockAllowed) Card(
                     child: SwitchListTile(
                       value: ref.watch(monetizationProvider).previewUnlocked,
                       onChanged: (value) async {
