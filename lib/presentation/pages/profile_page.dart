@@ -48,7 +48,6 @@ class ProfilePage extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: 680),
             child: CustomScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: embedded ? const EdgeInsets.only(bottom: 116) : null,
               slivers: [
                 if (embedded)
                   SliverToBoxAdapter(
