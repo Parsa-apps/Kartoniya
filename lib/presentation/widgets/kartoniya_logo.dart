@@ -244,7 +244,7 @@ class _LogoPainter extends CustomPainter {
 /// نشان + نام برند + شعار؛ برای اسپلش و سطوح برندی استفاده می‌شود.
 ///
 /// رنگ متن را فراخوان تعیین می‌کند تا روی پس‌زمینهٔ روشن و شبانه هر دو
-/// خوانا بماند. تایپوگرافی از تم می‌آید و فونت Vazirmatn حفظ می‌شود.
+/// خوانا بماند. تایپوگرافی از تم می‌آید: نشان نام با لاله‌زار و شعار با وزیرمتن نرم.
 class KartoniyaWordmark extends StatelessWidget {
   const KartoniyaWordmark({
     super.key,
@@ -278,7 +278,7 @@ class KartoniyaWordmark extends StatelessWidget {
           textAlign: TextAlign.center,
           style: theme.textTheme.displayMedium?.copyWith(
             color: titleColor,
-            letterSpacing: -.4,
+            letterSpacing: 0,
             shadows: titleColor == Colors.white
                 ? const [Shadow(color: Color(0x66000000), blurRadius: 14)]
                 : null,
@@ -292,7 +292,7 @@ class KartoniyaWordmark extends StatelessWidget {
             style: theme.textTheme.titleMedium?.copyWith(
               color: taglineColor,
               fontWeight: FontWeight.w500,
-              letterSpacing: .2,
+              letterSpacing: 0,
             ),
           ),
         ],

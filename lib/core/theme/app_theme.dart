@@ -8,7 +8,10 @@ import 'app_colors.dart';
 /// تمام صفحه‌ها باید از همین توکن‌ها استفاده کنند؛ تعریف مستقیم عدد و رنگ
 /// در ویجت‌ها فقط برای جزئیات دقیق (مثلاً اندازهٔ آیکون) مجاز است.
 abstract final class AppTheme {
-  static const fontFamily = 'Vazirmatn';
+  static const fontFamily = 'VazirmatnSoft';
+
+  /// فونت تیترهای بزرگ و نشان نام برند؛ فرم پُر و کارتونی برای حس انیمیشنی.
+  static const displayFontFamily = 'Lalezar';
 
   // ——— شعاع‌ها ———
   static const radiusSmall = 12.0;
@@ -64,81 +67,88 @@ abstract final class AppTheme {
         ThemeData(brightness: brightness, useMaterial3: true).textTheme;
     // family/رنگ اول اعمال می‌شود تا copyWithهای زیر آن را از دست ندهند؛
     // در غیر این صورت عنوان‌ها با fontFamily خالی (Roboto/فال‌بک سیستم)
-    // رندر می‌شدند و Vazirmatn فقط روی بدنه می‌ماند.
+    // رندر می‌شدند و وزیرمتن نرم فقط روی بدنه می‌ماند.
     final baseTextTheme = rawTextTheme.apply(
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
       fontFamily: fontFamily,
     );
+    // فاصلهٔ بین حروف در متن فارسی باید صفر بماند تا اتصال حروف و ریتم
+    // خوانایی کودک به هم نریزد (مقادیر پیش‌فرض متریال برای لاتین هستند).
+    TextStyle? withLetter(TextStyle? st) => st?.copyWith(letterSpacing: 0);
+
     final textTheme = baseTextTheme.copyWith(
-      displayLarge: baseTextTheme.displayLarge?.copyWith(
-        fontSize: 38,
-        fontWeight: FontWeight.w900,
-        height: 1.25,
-      ),
-      displayMedium: baseTextTheme.displayMedium?.copyWith(
-        fontSize: 30,
-        fontWeight: FontWeight.w900,
-        height: 1.3,
-      ),
-      displaySmall: baseTextTheme.displaySmall?.copyWith(
-        fontSize: 26,
-        fontWeight: FontWeight.w900,
-        height: 1.3,
-      ),
-      headlineMedium: baseTextTheme.headlineMedium?.copyWith(
+      displayLarge: withLetter(baseTextTheme.displayLarge?.copyWith(
+        fontFamily: displayFontFamily,
+        fontSize: 40,
+        fontWeight: FontWeight.w400,
+        height: 1.32,
+      )),
+      displayMedium: withLetter(baseTextTheme.displayMedium?.copyWith(
+        fontFamily: displayFontFamily,
+        fontSize: 34,
+        fontWeight: FontWeight.w400,
+        height: 1.32,
+      )),
+      displaySmall: withLetter(baseTextTheme.displaySmall?.copyWith(
+        fontFamily: displayFontFamily,
+        fontSize: 28,
+        fontWeight: FontWeight.w400,
+        height: 1.32,
+      )),
+      headlineMedium: withLetter(baseTextTheme.headlineMedium?.copyWith(
         fontSize: 23,
         fontWeight: FontWeight.w800,
         height: 1.4,
-      ),
-      headlineSmall: baseTextTheme.headlineSmall?.copyWith(
+      )),
+      headlineSmall: withLetter(baseTextTheme.headlineSmall?.copyWith(
         fontSize: 20,
         fontWeight: FontWeight.w800,
         height: 1.42,
-      ),
-      titleLarge: baseTextTheme.titleLarge?.copyWith(
+      )),
+      titleLarge: withLetter(baseTextTheme.titleLarge?.copyWith(
         fontSize: 17.5,
         fontWeight: FontWeight.w800,
         height: 1.5,
-      ),
-      titleMedium: baseTextTheme.titleMedium?.copyWith(
+      )),
+      titleMedium: withLetter(baseTextTheme.titleMedium?.copyWith(
         fontSize: 15.5,
         fontWeight: FontWeight.w700,
         height: 1.5,
-      ),
-      titleSmall: baseTextTheme.titleSmall?.copyWith(
+      )),
+      titleSmall: withLetter(baseTextTheme.titleSmall?.copyWith(
         fontSize: 13.5,
         fontWeight: FontWeight.w700,
         height: 1.45,
-      ),
-      bodyLarge: baseTextTheme.bodyLarge?.copyWith(
+      )),
+      bodyLarge: withLetter(baseTextTheme.bodyLarge?.copyWith(
         fontSize: 16,
         fontWeight: FontWeight.w400,
         height: 1.75,
-      ),
-      bodyMedium: baseTextTheme.bodyMedium?.copyWith(
+      )),
+      bodyMedium: withLetter(baseTextTheme.bodyMedium?.copyWith(
         fontSize: 13.5,
         fontWeight: FontWeight.w400,
         height: 1.7,
-      ),
-      bodySmall: baseTextTheme.bodySmall?.copyWith(
+      )),
+      bodySmall: withLetter(baseTextTheme.bodySmall?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w500,
         height: 1.55,
-      ),
-      labelLarge: baseTextTheme.labelLarge?.copyWith(
+      )),
+      labelLarge: withLetter(baseTextTheme.labelLarge?.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w700,
         height: 1.4,
-      ),
-      labelMedium: baseTextTheme.labelMedium?.copyWith(
+      )),
+      labelMedium: withLetter(baseTextTheme.labelMedium?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-      ),
-      labelSmall: baseTextTheme.labelSmall?.copyWith(
+      )),
+      labelSmall: withLetter(baseTextTheme.labelSmall?.copyWith(
         fontSize: 10.5,
         fontWeight: FontWeight.w600,
-      ),
+      )),
     );
 
     final cardBorder = BorderSide(

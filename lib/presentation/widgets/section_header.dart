@@ -176,7 +176,7 @@ class MiniSectionLabel extends StatelessWidget {
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 color: color,
                 fontWeight: FontWeight.w800,
-                letterSpacing: .2,
+                letterSpacing: 0,
               ),
         ),
       ],

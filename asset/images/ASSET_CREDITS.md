@@ -90,3 +90,14 @@ rights to the mark remain with its owner; it ships inside the app as a local
 asset and nothing is fetched at runtime.
 
 - `kartoniya_guide.webp`: تصویرسازی کارتونی اختصاصی بر اساس مرجع تصویری ارائه‌شده توسط مالک پروژه؛ فقط خود استیکر شفاف در بستهٔ برنامه قرار دارد و عکس اصلی در مخزن نیست.
+
+## App launcher icon & brand face mark (2.1.0)
+
+- `fandaq/face_mark.webp` (320×320, <20 KiB) now carries the new Pishi Kocholo
+  app-icon portrait (AI-illustrated from the project's 3D Pishi Kocholo Blender
+  renders on the brand sky-blue glow background).
+- Android launcher icons live in `android/app/src/main/res/mipmap-*/` as both
+  legacy squircle PNGs and two-layer adaptive icons (`ic_launcher_background.png`
+  + `ic_launcher_foreground.png` with Pishi Kocholo on transparency inside the
+  72dp visible viewport). Play Store 512px artwork is in
+  `scripts/store/kartoniya-icon-512.png`.

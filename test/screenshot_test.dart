@@ -60,18 +60,24 @@ void main() {
         await loader.load();
       });
 
-      // فونت واقعی Vazirmatn؛ در تست پیش‌فرض فونت آزمون است.
+      // فونت‌های واقعی وزیرمتن نرم و لاله‌زار؛ در تست پیش‌فرض فونت آزمون است.
       await tester.runAsync(() async {
-        final loader = FontLoader('Vazirmatn');
+        final loader = FontLoader(AppTheme.fontFamily);
         for (final asset in const [
-          'asset/fonts/Vazirmatn-Regular.ttf',
-          'asset/fonts/Vazirmatn-Medium.ttf',
-          'asset/fonts/Vazirmatn-Bold.ttf',
-          'asset/fonts/Vazirmatn-Black.ttf',
+          'asset/fonts/VazirmatnSoft-Regular.ttf',
+          'asset/fonts/VazirmatnSoft-Medium.ttf',
+          'asset/fonts/VazirmatnSoft-SemiBold.ttf',
+          'asset/fonts/VazirmatnSoft-Bold.ttf',
+          'asset/fonts/VazirmatnSoft-ExtraBold.ttf',
+          'asset/fonts/VazirmatnSoft-Black.ttf',
         ]) {
           loader.addFont(rootBundle.load(asset));
         }
         await loader.load();
+        final displayLoader = FontLoader(AppTheme.displayFontFamily);
+        displayLoader.addFont(
+            rootBundle.load('asset/fonts/Lalezar-Regular.ttf'));
+        await displayLoader.load();
       });
 
       SharedPreferences.setMockInitialValues({'onboarding_completed': true});

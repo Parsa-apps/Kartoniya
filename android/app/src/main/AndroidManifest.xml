@@ -5,7 +5,7 @@
 
     <application
         android:label="کارتونیا"
-        android:icon="@drawable/app_icon"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@style/NormalTheme"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"

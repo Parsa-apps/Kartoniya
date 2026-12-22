@@ -696,7 +696,7 @@ class _BrandBlock extends StatelessWidget {
                   style: Theme.of(context).textTheme.displayMedium?.copyWith(
                     fontSize: titleSize,
                     color: Colors.white,
-                    letterSpacing: -.4,
+                    letterSpacing: 0,
                     shadows: const [
                       Shadow(
                         color: Color(0x99000000),
@@ -1315,7 +1315,7 @@ class _IdentLoader extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.goldSoft.withOpacity(.8),
                     fontSize: 12.5,
-                    letterSpacing: .2,
+                    letterSpacing: 0,
                     height: 1.6,
                   ),
             ),
