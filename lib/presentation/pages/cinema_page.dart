@@ -43,18 +43,18 @@ class CinemaTicket extends StatelessWidget {
             ),
             child: InkWell(
               onTap: () => pushAppPage<void>(context, const CinemaPage()),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
+              child: const Padding(
+                padding: EdgeInsets.all(18),
                 child: Row(
                   children: [
-                    const TransformIcon(),
-                    const SizedBox(width: 14),
+                    TransformIcon(),
+                    SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text(
+                          Text(
                             'سینمای من',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -64,8 +64,8 @@ class CinemaTicket extends StatelessWidget {
                               fontSize: 21,
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          const Text(
+                          SizedBox(height: 3),
+                          Text(
                             'چند دقیقه وقت داری؟',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -74,8 +74,7 @@ class CinemaTicket extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_left_rounded,
-                        color: _champagne, size: 30),
+                    Icon(Icons.chevron_left_rounded, color: _champagne, size: 30),
                   ],
                 ),
               ),

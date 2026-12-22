@@ -742,7 +742,7 @@ class _GlobeGlyphPainter extends CustomPainter {
     canvas.clipPath(circle);
     canvas.drawLine(const Offset(2, 16), const Offset(30, 16), stroke);
     canvas.drawOval(
-      const Rect.fromCenter(center: c, width: 22, height: 24),
+      Rect.fromCenter(center: c, width: 22, height: 24),
       stroke,
     );
     canvas.drawLine(const Offset(3, 11), const Offset(29, 11), stroke..strokeWidth = 1.8);
