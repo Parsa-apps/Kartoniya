@@ -29,8 +29,10 @@ class MonetizationState {
       this.message,
       this.busy = false,
       this.checkoutAllowed = false,
-      this.previewUnlocked = false});
+      this.previewUnlocked = false,
+      this.previewExpiresAtMs});
   final bool enabled, busy, checkoutAllowed, previewUnlocked;
+  final int? previewExpiresAtMs;
   final BillingPhase phase;
   final StoreKind? store;
   final List<StoreOffer> offers;
@@ -39,8 +41,14 @@ class MonetizationState {
   bool get plusActive => packIds.contains(PlusProduct.lifetime.id);
 
   /// دسترسی کامل به هر ۱۰۳ کارتون: یا با خرید دائمی نسخهٔ کامل یا با
-  /// پیش‌نمایش آزمایشیِ بازشده از تنظیمات والدین (فقط در بستهٔ غیرفروشگاهی).
-  bool get fullAccess => plusActive || previewUnlocked;
+  /// پیش‌نمایش آزمایشیِ بازشده از تنظیمات والدین که فقط یک ساعت اعتبار دارد
+  /// (فقط در بستهٔ غیرفروشگاهی).
+  bool get _previewWindowOpen =>
+      previewUnlocked &&
+      (previewExpiresAtMs == null ||
+          DateTime.now().millisecondsSinceEpoch < previewExpiresAtMs!);
+
+  bool get fullAccess => plusActive || _previewWindowOpen;
 
   bool canWatch(CartoonModel cartoon) =>
       titleEligible(cartoon) && (isFreeCartoon(cartoon) || fullAccess);
@@ -58,7 +66,9 @@ class MonetizationState {
           bool clearMessage = false,
           bool? busy,
           bool? checkoutAllowed,
-          bool? previewUnlocked}) =>
+          bool? previewUnlocked,
+          int? previewExpiresAtMs,
+          bool clearPreviewExpiry = false}) =>
       MonetizationState(
           enabled: enabled,
           phase: phase ?? this.phase,
@@ -69,7 +79,10 @@ class MonetizationState {
           message: clearMessage ? null : message ?? this.message,
           busy: busy ?? this.busy,
           checkoutAllowed: checkoutAllowed ?? this.checkoutAllowed,
-          previewUnlocked: previewUnlocked ?? this.previewUnlocked);
+          previewUnlocked: previewUnlocked ?? this.previewUnlocked,
+          previewExpiresAtMs: clearPreviewExpiry
+              ? null
+              : previewExpiresAtMs ?? this.previewExpiresAtMs);
 }
 
 final monetizationProvider =
@@ -99,18 +112,43 @@ class MonetizationController extends StateNotifier<MonetizationState> {
   bool _initialized = false, _running = false;
   bool _previewChangedLocally = false;
 
+  /// کلید قدیمی bool که قبلاً پیش‌نمایش را دائمی نگه می‌داشت؛ دیگر اعتبار
+  /// دائمی ندارد و هنگام شروع برنامه پاک می‌شود تا هیچ باز شدن دائمی باقی نماند.
   static const previewUnlockPrefsKey = 'full_version_preview_unlocked';
+
+  /// زمان انقضای پیش‌نمایش به میلی‌ثانیه از Epoch (فقط یک ساعت اعتبار دارد).
+  static const previewUnlockExpiryPrefsKey =
+      'full_version_preview_expires_at_ms';
+
+  /// مدت اعتبار پیش‌نمایش نسخهٔ کامل: دقیقاً یک ساعت (۶۰ دقیقه).
+  static const Duration previewDuration = Duration(hours: 1);
+
+  Timer? _previewExpiryTimer;
 
   Future<void> initialize() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved =
-          !storeRelease && (prefs.getBool(previewUnlockPrefsKey) ?? false);
+      await prefs.remove(previewUnlockPrefsKey);
+      final expiresAtMs = prefs.getInt(previewUnlockExpiryPrefsKey);
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final saved = !storeRelease &&
+          expiresAtMs != null &&
+          expiresAtMs > nowMs;
+      if (!saved) {
+        await prefs.remove(previewUnlockExpiryPrefsKey);
+      }
       // A late initial disk read must never overwrite a user's newer toggle.
-      if (!_previewChangedLocally &&
-          mounted &&
-          state.previewUnlocked != saved) {
-        state = state.copyWith(previewUnlocked: saved);
+      if (!_previewChangedLocally) {
+        if (saved) {
+          _schedulePreviewExpiry(Duration(milliseconds: expiresAtMs - nowMs));
+        }
+        if (mounted) {
+          state = state.copyWith(
+            previewUnlocked: saved,
+            previewExpiresAtMs: saved ? expiresAtMs : null,
+            clearPreviewExpiry: !saved,
+          );
+        }
       }
     } catch (_) {
       // حافظهٔ محلی هنوز آماده نیست؛ وضعیت پیش‌فرض دسترسی محفوظ می‌ماند.
@@ -121,19 +159,78 @@ class MonetizationController extends StateNotifier<MonetizationState> {
   }
 
   /// تغییر حالت «پیش‌نمایش نسخهٔ کامل (آزمایشی)» از پشت قفل ریاضی والدین.
-  /// در بستهٔ فروشگاهی (storeRelease) هیچ تغییری اعمال نمی‌شود.
+  /// با هر بار روشن کردن فقط برای یک ساعت (۶۰ دقیقه) فعال می‌شود و پس از پایان
+  /// این مدت خودکار خاموش و قفل می‌شود. در بستهٔ فروشگاهی (storeRelease) اعمال نمی‌شود.
   Future<void> setPreviewUnlocked(bool value) async {
     _previewChangedLocally = true;
     final effective = !storeRelease && value;
-    if (state.previewUnlocked != effective && mounted) {
-      state = state.copyWith(previewUnlocked: effective);
+    if (effective) {
+      final expiresAtMs =
+          DateTime.now().millisecondsSinceEpoch + previewDuration.inMilliseconds;
+      _schedulePreviewExpiry(previewDuration);
+      if (mounted) {
+        state = state.copyWith(
+            previewUnlocked: true, previewExpiresAtMs: expiresAtMs);
+      }
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(previewUnlockExpiryPrefsKey, expiresAtMs);
+        await prefs.remove(previewUnlockPrefsKey);
+      } catch (_) {
+        // خطای ذخیرهٔ زمان انقضا در اجرای جاری اعتبار یک‌ساعتهٔ حافظه را باطل نمی‌کند.
+      }
+    } else {
+      await _clearPreview();
+    }
+  }
+
+  void _schedulePreviewExpiry(Duration remaining) {
+    _previewExpiryTimer?.cancel();
+    _previewExpiryTimer = Timer(remaining, () {
+      unawaited(_expirePreview());
+    });
+  }
+
+  Future<void> _expirePreview() async {
+    _previewExpiryTimer?.cancel();
+    _previewExpiryTimer = null;
+    if (mounted) {
+      state = state.copyWith(
+          previewUnlocked: false,
+          previewExpiresAtMs: null,
+          clearPreviewExpiry: true);
     }
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(previewUnlockPrefsKey, effective);
+      await prefs.remove(previewUnlockExpiryPrefsKey);
+      await prefs.remove(previewUnlockPrefsKey);
+    } catch (_) {
+      // اگر ذخیرهٔ محلی در دسترس نبود، وضعیت درون‌حافظهٔ برنامه خاموش باقی می‌ماند.
+    }
+  }
+
+  Future<void> _clearPreview() async {
+    _previewExpiryTimer?.cancel();
+    _previewExpiryTimer = null;
+    if (mounted) {
+      state = state.copyWith(
+          previewUnlocked: false,
+          previewExpiresAtMs: null,
+          clearPreviewExpiry: true);
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(previewUnlockExpiryPrefsKey);
+      await prefs.remove(previewUnlockPrefsKey);
     } catch (_) {
       // خطای غیربحرانی نادیده گرفته می‌شود تا اجرای اصلی ادامه یابد.
     }
+  }
+
+  @override
+  void dispose() {
+    _previewExpiryTimer?.cancel();
+    super.dispose();
   }
 
   void _apply(VerifiedSnapshot grant) {

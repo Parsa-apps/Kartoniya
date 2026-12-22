@@ -205,8 +205,10 @@ class SettingsPage extends ConsumerWidget {
                       },
                       secondary: const Icon(Icons.workspace_premium_rounded),
                       title: const Text('پیش‌نمایش نسخهٔ کامل (آزمایشی)'),
-                      subtitle: const Text(
-                        'همهٔ ۱۰۳ کارتون (۲۱ رایگان و ۸۲ کامل) را برای آزمون باز می‌کند؛ بدون هیچ پرداختی',
+                      subtitle: Text(
+                        ref.watch(monetizationProvider).previewUnlocked
+                            ? 'فقط ۱ ساعت (۶۰ دقیقه) فعال است و بعدش خودکار خاموش می‌شود؛ برای ۱ ساعت دیگر دوباره روشنش کنید'
+                            : 'همهٔ ۱۰۳ کارتون (۲۱ رایگان و ۸۲ کامل) را فقط برای یک ساعت بدون پرداخت باز می‌کند؛ بعد از ۶۰ دقیقه خودکار قفل می‌شود',
                       ),
                     ),
                   ),

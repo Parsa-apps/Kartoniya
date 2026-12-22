@@ -110,15 +110,94 @@ void main() {
     expect(initial.previewUnlocked, isFalse);
     expect(cartoons.where(initial.canWatch).length, 21);
 
+    final beforeEnableMs = DateTime.now().millisecondsSinceEpoch;
     await c.read(monetizationProvider.notifier).setPreviewUnlocked(true);
     final unlocked = c.read(monetizationProvider);
     expect(unlocked.previewUnlocked, isTrue);
     expect(cartoons.where(unlocked.canWatch).length, 103);
-    expect(prefs.getBool('full_version_preview_unlocked'), isTrue);
+    expect(
+      unlocked.previewExpiresAtMs,
+      inInclusiveRange(
+        beforeEnableMs + MonetizationController.previewDuration.inMilliseconds,
+        DateTime.now().millisecondsSinceEpoch +
+            MonetizationController.previewDuration.inMilliseconds,
+      ),
+    );
+    expect(
+      prefs.getInt(MonetizationController.previewUnlockExpiryPrefsKey),
+      unlocked.previewExpiresAtMs,
+    );
+    expect(prefs.getBool(MonetizationController.previewUnlockPrefsKey), isNull);
 
     await c.read(monetizationProvider.notifier).setPreviewUnlocked(false);
     expect(c.read(monetizationProvider).previewUnlocked, isFalse);
     expect(cartoons.where(c.read(monetizationProvider).canWatch).length, 21);
+    expect(
+      prefs.getInt(MonetizationController.previewUnlockExpiryPrefsKey),
+      isNull,
+    );
+  });
+
+  testWidgets(
+      'پیش‌نمایش نسخهٔ کامل فقط یک ساعت فعال می‌ماند و بعد از ۶۰ دقیقه خودکار قفل می‌شود',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final c = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      monetizationEnabledProvider.overrideWithValue(false),
+    ]);
+    addTearDown(c.dispose);
+    c.read(monetizationProvider);
+    await tester.pump();
+
+    final cartoons =
+        await LocalCartoonRepository(storeRelease: false).fetchCartoons();
+    expect(cartoons.where(c.read(monetizationProvider).canWatch).length, 21);
+
+    await c.read(monetizationProvider.notifier).setPreviewUnlocked(true);
+    expect(c.read(monetizationProvider).previewUnlocked, isTrue);
+    expect(cartoons.where(c.read(monetizationProvider).canWatch).length, 103);
+
+    // بعد از ۵۹ دقیقه هنوز فعال است.
+    await tester.pump(const Duration(minutes: 59));
+    expect(c.read(monetizationProvider).previewUnlocked, isTrue);
+    expect(cartoons.where(c.read(monetizationProvider).canWatch).length, 103);
+
+    // بعد از گذشت بیش از ۶۰ دقیقه باید خودکار قفل شود و وضعیت ذخیره‌شده پاک شود.
+    await tester.pump(const Duration(minutes: 2));
+    await tester.pump();
+    expect(c.read(monetizationProvider).previewUnlocked, isFalse);
+    expect(c.read(monetizationProvider).previewExpiresAtMs, isNull);
+    expect(cartoons.where(c.read(monetizationProvider).canWatch).length, 21);
+    expect(
+      prefs.getInt(MonetizationController.previewUnlockExpiryPrefsKey),
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  test('وضعیت قدیمی دائمی یا زمان منقضی در حافظه دیگر پیش‌نمایش را باز نمی‌کند',
+      () async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'full_version_preview_unlocked': true,
+      'full_version_preview_expires_at_ms': nowMs - 60000,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final c = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      monetizationEnabledProvider.overrideWithValue(false),
+    ]);
+    addTearDown(c.dispose);
+
+    await c.read(monetizationProvider.notifier).initialize();
+    expect(c.read(monetizationProvider).previewUnlocked, isFalse);
+    expect(prefs.getBool(MonetizationController.previewUnlockPrefsKey), isNull);
+    expect(
+      prefs.getInt(MonetizationController.previewUnlockExpiryPrefsKey),
+      isNull,
+    );
   });
 
   testWidgets(
