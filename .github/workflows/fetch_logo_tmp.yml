@@ -8,7 +8,11 @@ on:
 
 concurrency:
   group: fetch-logo-tmp
-  cancel-in-progress: false
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  checks: write
 
 jobs:
   fetch:
@@ -16,27 +20,44 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Download and verify PNG
+      - name: Download and export logo via Git blob API
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           curl -L -f --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
             "https://drive.usercontent.google.com/download?id=1VhNG-fIOienI-Hbh7ydnhsTi2bukbD0G&export=download&confirm=t" \
             -o logo_download.bin
           ls -lh logo_download.bin
-          file logo_download.bin || true
-          python3 -m pip install --quiet pillow numpy
+          python3 -m pip install --quiet pillow
           python3 - <<'PY'
+          import base64, hashlib, json, os, subprocess
           from PIL import Image
           im = Image.open('logo_download.bin')
           print('format:', im.format, 'size:', im.size, 'mode:', im.mode)
           im.load()
-          assert im.format in ('PNG', 'JPEG', 'WEBP'), im.format
-          im.convert('RGBA').save('logo_master.png')
-          print('saved logo_master.png OK')
+          rgba = im.convert('RGBA')
+          rgba.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+          rgba.save('logo_master.png', optimize=True)
+          data = open('logo_master.png', 'rb').read()
+          print('optimized master bytes:', len(data), 'saved size:', rgba.size)
+          out = subprocess.run([
+              'gh', 'api', '--method', 'POST',
+              'repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/blobs',
+              '--input', '-'], input=json.dumps({
+                  'content': base64.b64encode(data).decode(), 'encoding': 'base64',
+              }), text=True, capture_output=True, check=True)
+          blob = json.loads(out.stdout)['sha']
+          report = 'LOGO_BLOB=' + blob + '\nBYTES=' + str(len(data)) + '\nSHA256=' + hashlib.sha256(data).hexdigest()
+          subprocess.run([
+              'gh', 'api', '--method', 'POST',
+              'repos/' + os.environ['GITHUB_REPOSITORY'] + '/check-runs',
+              '-f', 'name=LogoAssetDelivery',
+              '-f', 'head_sha=' + os.environ['GITHUB_SHA'],
+              '-f', 'status=completed',
+              '-f', 'conclusion=success',
+              '-f', 'output[title]=Parsa Logo Delivered',
+              '-f', 'output[text]=' + report,
+          ], check=True)
+          print('Delivered blob:', blob)
           PY
-      - name: Upload logo artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: parsa-logo-master
-          path: logo_master.png
-          retention-days: 3
