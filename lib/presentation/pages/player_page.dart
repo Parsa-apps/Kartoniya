@@ -654,8 +654,10 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
                         builder: (context, burst, _) =>
                             _SeekBurstOverlay(burst: burst),
                       ),
-                      _PlayerTopBar(
-                        title: '${widget.cartoon.title} · ${_current.title}',
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 58),
+                        child: _PlayerTopBar(
+                          title: '${widget.cartoon.title} · ${_current.title}',
                         visible: _showControls,
                         onBack: () {
                           if (!_locked) {
@@ -667,6 +669,7 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
                         orientationLocked: _landscapeLock,
                         isMuted: _isMuted,
                         onToggleMute: () => unawaited(_toggleMute()),
+                        ),
                       ),
                       _PlayerCenterControl(
                         isPlaying: controller.value.isPlaying,
@@ -708,10 +711,19 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
                     if (_locked)
                       Positioned.fill(
                         child: GestureDetector(
+                          // لمس‌های الکی کودک همگی اینجا جذب می‌شوند و هیچ
+                          // پنجره یا تغییری ایجاد نمی‌کنند؛ باز کردن فقط از دکمهٔ قفل.
                           behavior: HitTestBehavior.opaque,
-                          onTap: () => unawaited(_tryUnlock()),
-                          child: const ColoredBox(
-                            color: Color(0x33000000),
+                          onTap: () {},
+                          child: ColoredBox(
+                            color: const Color(0x26000000),
+                            child: Center(
+                              child: Icon(
+                                Icons.lock_rounded,
+                                color: Colors.white.withOpacity(.42),
+                                size: 40,
+                              ),
+                            ),
                           ),
                         ),
                       ),

@@ -206,12 +206,12 @@ class _AparatPlayerState extends State<AparatPlayer>
   @override
   void dispose() {
     CompanionGate.leave();
+    WidgetsBinding.instance.removeObserver(this);
     ++_generation;
     _timeout?.cancel();
     unawaited(_pause());
     unawaited(WakelockPlus.disable());
     unawaited(FullScreenUtils.restoreAppMode(_returnBrightness));
-    // Restore portrait if we forced landscape
     super.dispose();
   }
 
@@ -220,6 +220,84 @@ class _AparatPlayerState extends State<AparatPlayer>
     final controller = _controller;
     final episodes = widget.cartoon.activeEpisodes;
     final selectedFill = AppColors.readableWithWhiteText(AppColors.sky);
+    final screen = MediaQuery.sizeOf(context);
+    final isLandscape = screen.width >= screen.height;
+
+    // نوار بازخورد زیر ویدیو و کاملاً بیرون از کادر تصویر قرار می‌گیرد تا
+    // دید کارتون یا کنترل‌های خود پخش‌کننده را پوشانده نشود.
+    final feedbackBar = PlayerFeedbackBar(
+      cartoonId: widget.cartoon.id,
+      enabled: !_locked,
+    );
+
+    // فهرست قسمت‌ها - فقط عنوان فارسی، بدون توضیح منبع؛ در حالت قفل بی‌لمس.
+    final chipsList = ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 12, 2),
+      separatorBuilder: (_, __) => const SizedBox(width: 8),
+      itemCount: episodes.length,
+      itemBuilder: (context, index) {
+        final episode = episodes[index];
+        final selected = _episode.id == episode.id;
+        return ChoiceChip(
+          label: Text(episode.title),
+          selected: selected,
+          color: MaterialStateProperty.resolveWith<Color?>(
+            (states) => states.contains(MaterialState.selected)
+                ? selectedFill
+                : AppColors.darkSurfaceAlt,
+          ),
+          backgroundColor: AppColors.darkSurfaceAlt,
+          selectedColor: selectedFill,
+          surfaceTintColor: Colors.transparent,
+          checkmarkColor: Colors.white,
+          side: BorderSide(
+            color: selected ? AppColors.skyLight : Colors.white24,
+          ),
+          labelStyle: TextStyle(
+            color: selected ? Colors.white : AppColors.darkInk,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+          onSelected: (_) {
+            if (!_locked && !selected) {
+              unawaited(_load(episode));
+            }
+          },
+        );
+      },
+    );
+
+    final Widget chipsGuarded = IgnorePointer(
+      ignoring: _locked,
+      child: chipsList,
+    );
+
+    final Widget bottomArea = isLandscape
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: SizedBox(
+              height: 52,
+              child: Row(
+                children: [
+                  SizedBox(width: 264, height: 40, child: feedbackBar),
+                  const SizedBox(width: 6),
+                  Expanded(child: chipsGuarded),
+                ],
+              ),
+            ),
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SizedBox(height: 40, child: feedbackBar),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(height: 52, child: chipsGuarded),
+            ],
+          );
+
     return PopScope(
       canPop: !_locked,
       child: Scaffold(
@@ -229,103 +307,111 @@ class _AparatPlayerState extends State<AparatPlayer>
             gradient: LinearGradient(
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
-              colors: [
-                Color(0xFF1D2A43),
-                Color(0xFF0D1424),
-                Color(0xFF090E19),
-              ],
+              colors: [Color(0xFF1D2A43), Color(0xFF0D1424), Color(0xFF090E19)],
             ),
           ),
           child: SafeArea(
             child: Column(
               children: [
-                // هدر همیشه قابل دسترسی (از جمله دکمهٔ قفل والدین)
+                // هدر بالای ویدیو: دکمهٔ قفل همیشه قابل مشاهده و بیرون از ویدیو است
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'بستن پخش‌کننده',
-                        onPressed: () {
-                          if (!_locked) {
-                            Navigator.of(context).maybePop();
-                          }
-                        },
-                        icon: const Icon(Icons.arrow_forward_rounded),
-                        color: Colors.white,
-                      ),
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: AppColors.coral.withOpacity(.18),
-                          borderRadius: BorderRadius.circular(13),
-                          border:
-                              Border.all(color: AppColors.coral.withOpacity(.32)),
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+                  child: SizedBox(
+                    height: 44,
+                    child: Row(
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: 'بستن پخش‌کننده',
+                          onPressed: () {
+                            if (!_locked) {
+                              Navigator.of(context).maybePop();
+                            }
+                          },
+                          icon: const Icon(Icons.arrow_forward_rounded),
+                          color: Colors.white,
                         ),
-                        child: const Icon(
-                          Icons.play_arrow_rounded,
-                          color: AppColors.coralLight,
-                          size: 24,
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: AppColors.coral.withOpacity(.18),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: AppColors.coral.withOpacity(.32),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.play_arrow_rounded,
+                            color: AppColors.coralLight,
+                            size: 22,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          '${widget.cartoon.title} · ${_episode.title}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: Colors.white,
-                                  ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${widget.cartoon.title} · ${_episode.title}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(color: Colors.white),
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: _landscapeLock
-                            ? 'چرخش آزاد: روشن'
-                            : 'چرخش آزاد: خاموش',
-                        onPressed: _locked
-                            ? null
-                            : () => unawaited(_toggleOrientationLock()),
-                        icon: Icon(_landscapeLock
-                            ? Icons.screen_lock_rotation_rounded
-                            : Icons.screen_rotation_rounded),
-                        color: Colors.white70,
-                      ),
-                      IconButton(
-                        tooltip: 'بارگذاری دوباره',
-                        onPressed: () {
-                          if (!_locked) {
-                            unawaited(_load(_episode));
-                          }
-                        },
-                        icon: const Icon(Icons.refresh_rounded),
-                        color: Colors.white,
-                      ),
-                      IconButton(
-                        tooltip: _locked
-                            ? 'باز کردن قفل والدین'
-                            : 'قفل صفحه برای کودک',
-                        onPressed: () {
-                          if (_locked) {
-                            unawaited(_tryUnlock());
-                          } else {
-                            _setLocked(true);
-                          }
-                        },
-                        icon: Icon(
-                          _locked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: _landscapeLock
+                              ? 'چرخش آزاد: روشن'
+                              : 'چرخش آزاد: خاموش',
+                          onPressed: _locked
+                              ? null
+                              : () => unawaited(_toggleOrientationLock()),
+                          icon: Icon(
+                            _landscapeLock
+                                ? Icons.screen_lock_rotation_rounded
+                                : Icons.screen_rotation_rounded,
+                          ),
+                          color: Colors.white70,
                         ),
-                        color: _locked ? AppColors.gold : Colors.white,
-                      ),
-                    ],
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: 'بارگذاری دوباره',
+                          onPressed: () {
+                            if (!_locked) {
+                              unawaited(_load(_episode));
+                            }
+                          },
+                          icon: const Icon(Icons.refresh_rounded),
+                          color: Colors.white,
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: _locked
+                              ? 'باز کردن قفل والدین'
+                              : 'قفل صفحه برای کودک',
+                          onPressed: () {
+                            if (_locked) {
+                              unawaited(_tryUnlock());
+                            } else {
+                              _setLocked(true);
+                            }
+                          },
+                          icon: Icon(
+                            _locked
+                                ? Icons.lock_rounded
+                                : Icons.lock_open_rounded,
+                          ),
+                          color: _locked ? AppColors.gold : Colors.white,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Expanded(
                   child: Padding(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 860),
@@ -386,15 +472,18 @@ class _AparatPlayerState extends State<AparatPlayer>
                                   if (_locked)
                                     Positioned.fill(
                                       child: GestureDetector(
+                                        // لمس‌های اتفاقی کودک فقط جذب می‌شوند و
+                                        // تصویر یا پنجرهٔ والدین تغییر نمی‌کند.
                                         behavior: HitTestBehavior.opaque,
-                                        onTap: () => unawaited(_tryUnlock()),
-                                        child: const ColoredBox(
-                                          color: Color(0x26000000),
+                                        onTap: () {},
+                                        child: ColoredBox(
+                                          color: const Color(0x22000000),
                                           child: Center(
                                             child: Icon(
                                               Icons.lock_rounded,
-                                              color: Colors.white70,
-                                              size: 36,
+                                              color:
+                                                  Colors.white.withOpacity(.4),
+                                              size: 38,
                                             ),
                                           ),
                                         ),
@@ -409,58 +498,7 @@ class _AparatPlayerState extends State<AparatPlayer>
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SizedBox(
-                    height: 44,
-                    child: PlayerFeedbackBar(
-                      cartoonId: widget.cartoon.id,
-                      enabled: !_locked,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                // فهرست قسمت‌ها - فقط عنوان فارسی، بدون توضیح منبع
-                SizedBox(
-                  height: 52,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding:
-                        const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemCount: episodes.length,
-                    itemBuilder: (context, index) {
-                      final episode = episodes[index];
-                      final selected = _episode.id == episode.id;
-                      return ChoiceChip(
-                        label: Text(episode.title),
-                        selected: selected,
-                        color: MaterialStateProperty.resolveWith<Color?>(
-                          (states) => states.contains(MaterialState.selected)
-                              ? selectedFill
-                              : AppColors.darkSurfaceAlt,
-                        ),
-                        backgroundColor: AppColors.darkSurfaceAlt,
-                        selectedColor: selectedFill,
-                        surfaceTintColor: Colors.transparent,
-                        checkmarkColor: Colors.white,
-                        side: BorderSide(
-                          color: selected ? AppColors.skyLight : Colors.white24,
-                        ),
-                        labelStyle: TextStyle(
-                          color: selected ? Colors.white : AppColors.darkInk,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                        ),
-                        onSelected: (_) {
-                          if (!_locked && !selected) {
-                            unawaited(_load(episode));
-                          }
-                        },
-                      );
-                    },
-                  ),
-                ),
+                bottomArea,
               ],
             ),
           ),
@@ -469,7 +507,6 @@ class _AparatPlayerState extends State<AparatPlayer>
     );
   }
 }
-
 
 class _LoadingPoster extends StatelessWidget {
   const _LoadingPoster({required this.cartoon, required this.episode});
