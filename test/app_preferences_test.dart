@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('AppPreferences', () {
-    test('علاقه‌مندی‌ها مرتب و بازیابی می‌شوند', () async {
+    test('علاقه‌مندی‌ها مرتب و بازگردانی می‌شوند', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final service = AppPreferences(prefs);

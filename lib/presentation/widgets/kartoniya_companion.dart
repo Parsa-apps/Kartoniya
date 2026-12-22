@@ -15,8 +15,8 @@ import '../../core/services/mascot_feedback.dart';
 import 'kartoniya_guide.dart';
 import 'kartoniya_mascot.dart';
 
-/// شمارندهٔ لایه‌هایی که پیشی کوچولوی شناور نباید رویشان دیده شود (مثل پخش ویدیو،
-/// اسپلش و آن‌بوردینگ که پیشی کوچولوی درشت خودشان آنجاست) را نگه می‌دارد.
+/// شمارندهٔ لایه‌هایی که پاندای فندقیی شناور نباید رویشان دیده شود (مثل پخش ویدیو،
+/// اسپلش و آن‌بوردینگ که پاندای فندقیی درشت خودشان آنجاست) را نگه می‌دارد.
 abstract final class CompanionGate {
   static final ValueNotifier<int> count = ValueNotifier<int>(0);
   static int _depth = 0;
@@ -51,12 +51,11 @@ abstract final class CompanionGate {
   }
 }
 
-/// «پیشی کوچولو» — دستیار و دوست همیشگی کارتونیا که در همهٔ برگه‌ها کنار کاربر می‌ماند.
+/// «پاندای فندقی» — دستیار و دوست همیشگی کارتونیا که در همهٔ برگه‌ها کنار کاربر می‌ماند.
 ///
-/// - با کشیدن انگشت به هر لبه‌ای از صفحه می‌رود. بدنهٔ او درون
-///   `Listener` با `HitTestBehavior.translucent` و یک `IgnorePointer` قرار
-///   دارد؛ بنابراین لمس‌ها هم به پیشی کوچولو می‌رسند (برای بازیگوشی با او) و هم به
-///   دکمه‌ها و کارت‌های زیر او منتقل می‌شوند و هیچ دکمه‌ای را نمی‌بلعد.
+/// - با کشیدن انگشت به هر لبه‌ای از صفحه می‌رود. بدنهٔ او یک جعبهٔ لمسی
+///   مات (`HitTestBehavior.opaque`) دارد تا لمس پاندای فندقی فقط برای خود او
+///   باشد و هرگز به دکمه‌ها یا کارت‌های زیرش پاس داده نشود.
 /// - لمس کوتاه: یکی از ۸ اجرای بامزه (سلام دست، خنده، چرخش ۳۶۰ درجه، پریدن و
 ///   شادی، کف زدن، خجالت، کنجکاوی و رقص) همراه با حباب حرف‌های دوستانه.
 /// - نگه‌داشتن انگشت یا دابل‌تپ: منوی راهنمای کارتونیا که در همهٔ صفحه‌ها باز
@@ -64,7 +63,7 @@ abstract final class CompanionGate {
 class KartoniyaCompanion extends StatefulWidget {
   const KartoniyaCompanion({super.key});
 
-  static const double boxSize = 88;
+  static const double boxSize = 100;
 
   @override
   State<KartoniyaCompanion> createState() => _KartoniyaCompanionState();
@@ -73,13 +72,13 @@ class KartoniyaCompanion extends StatefulWidget {
 class _KartoniyaCompanionState extends State<KartoniyaCompanion>
     with SingleTickerProviderStateMixin {
   static const _quips = <String>[
-    'سلام! من پیشی کوچولو هستم؛ از این به بعد هرجا بری دنبالت میام! 🐾',
+    'سلام! من پاندای فندقی هستم؛ از این به بعد هرجا بری دنبالت میام! 🐾',
     'یه دور خیلی سریع چرخیدم تا سرم گیج بره... گیج رفت! 😵',
     'خخخخ! فقط برای خنده‌ات نبود، خودم هم خنده‌ام گرفت!',
     'می‌دونی عینکم چی رو نشون می‌ده؟ اینکه باید یه کارتون باحال ببینیم!',
     'به دُمم دست نزن... خیلی خارش می‌آره! هیهی 😂',
     'من رقص یخی بلدم ولی الان هوا یخ نیست که دُمم گرم بمونه!',
-    'دستپاچه بازی کردم؛ قهرمانی یعنی همین شادی!',
+    'دستپاچه پریدم؛ قهرمانی یعنی همین شادی!',
     'هیهی! دوباره بزن ببینم چکار می‌کنم!',
     'مشکلی پیش اومده؟ یه چرخ بزنم شاید حل بشه! هیهی',
     'نمی‌دونی چقدر گشنه‌ام... بهونه بیا حلوا بخورم!',
@@ -227,7 +226,7 @@ class _KartoniyaCompanionState extends State<KartoniyaCompanion>
     _currentAct = act;
     var quip = _quips[_actCounter % _quips.length];
     if (_actCounter == 1) {
-      quip = 'سلام! من پیشی کوچولو هستم؛ از این به بعد هرجا بری دنبالت میام! 🐾';
+      quip = 'سلام! من پاندای فندقی هستم؛ از این به بعد هرجا بری دنبالت میام! 🐾';
     }
     if (context.motion.enabled) {
       _react.forward(from: 0);
@@ -371,32 +370,36 @@ class _KartoniyaCompanionState extends State<KartoniyaCompanion>
                         break;
                     }
                   }
-                  return Listener(
-                    behavior: HitTestBehavior.translucent,
-                    onPointerDown: (e) => _onDown(e, screen),
-                    onPointerMove: (e) => _onMove(e, screen),
-                    onPointerUp: (e) => _onUp(e, screen),
-                    onPointerCancel: _onCancel,
-                    child: IgnorePointer(
+                  return Semantics(
+                    button: true,
+                    label: 'پاندای فندقی',
+                    child: Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (e) => _onDown(e, screen),
+                      onPointerMove: (e) => _onMove(e, screen),
+                      onPointerUp: (e) => _onUp(e, screen),
+                      onPointerCancel: _onCancel,
                       child: SizedBox(
                         width: KartoniyaCompanion.boxSize,
                         height: KartoniyaCompanion.boxSize,
-                        child: Transform.translate(
-                          offset: Offset(0, lift),
-                          child: Transform.rotate(
-                            angle: angle,
-                            child: Transform.scale(
-                              scale: scale,
-                              child: Image.asset(
-                                pose,
-                                width: KartoniyaCompanion.boxSize,
-                                height: KartoniyaCompanion.boxSize,
-                                fit: BoxFit.contain,
-                                gaplessPlayback: true,
-                                excludeFromSemantics: true,
-                                filterQuality: FilterQuality.medium,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const SizedBox.shrink(),
+                        child: IgnorePointer(
+                          child: Transform.translate(
+                            offset: Offset(0, lift),
+                            child: Transform.rotate(
+                              angle: angle,
+                              child: Transform.scale(
+                                scale: scale,
+                                child: Image.asset(
+                                  pose,
+                                  width: KartoniyaCompanion.boxSize,
+                                  height: KartoniyaCompanion.boxSize,
+                                  fit: BoxFit.contain,
+                                  gaplessPlayback: true,
+                                  excludeFromSemantics: true,
+                                  filterQuality: FilterQuality.medium,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const SizedBox.shrink(),
+                                ),
                               ),
                             ),
                           ),

@@ -29,9 +29,9 @@ extension KartoniyaSceneAssets on KartoniyaScene {
       };
 }
 
-/// تصویر زندهٔ «پیشی کوچولو» با اندازهٔ دلخواه.
+/// تصویر زندهٔ «پاندای فندقی» با اندازهٔ دلخواه.
 ///
-/// پیشی کوچولوی سه‌بعدی متحرک نمایش داده می‌شود؛ بدون لمس و بدون شناوری عمودی
+/// پاندای فندقیی سه‌بعدی متحرک نمایش داده می‌شود؛ بدون لمس و بدون شناوری عمودی
 /// تا در بنرها/آواتارها آرام بماند، ولی نفس و پلک شخصیت زنده می‌ماند. تصویر کامل ([assetPath]) برای پیش‌بارگذاری و
 /// تست‌ها نگه داشته شده است.
 class PreRenderedFlak extends StatelessWidget {
@@ -40,8 +40,8 @@ class PreRenderedFlak extends StatelessWidget {
     this.width,
     this.height,
     this.alignment = Alignment.center,
-    this.semanticLabel = 'پیشی کوچولو، شخصیت کارتونی کارتونیا',
-    this.animate = true,
+    this.semanticLabel = 'پاندای فندقی، شخصیت کارتونی کارتونیا',
+    this.animate = false,
     this.mood = MascotMood.happy,
     this.greet = false,
   });
@@ -98,7 +98,7 @@ class KartoniyaStoryBanner extends StatefulWidget {
     super.key,
     this.eyebrow,
     this.scene = KartoniyaScene.cloudworld,
-    this.height = 194,
+    this.height = 226,
     this.actionLabel,
     this.onAction,
     this.showMascot = true,
@@ -117,7 +117,7 @@ class KartoniyaStoryBanner extends StatefulWidget {
   final bool showMascot;
   final String? semanticLabel;
 
-  /// چهرهٔ پیشی کوچولو در بنر؛ بنر شب خواب‌آلود و بنر روز خندان است.
+  /// چهرهٔ پاندای فندقی در بنر؛ بنر شب خواب‌آلود و بنر روز خندان است.
   final MascotMood mood;
 
   /// یک سلام کوتاه (تکان دست) وقتی بنر ساخته می‌شود.
@@ -163,29 +163,28 @@ class _KartoniyaStoryBannerState extends State<KartoniyaStoryBanner> {
   @override
   Widget build(BuildContext context) {
     final coralAction = AppColors.fillAndText(AppColors.coral);
-    // در ارتفاع کم (مثل بنر خانه روی گوشی ۳۲۰px) متن باید یک‌خطی و جمع‌وجور
-    // بماند تا کارت ثابت‌ارتفاع سرریز نکند.
-    final compact = widget.height < 180;
-    // بنر یک کارت قهرمانِ تصویری است؛ متنش حداکثر ۱۵٪ بزرگ می‌شود و در
-    // اندازهٔ فونت بزرگ، عنوان یک‌خطی می‌ماند تا ارتفاع ثابت سرریز نشود.
+    final compact = widget.height < 202;
     final systemScale = MediaQuery.textScalerOf(context).scale(1);
     final tightTitle = compact || systemScale > 1.05;
     final motion = context.motion;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final double mascotWidth = widget.showMascot
-            ? math.min(widget.height * .79, width * .38).toDouble()
+        final mascotSize = widget.showMascot
+            ? math.min(widget.height * .90, width * .74).toDouble()
             : 0.0;
-        final double textEndInset =
-            widget.showMascot ? mascotWidth * .68 + 7 : 14.0;
+        // در RTL، «end» سمت چپ صفحه و «start» سمت راست است؛ پاندای بزرگ
+        // پایین-چپ می‌نشیند و کارت متن سمت راست بیرون از خز و عینک او می‌ماند.
+        final textEndInset =
+            widget.showMascot ? mascotSize * .73 + 6 : 12.0;
 
         return Semantics(
           container: true,
           explicitChildNodes: true,
           label: widget.semanticLabel,
           child: Listener(
-            onPointerMove: (event) => _move(event, Size(width, widget.height)),
+            onPointerMove: (event) =>
+                _move(event, Size(width, widget.height)),
             onPointerUp: (_) => _reset(),
             onPointerCancel: (_) => _reset(),
             child: RepaintBoundary(
@@ -240,9 +239,8 @@ class _KartoniyaStoryBannerState extends State<KartoniyaStoryBanner> {
                       ),
                       if (widget.showMascot)
                         PositionedDirectional(
-                          end: -8,
-                          bottom:
-                              -math.max(8.0, widget.height * .06).toDouble(),
+                          end: -mascotSize * .16,
+                          bottom: -mascotSize * .045,
                           child: IgnorePointer(
                             child: AnimatedContainer(
                               duration: motion.dur(AppMotion.quick),
@@ -255,148 +253,167 @@ class _KartoniyaStoryBannerState extends State<KartoniyaStoryBanner> {
                               child: Transform.rotate(
                                 angle: motion.enabled ? _parallax.dx * .035 : 0,
                                 child: PreRenderedFlak(
-                                  width: mascotWidth,
-                                  height: widget.height * .99,
+                                  width: mascotSize,
+                                  height: mascotSize,
+                                  alignment: Alignment.bottomCenter,
                                   mood: widget.mood,
                                   greet: widget.greet,
                                   semanticLabel:
-                                      'پیشی کوچولو، شخصیت کارتونی کارتونیا',
+                                      'پاندای فندقی، شخصیت کارتونی کارتونیا',
                                 ),
                               ),
                             ),
                           ),
                         ),
                       PositionedDirectional(
-                        start: 12,
+                        start: 8,
                         end: textEndInset,
                         top: 12,
                         bottom: 12,
                         child: Align(
-                          alignment: AlignmentDirectional.topStart,
+                          alignment: AlignmentDirectional.centerStart,
                           child: MediaQuery.withClampedTextScaling(
                             maxScaleFactor: 1.15,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: widget.showMascot
-                                    ? math
-                                        .max(150.0, width - textEndInset - 20)
-                                        .toDouble()
-                                    : width - 40,
+                            child: Container(
+                              width: double.infinity,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: compact ? 9 : 10,
+                                vertical: compact ? 7 : 9,
                               ),
-                              child: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: compact ? 13 : 15,
-                                  vertical: compact ? 8 : 11,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(.88),
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.radiusLarge,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(.84),
-                                  borderRadius: BorderRadius.circular(
-                                    AppTheme.radiusLarge,
-                                  ),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(.78),
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.skyDeep.withOpacity(.10),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ],
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(.90),
                                 ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (widget.eyebrow != null) ...[
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(
-                                            Icons.auto_awesome_rounded,
-                                            color: AppColors.coral,
-                                            size: 14,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.skyDeep.withOpacity(.12),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (widget.eyebrow != null) ...[
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.auto_awesome_rounded,
+                                          color: AppColors.coral,
+                                          size: 13,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            widget.eyebrow!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelMedium
+                                                ?.copyWith(
+                                                  color: AppColors.skyDeep,
+                                                  fontSize: 12.5,
+                                                  height: 1.25,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
                                           ),
-                                          const SizedBox(width: 5),
-                                          Flexible(
-                                            child: Text(
-                                              widget.eyebrow!,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelMedium
-                                                  ?.copyWith(
-                                                    color: AppColors.skyDeep,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 3),
-                                    ],
-                                    Text(
-                                      widget.title,
-                                      maxLines: tightTitle ? 1 : 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge
-                                          ?.copyWith(
-                                            color: const Color(0xFF18324B),
-                                            height: 1.28,
-                                          ),
+                                        ),
+                                      ],
                                     ),
                                     const SizedBox(height: 3),
-                                    Text(
-                                      widget.subtitle,
-                                      maxLines:
-                                          widget.actionLabel == null ? 2 : 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: const Color(0xFF425970),
-                                            height: 1.45,
+                                  ],
+                                  Text(
+                                    widget.title,
+                                    maxLines: tightTitle ? 1 : 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge
+                                        ?.copyWith(
+                                          color: const Color(0xFF18324B),
+                                          fontSize: compact ? 16.5 : 18,
+                                          fontWeight: FontWeight.w900,
+                                          height: 1.28,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    widget.subtitle,
+                                    maxLines: widget.actionLabel == null
+                                        ? (tightTitle ? 1 : 2)
+                                        : 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: const Color(0xFF334D66),
+                                          fontSize: compact ? 12.0 : 12.5,
+                                          height: 1.32,
+                                        ),
+                                  ),
+                                  if (widget.actionLabel != null &&
+                                      widget.onAction != null) ...[
+                                    const SizedBox(height: 5),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: FilledButton(
+                                        onPressed: widget.onAction,
+                                        style: FilledButton.styleFrom(
+                                          minimumSize:
+                                              Size(0, compact ? 34 : 38),
+                                          maximumSize:
+                                              const Size(double.infinity, 40),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
                                           ),
-                                    ),
-                                    if (widget.actionLabel != null &&
-                                        widget.onAction != null) ...[
-                                      SizedBox(height: compact ? 4 : 6),
-                                      SizedBox(
-                                        height: compact ? 32 : 36,
-                                        child: FilledButton.icon(
-                                          onPressed: widget.onAction,
-                                          style: FilledButton.styleFrom(
-                                            minimumSize:
-                                                Size(0, compact ? 32 : 36),
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 12,
+                                          backgroundColor: coralAction.fill,
+                                          foregroundColor:
+                                              coralAction.foreground,
+                                          visualDensity: VisualDensity.compact,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(
+                                              AppTheme.radiusCircular,
                                             ),
-                                            backgroundColor: coralAction.fill,
-                                            foregroundColor:
-                                                coralAction.foreground,
-                                            visualDensity:
-                                                VisualDensity.compact,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                AppTheme.radiusCircular,
+                                          ),
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.arrow_back_rounded,
+                                                size: 16,
+                                                color: coralAction.foreground,
                                               ),
-                                            ),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                widget.actionLabel!,
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  color: coralAction.foreground,
+                                                  fontSize: 13.5,
+                                                  height: 1.2,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          icon: const Icon(
-                                            Icons.arrow_back_rounded,
-                                            size: 17,
-                                          ),
-                                          label: Text(widget.actionLabel!),
                                         ),
                                       ),
-                                    ],
+                                    ),
                                   ],
-                                ),
+                                ],
                               ),
                             ),
                           ),

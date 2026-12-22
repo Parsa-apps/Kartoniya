@@ -55,7 +55,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       overlayMascot: false,
       title: 'هر روز یک ماجرای تازه',
       description:
-          'سلام! من پیشی کوچولو هستم، دوست و راهنمای کارتونیا. بیا با هم کارتون‌های رنگی و قصه‌های تازه رو پیدا کنیم!',
+          'سلام! من پاندای فندقی هستم، دوست و راهنمای کارتونیا. بیا با هم کارتون‌های رنگی و قصه‌های تازه رو پیدا کنیم!',
       color: AppColors.sky,
     ),
     _OnboardingData(
@@ -201,8 +201,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                                 children: [
                                   _OnboardingHero(
                                       item: item,
-                                      height: (constraints.maxHeight * .52)
-                                          .clamp(140.0, 238.0)),
+                                      height: (constraints.maxHeight * .54)
+                                          .clamp(150.0, 248.0)),
                                   const SizedBox(height: 24),
                                   Text(
                                     item.title,
@@ -338,40 +338,52 @@ class _OnboardingHero extends StatelessWidget {
                   ),
                 ),
               ),
-              if (item.overlayMascot)
-                PositionedDirectional(
-                  end: item.showGuide ? 4 : -10,
-                  bottom: item.showGuide ? -8 : -25,
+              if (item.overlayMascot && !item.showGuide)
+                Positioned(
+                  left: (onboardingHeroWidth(context) - height * 1.1) / 2,
+                  bottom: -height * .08,
                   child: PreRenderedFlak(
-                    width: height * (item.showGuide ? .54 : .74),
-                    height: height * (item.showGuide ? .83 : 1.02),
-                    semanticLabel: 'پیشی کوچولو، شخصیت کارتونیا',
+                    width: height * 1.1,
+                    height: height * 1.1,
+                    alignment: Alignment.bottomCenter,
+                    semanticLabel: 'پاندای فندقی، شخصیت کارتونیا',
+                  ),
+                ),
+              if (item.overlayMascot && item.showGuide)
+                Positioned(
+                  left: -height * .04,
+                  bottom: -height * .07,
+                  child: PreRenderedFlak(
+                    width: height * .98,
+                    height: height * .98,
+                    alignment: Alignment.bottomCenter,
+                    semanticLabel: 'پاندای فندقی، شخصیت کارتونیا',
                   ),
                 ),
               if (item.showGuide)
-                PositionedDirectional(
-                  start: 45,
-                  bottom: 2,
+                Positioned(
+                  right: 12,
+                  bottom: 4,
                   child: KartoniyaGuideSticker(
-                    width: height * .60,
-                    height: height * .90,
+                    width: height * .56,
+                    height: height * .84,
                     decorative: false,
                   ),
                 ),
-              PositionedDirectional(
-                start: 18,
-                top: 18,
+              Positioned(
+                left: 12,
+                top: 12,
                 child: Container(
-                  width: 48,
-                  height: 48,
+                  width: 42,
+                  height: 42,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(.90),
+                    color: Colors.white.withOpacity(.92),
                     borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
                     border: Border.all(color: Colors.white),
                     boxShadow: AppTheme.softShadow(context),
                   ),
-                  child: Icon(item.icon, color: item.color, size: 24),
+                  child: Icon(item.icon, color: item.color, size: 22),
                 ),
               ),
             ],
@@ -380,4 +392,10 @@ class _OnboardingHero extends StatelessWidget {
       ),
     );
   }
+}
+
+
+double onboardingHeroWidth(BuildContext context) {
+  final w = MediaQuery.sizeOf(context).width - 56.0;
+  return w < 220.0 ? 220.0 : w;
 }

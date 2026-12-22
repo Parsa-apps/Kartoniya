@@ -26,7 +26,7 @@ class FeaturedCarousel extends StatefulWidget {
     required this.isFavorite,
     required this.onToggleFavorite,
     super.key,
-    this.height = 258,
+    this.height = 272,
   });
 
   final List<CartoonModel> cartoons;
@@ -249,7 +249,7 @@ class _SpotlightCard extends StatelessWidget {
                 start: 0,
                 end: 0,
                 bottom: 0,
-                height: 158,
+                height: 172,
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
@@ -306,7 +306,7 @@ class _SpotlightCard extends StatelessWidget {
                                 ?.copyWith(
                                   color: AppColors.fillAndText(AppColors.coral)
                                       .foreground,
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                 ),
                           ),
@@ -331,7 +331,9 @@ class _SpotlightCard extends StatelessWidget {
                 start: 14,
                 end: 14,
                 bottom: 12,
-                child: Column(
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.05,
+                  child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -342,7 +344,7 @@ class _SpotlightCard extends StatelessWidget {
                       style:
                           Theme.of(context).textTheme.headlineSmall?.copyWith(
                         color: Colors.white,
-                        fontSize: 20,
+                        fontSize: 23,
                         fontWeight: FontWeight.w900,
                         shadows: const [
                           Shadow(
@@ -382,7 +384,7 @@ class _SpotlightCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Row(
                       children: [
                         _PlayButton(
@@ -424,6 +426,7 @@ class _SpotlightCard extends StatelessWidget {
                       ],
                     ),
                   ],
+                  ),
                 ),
               ),
             ],
@@ -453,8 +456,8 @@ class _PlayButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onPlay,
         child: Container(
-          height: 38,
-          padding: const EdgeInsetsDirectional.only(start: 12, end: 16),
+          height: 42,
+          padding: const EdgeInsetsDirectional.only(start: 14, end: 18),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [readable, Color.lerp(readable, AppColors.deepInk, .12)!],
@@ -475,7 +478,7 @@ class _PlayButton extends StatelessWidget {
                 'تماشا',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: foreground,
-                      fontSize: 13,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w900,
                     ),
               ),
@@ -526,7 +529,7 @@ class _GlassPill extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   color: const Color(0xFF26364E),
-                  fontSize: 10.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w800,
                 ),
           ),
@@ -553,7 +556,7 @@ class _MetaChip extends StatelessWidget {
     // نبود؛ قرص سفید با متن سرمه‌ای همیشه >۱۰:۱ است و با قرص «منتخب
     // این هفته» هم‌خانواده می‌شود.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(.92),
         borderRadius: BorderRadius.circular(AppTheme.radiusCircular),
@@ -576,8 +579,9 @@ class _MetaChip extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: AppColors.deepInk,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
+                  height: 1.2,
                 ),
           ),
         ],

@@ -89,7 +89,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(KartoniyaNavBar),
-          matching: find.byIcon(Icons.person_outline_rounded),
+          matching: find.byIcon(Icons.settings_outlined),
         ),
         findsOneWidget,
       );
@@ -134,7 +134,7 @@ void main() {
       }
 
       for (final (label, index) in [
-        ('محبوب‌ها را ببین', 1),
+        ('پرمخاطب‌ها را ببین', 1),
         ('دسته‌ها را ببین', 2),
         ('دلخواه‌هایم', 3),
       ]) {
@@ -156,7 +156,7 @@ void main() {
       await tester.tap(find.byTooltip('بازگشت'));
       await frames(tester);
       expect(find.byType(SearchPage).hitTestable(), findsNothing);
-      await selectGuide('پروفایل و تنظیمات');
+      await selectGuide('تنظیمات');
       expect(find.byType(ProfilePage), findsOneWidget);
       final settings = find.text('تنظیمات والدین');
       await tester.scrollUntilVisible(

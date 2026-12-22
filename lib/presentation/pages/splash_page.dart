@@ -24,7 +24,7 @@ import 'onboarding_page.dart';
 /// تیره، خط نور طلایی، ورود لوگوی اصلی Parsa Apps با هاله و بازتاب نور، و
 /// نوار پیشرفت طلایی با «در حال آماده‌سازی...») و سپس کراس‌فید نرم به صحنهٔ
 /// شبانهٔ کارتونیا (ابرهای نرم، جزیرهٔ قصه، ماه، ستاره‌های چشمک‌زن و ورود
-/// پلکانی نشان/نام/پیشی کوچولو) و خروج نرم به صفحهٔ بعد.
+/// پلکانی نشان/نام/پاندای فندقی) و خروج نرم به صفحهٔ بعد.
 ///
 /// هیچ تأخیر تزئینیِ قفل‌کننده وجود ندارد: خروج زمانی رخ می‌دهد که کمینهٔ
 /// نمایش برند دیده شده باشد **و** انیمیشن ورود تمام شده باشد **و** کاتالوگ
@@ -356,16 +356,16 @@ class _SplashScene extends StatelessWidget {
         final safeBottom = MediaQuery.maybeOf(context)?.padding.bottom ?? 0;
 
         // ترکیب صحنه: ماه بالا-راست، نشان و نام روی باند آرام آسمان،
-        // پیشی کوچولو نشسته روی تخت ابر پایین کادر. اندازه‌ها نسبی‌اند تا روی
+        // پاندای فندقی نشسته روی تخت ابر پایین کادر. اندازه‌ها نسبی‌اند تا روی
         // گوشی کوتاه، تبلت و صفحهٔ بلند یکسان درست بنشیند.
         final logoSize = math.min(
-          compact ? 62.0 : 78.0,
-          math.min(w * .21, h * .115),
+          compact ? 60.0 : 76.0,
+          math.min(w * .20, h * .11),
         );
-        final brandTop = math.max(safeTop + (compact ? 22 : 40), h * .17);
-        final characterHeight = math.min(h * (compact ? .30 : .32), w * .46);
-        final characterWidth = characterHeight * .92;
-        final characterBottom = math.max(safeBottom + 8, h * .045);
+        final brandTop = math.max(safeTop + 12, h * (compact ? .115 : .15));
+        final characterHeight = math.min(h * (compact ? .42 : .38), w * .58);
+        final characterWidth = characterHeight;
+        final characterBottom = math.max(safeBottom + 6, h * .028);
 
         return Stack(
           fit: StackFit.expand,
@@ -450,8 +450,8 @@ class _SplashScene extends StatelessWidget {
                             );
                           },
                           child: KartoniyaGuideSticker(
-                            width: characterHeight * 2 / 3,
-                            height: characterHeight,
+                            width: characterHeight * .64,
+                            height: characterHeight * .96,
                             decorative: false,
                           ),
                         ),
@@ -515,7 +515,7 @@ class _SplashBackdrop extends StatelessWidget {
   }
 }
 
-/// پیشی کوچولو روی لبهٔ صحنهٔ ابری: نور گرم پشت، ورود از پایین و «سلام» کوتاه.
+/// پاندای فندقی روی لبهٔ صحنهٔ ابری: نور گرم پشت، ورود از پایین و «سلام» کوتاه.
 ///
 /// شخصیت خودش لایه‌ای و متحرک است؛ این ویجت فقط چیدمان ورود/شناوری و
 /// هالهٔ نور پشت او را می‌سازد.
@@ -536,8 +536,8 @@ class _CharacterStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stageWidth = width * 1.45;
-    final stageHeight = height * 1.16;
+    final stageWidth = width;
+    final stageHeight = height * 1.05;
     return SizedBox(
       width: stageWidth,
       height: stageHeight,
@@ -574,8 +574,8 @@ class _CharacterStage extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: (stageWidth - width) / 2,
-                bottom: bob + (1 - eased) * height * .20,
+                left: 0,
+                bottom: bob + (1 - eased) * height * .12,
                 width: width,
                 height: height,
                 // ورود نرم (محو + مقیاس) کار خود شخصیت است؛ اینجا فقط
@@ -592,7 +592,7 @@ class _CharacterStage extends StatelessWidget {
           interactive: false,
           entrance: true,
           greet: true,
-          semanticLabel: 'پیشی کوچولو، شخصیت کارتونی کارتونیا',
+          semanticLabel: 'پاندای فندقی، شخصیت کارتونی کارتونیا',
         ),
       ),
     );
@@ -637,8 +637,8 @@ class _BrandBlock extends StatelessWidget {
         return Column(
           children: [
             SizedBox(
-              width: logoSize * 2.1,
-              height: logoSize * 2.1,
+              width: logoSize * 1.55,
+              height: logoSize * 1.55,
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,

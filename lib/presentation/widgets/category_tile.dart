@@ -92,7 +92,7 @@ class CategoryPill extends StatelessWidget {
           curve: AppMotion.curveStandard,
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 10 : 12,
-            vertical: compact ? 8 : 9,
+            vertical: compact ? 6 : 8,
           ),
           decoration: BoxDecoration(
             gradient: selected ? AppColors.tileGradient(color) : null,
@@ -116,8 +116,8 @@ class CategoryPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: compact ? 22 : 25,
-                height: compact ? 22 : 25,
+                width: compact ? 24 : 27,
+                height: compact ? 24 : 27,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: selected
@@ -127,16 +127,17 @@ class CategoryPill extends StatelessWidget {
                 ),
                 child: Icon(
                   categoryIcon(category),
-                  size: compact ? 14 : 16,
+                  size: compact ? 16 : 17,
                   color: AppColors.deepInk.withOpacity(selected ? .92 : .74),
                 ),
               ),
               const SizedBox(width: 7),
               Text(
                 category.name,
+                maxLines: 1,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: contentColor,
-                      fontSize: compact ? 12.5 : 13.5,
+                      fontSize: compact ? 14 : 15,
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                     ),
               ),
@@ -144,6 +145,7 @@ class CategoryPill extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   toFaDigits('$count'),
+                  maxLines: 1,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: selected
                             ? AppColors.deepInk.withOpacity(.72)
@@ -152,6 +154,7 @@ class CategoryPill extends StatelessWidget {
                                 color,
                               ),
                         fontWeight: FontWeight.w700,
+                        fontSize: 12,
                       ),
                 ),
               ],
@@ -196,7 +199,7 @@ class CategoryTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: context.motion.dur(AppMotion.soft),
           curve: AppMotion.curveStandard,
-          padding: const EdgeInsets.all(13),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             // کاشی روشن با متن سرمه‌ای: شادی رنگ دسته حفظ می‌شود و
             // برچسب/تعداد/آیکون‌ها ≥۴٫۵:۱ خوانا می‌مانند.
@@ -288,7 +291,8 @@ class CategoryTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: AppColors.deepInk,
-                          fontSize: 15,
+                          fontSize: 16.5,
+                          height: 1.25,
                           fontWeight: FontWeight.w800,
                         ),
                   ),
@@ -300,7 +304,8 @@ class CategoryTile extends StatelessWidget {
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: AppColors.deepInk.withOpacity(.78),
                           fontWeight: FontWeight.w600,
-                          fontSize: 11,
+                          fontSize: 12,
+                          height: 1.25,
                         ),
                   ),
                 ],
@@ -321,7 +326,7 @@ class CategoryPillRow extends StatelessWidget {
     required this.onSelected,
     super.key,
     this.counts,
-    this.height = 44,
+    this.height = 56,
     this.includeAll = false,
     this.compact = false,
   });

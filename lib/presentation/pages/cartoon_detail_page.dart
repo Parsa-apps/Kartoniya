@@ -98,13 +98,14 @@ class CartoonDetailPage extends ConsumerWidget {
                     ),
                   ),
                   const PositionedDirectional(
-                    start: 16,
-                    bottom: 48,
-                    child: ExcludeSemantics(
+                    start: 10,
+                    bottom: 34,
+                    child: IgnorePointer(
                       child: PreRenderedFlak(
-                        width: 72,
-                        height: 88,
-                        semanticLabel: 'پیشی کوچولو، راهنمای کارتونیا',
+                        width: 148,
+                        height: 148,
+                        alignment: Alignment.bottomCenter,
+                        semanticLabel: 'پاندای فندقی، راهنمای کارتونیا',
                       ),
                     ),
                   ),
@@ -157,7 +158,7 @@ class CartoonDetailPage extends ConsumerWidget {
                                       .labelLarge
                                       ?.copyWith(
                                         color: Colors.white,
-                                        fontSize: 11,
+                                        fontSize: 12.5,
                                       ),
                                 ),
                               ),
@@ -197,9 +198,32 @@ class CartoonDetailPage extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      if (episodes.isNotEmpty) ...[
+                        StaggeredReveal(
+                          index: 2,
+                          child: GradientButton(
+                            label: resume == null
+                                ? 'شروع تماشا'
+                                : 'ادامه از ${resume.episodeTitle}',
+                            icon: resume == null
+                                ? Icons.play_circle_fill_rounded
+                                : Icons.play_arrow_rounded,
+                            expand: true,
+                            gradient: LinearGradient(
+                              colors: [
+                                Color.lerp(categoryColor, Colors.white, .28)!,
+                                categoryColor,
+                              ],
+                            ),
+                            glowColor: categoryColor,
+                            onPressed: () => _play(
+                                context, resume?.episode ?? episodes.first),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                      ],
                       StaggeredReveal(
-                        index: 2,
+                        index: 3,
                         child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(18),
@@ -263,28 +287,6 @@ class CartoonDetailPage extends ConsumerWidget {
                                       'قسمت‌های این کارتون به‌زودی اضافه می‌شوند.',
                                       style: TextStyle(color: Colors.orange))),
                             ],
-                          ),
-                        )
-                      else
-                        StaggeredReveal(
-                          index: 3,
-                          child: GradientButton(
-                            label: resume == null
-                                ? 'شروع تماشا'
-                                : 'ادامه از ${resume.episodeTitle}',
-                            icon: resume == null
-                                ? Icons.play_circle_fill_rounded
-                                : Icons.play_arrow_rounded,
-                            expand: true,
-                            gradient: LinearGradient(
-                              colors: [
-                                Color.lerp(categoryColor, Colors.white, .28)!,
-                                categoryColor,
-                              ],
-                            ),
-                            glowColor: categoryColor,
-                            onPressed: () => _play(
-                                context, resume?.episode ?? episodes.first),
                           ),
                         ),
                       if (nextEpisode != null) ...[
@@ -590,7 +592,7 @@ class _EpisodeTile extends StatelessWidget {
                                       context.surfaceColor,
                                       color,
                                     ),
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                   ),
                             ),
                         ],

@@ -49,7 +49,7 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   // همیشه از برگهٔ خانه شروع می‌کنیم؛ `kartoniyaShellTab` فقط درخواست تغییر
-  // برگه از بیرون (راهنمای پیشی کوچولو) برای نمونهٔ در حال نمایش است، نه وضعیت ذخیره.
+  // برگه از بیرون (راهنمای پاندای فندقی) برای نمونهٔ در حال نمایش است، نه وضعیت ذخیره.
   var _selectedIndex = 0;
 
   @override
@@ -96,7 +96,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
             const SizedBox(height: 10),
             const Text(
-              'پیشی کوچولو دیدنت عالی بود! می‌خواهی بمانی و بازی و تماشا کنی یا فعلاً خداحافظی کنیم؟',
+              'پاندای فندقی دیدنت عالی بود! می‌خواهی بمانی و با هم کارتون ببینیم یا فعلاً خداحافظی کنیم؟',
               textAlign: TextAlign.center,
             ),
           ],
@@ -207,7 +207,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           KartoniyaNavItem(
             icon: Icons.local_fire_department_outlined,
             activeIcon: Icons.local_fire_department_rounded,
-            label: 'محبوب‌ها',
+            label: 'پرمخاطب‌ها',
             kind: CartoonNavKind.popular,
           ),
           KartoniyaNavItem(
@@ -223,9 +223,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             kind: CartoonNavKind.favorite,
           ),
           KartoniyaNavItem(
-            icon: Icons.person_outline_rounded,
-            activeIcon: Icons.person_rounded,
-            label: 'پروفایل',
+            icon: Icons.settings_outlined,
+            activeIcon: Icons.settings_outlined,
+            label: 'تنظیمات',
           ),
         ],
       ),
@@ -288,17 +288,6 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
       case GuideDestination.parents:
         widget.onOpenProfile();
     }
-  }
-
-  int _luckyIndex = 0;
-
-  void _openLuckyBox() {
-    final list = ref.read(cartoonsProvider).valueOrNull ?? const <CartoonModel>[];
-    if (list.isEmpty) return;
-    final pick = list[_luckyIndex % list.length];
-    _luckyIndex++;
-    AppHaptics.light();
-    _openDetail(pick);
   }
 
   Future<void> _refresh() async {
@@ -392,29 +381,6 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
               child: _SearchPrompt(key: const ValueKey<String>('home_search_prompt'), onTap: widget.onOpenSearch),
             ),
           ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pageMargin, 2, AppTheme.pageMargin, 8,
-                ),
-                child: OutlinedButton.icon(
-                  onPressed: _openLuckyBox,
-                  icon: const Icon(Icons.card_giftcard_rounded),
-                  label: const Text(
-                    'جعبهٔ شانسی',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        AppTheme.radiusMedium,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -456,7 +422,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                         ),
                   loading: () => const Padding(
                     padding: EdgeInsets.symmetric(vertical: 4),
-                    child: ShimmerHeroBanner(height: 232),
+                    child: ShimmerHeroBanner(height: 272),
                   ),
                   error: (_, __) => ErrorStateView(
                     title: 'بنر منتخب باز نشد',
@@ -519,7 +485,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                       index: 2,
                       offsetY: 12,
                       child: SizedBox(
-                        height: 116,
+                        height: 136 * cartoonTextScale(context),
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
@@ -562,7 +528,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                           accent: AppColors.teal,
                         ),
                         SizedBox(
-                          height: 112,
+                          height: 130 * cartoonTextScale(context),
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             padding: const EdgeInsets.symmetric(
@@ -615,7 +581,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
               ),
             ),
           ),
-          // ——— دعوت برندی پیشی کوچولو ———
+          // ——— دعوت برندی پاندای فندقی ———
           SliverToBoxAdapter(
             child: StaggeredReveal(
               index: 4,
@@ -628,26 +594,26 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                   2,
                 ),
                 child: KartoniyaStoryBanner(
-                  // صحنهٔ رنگیِ بدون شخصیت؛ خود پیشی کوچولوِ زنده سمت راست
+                  // صحنهٔ رنگیِ بدون شخصیت؛ خود پاندای فندقیِ زنده سمت راست
                   // می‌نشیند تا شخصیت دوتایی نشود.
                   scene: KartoniyaScene.fandaqNight,
-                  height: 172,
+                  height: 232,
                   showMascot: true,
                   mood: MascotMood.cheering,
                   greet: true,
-                  eyebrow: 'همراه پیشی کوچولو',
+                  eyebrow: 'همراه پاندای فندقی',
                   title: childProfile.hasName
                       ? '${childProfile.name}، امروز کجا بریم؟'
                       : 'امروز کجا بریم؟',
                   subtitle: 'یک قصهٔ تازه همیشه منتظر توست.',
                   actionLabel: 'دیدن دسته‌ها',
                   onAction: widget.onOpenCategories,
-                  semanticLabel: 'پیشی کوچولو در جزیرهٔ ابری کارتونیا',
+                  semanticLabel: 'پاندای فندقی در جزیرهٔ ابری کارتونیا',
                 ),
               ),
             ),
           ),
-          // ——— کارتون‌های محبوب ———
+          // ——— کارتون‌های پرمخاطب ———
           SliverToBoxAdapter(
             child: StaggeredReveal(
               index: 5,
@@ -656,7 +622,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                 data: (_) => ranked.isEmpty
                     ? const SizedBox.shrink()
                     : _RailSection(
-                        title: 'محبوب‌ترین‌ها',
+                        title: 'پرمخاطب‌ترین‌ها',
                         subtitle: 'انتخاب‌های ویژه و بازدید عمومی ثبت‌شده',
                         icon: Icons.local_fire_department_rounded,
                         accent: AppColors.coral,
@@ -665,7 +631,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                         showRank: true,
                         onSeeAll: widget.onOpenPopular,
                       ),
-                orElse: () => const _RailLoading(title: 'محبوب‌ترین‌ها'),
+                orElse: () => const _RailLoading(title: 'پرمخاطب‌ترین‌ها'),
               ),
             ),
           ),
@@ -683,15 +649,15 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                 ),
                 child: KartoniyaStoryBanner(
                   scene: KartoniyaScene.cloudworld,
-                  height: 158,
+                  height: 232,
                   showMascot: true,
                   mood: MascotMood.sleepy,
                   eyebrow: 'وقت خواب',
                   title: 'قصه‌های آرام شب',
-                  subtitle: 'پیشی کوچولو قصه‌های خیلی آرام را پیشنهاد می‌دهد.',
+                  subtitle: 'پاندای فندقی قصه‌های خیلی آرام را پیشنهاد می‌دهد.',
                   actionLabel: 'قصه‌های شب',
                   onAction: () => _searchFor('خواب'),
-                  semanticLabel: 'پیشی کوچولو خوابیده روی ابرها',
+                  semanticLabel: 'پاندای فندقی خوابیده روی ابرها',
                 ),
               ),
             ),
@@ -781,7 +747,7 @@ class _PopularShortcut extends StatelessWidget {
                 child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('بریم سراغ محبوب‌ها!',
+                Text('بریم سراغ پرمخاطب‌ها!',
                     style: context.appText.titleLarge
                         ?.copyWith(fontWeight: FontWeight.w900)),
                 Text('فهرست رتبه‌بندی همهٔ کارتون‌ها',
@@ -964,7 +930,7 @@ class _SearchPrompt extends StatelessWidget {
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         color: AppColors.skyDeep,
                         fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
+                        fontSize: 12.5,
                       ),
                 ),
               ),
@@ -994,7 +960,7 @@ class _ContinueCard extends StatelessWidget {
       child: PressableScale(
         onTap: onPlay,
         child: Container(
-          width: 272,
+          width: 284,
           decoration: BoxDecoration(
             color: context.surfaceColor,
             borderRadius: BorderRadius.circular(AppTheme.radiusLarge - 2),
@@ -1006,8 +972,8 @@ class _ContinueCard extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 94,
-                  height: 96,
+                  width: 104,
+                  height: 114,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
                     child: CartoonArtwork(
@@ -1029,7 +995,8 @@ class _ContinueCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style:
                             Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontSize: 13.5,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
                                 ),
                       ),
                       const SizedBox(height: 1),
@@ -1039,7 +1006,7 @@ class _ContinueCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: context.secondaryTextColor,
-                              fontSize: 11,
+                              fontSize: 12.5,
                             ),
                       ),
                       const SizedBox(height: 9),
@@ -1059,7 +1026,7 @@ class _ContinueCard extends StatelessWidget {
                                       color,
                                     ),
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 10.5,
+                                    fontSize: 12,
                                   ),
                             ),
                           ),
@@ -1103,7 +1070,7 @@ class _RecentEpisodeCard extends StatelessWidget {
         child: PressableScale(
           onTap: onPlay,
           child: Container(
-            width: 258,
+            width: 276,
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
               color: context.surfaceColor,
@@ -1113,7 +1080,7 @@ class _RecentEpisodeCard extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 84,
+                  width: 98,
                   child: CartoonArtwork(
                     cartoon: entry.cartoon,
                     borderRadius: AppTheme.radiusMedium,
@@ -1129,12 +1096,12 @@ class _RecentEpisodeCard extends StatelessWidget {
                       Text(entry.cartoon.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall),
-                      const SizedBox(height: 4),
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 5),
                       Text(entry.episode.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12.5, height: 1.3)),
                     ],
                   ),
                 ),
@@ -1242,7 +1209,7 @@ class _ChipsLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 46,
+      height: 56,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const NeverScrollableScrollPhysics(),

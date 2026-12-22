@@ -11,9 +11,9 @@ const _items = [
   KartoniyaNavItem(
       icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'خانه'),
   KartoniyaNavItem(
-      icon: Icons.videogame_asset_outlined,
-      activeIcon: Icons.videogame_asset_rounded,
-      label: 'بازی‌ها'),
+      icon: Icons.movie_outlined,
+      activeIcon: Icons.movie_rounded,
+      label: 'کارتون‌ها'),
   KartoniyaNavItem(
       icon: Icons.grid_view_outlined,
       activeIcon: Icons.grid_view_rounded,
@@ -27,9 +27,9 @@ const _items = [
       activeIcon: Icons.search_rounded,
       label: 'جست‌وجو'),
   KartoniyaNavItem(
-      icon: Icons.tune_outlined,
-      activeIcon: Icons.tune_rounded,
-      label: 'والدین'),
+      icon: Icons.settings_outlined,
+      activeIcon: Icons.settings_rounded,
+      label: 'تنظیمات'),
 ];
 
 Widget _app(ThemeData theme, Widget page, {double scale = 1.3}) => MaterialApp(
@@ -102,18 +102,17 @@ void main() {
           ),
           findsNWidgets(6));
       expect(find.byIcon(Icons.home_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.videogame_asset_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
       for (final item in _items) {
         expect(find.text(item.label), findsOneWidget);
       }
-      await tester.tap(find.text('بازی‌ها'));
-      // Also check the intermediate frame (the switch used to have no child).
+      await tester.tap(find.text('کارتون‌ها'));
       await tester.pump(const Duration(milliseconds: 120));
       expect(tester.takeException(), isNull);
       await tester.pumpAndSettle();
       expect(index, 1);
       expect(find.byIcon(Icons.home_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.videogame_asset_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.movie_rounded), findsOneWidget);
       expect(find.byIcon(Icons.home_rounded), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -124,8 +123,6 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      // Invalid fixture URLs let us exercise the real player shell and its
-      // selection state without hitting the network or opening a WebView.
       var reportedOpenCount = 0;
       await tester.pumpWidget(_app(
         theme,
@@ -149,8 +146,6 @@ void main() {
               ? <MaterialState>{MaterialState.selected}
               : <MaterialState>{};
           final background = chip.color!.resolve(state)!;
-          // Check the actual painted RawChip's Ink and effective label style,
-          // not just the ChoiceChip constructor (the global theme used to win).
           final ink = tester.widget<Ink>(find.descendant(
             of: find.byType(ChoiceChip).at(i),
             matching: find.byType(Ink),

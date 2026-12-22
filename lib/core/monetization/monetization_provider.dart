@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../data/models/game_model.dart';
 import '../../data/models/cartoon_model.dart';
 import 'billing_gateway.dart';
 import 'catalog.dart';
@@ -39,14 +38,9 @@ class MonetizationState {
   final String? message;
   bool get plusActive => packIds.contains(PlusProduct.lifetime.id);
 
-  /// دسترسی کامل به ۱۰۳ کارتون و ۱۰۰ بازی: یا با خرید دائمی نسخهٔ کامل یا با
+  /// دسترسی کامل به هر ۱۰۳ کارتون: یا با خرید دائمی نسخهٔ کامل یا با
   /// پیش‌نمایش آزمایشیِ بازشده از تنظیمات والدین (فقط در بستهٔ غیرفروشگاهی).
   bool get fullAccess => plusActive || previewUnlocked;
-
-  bool canPlay(GameModel game) {
-    if (!game.isPlayable) return false;
-    return packForGame(game) == null || fullAccess;
-  }
 
   bool canWatch(CartoonModel cartoon) =>
       titleEligible(cartoon) && (isFreeCartoon(cartoon) || fullAccess);
@@ -266,7 +260,7 @@ class MonetizationController extends StateNotifier<MonetizationState> {
         state = state.copyWith(
             message: state.owns(product)
                 ? 'خرید معتبر تأیید شد و دسترسی فعال است.'
-                : 'هنوز دسترسی از فروشگاه تأیید نشده؛ بازیابی خرید را دوباره امتحان کنید.');
+                : 'هنوز دسترسی از فروشگاه تأیید نشده؛ بازگردانی خرید را دوباره امتحان کنید.');
       }
     } catch (_) {
       if (mounted) {
@@ -276,8 +270,8 @@ class MonetizationController extends StateNotifier<MonetizationState> {
                 : BillingPhase.unavailable,
             checkoutAllowed: false,
             message: completed
-                ? 'خرید انجام شده ولی هنوز تأیید نشده است. دوباره پرداخت نکنید؛ بازیابی خرید را بزنید.'
-                : 'خرید تأیید نشد. اگر مبلغی کسر شده، دوباره پرداخت نکنید و خریدها را بازیابی کنید.');
+                ? 'خرید انجام شده ولی هنوز تأیید نشده است. دوباره پرداخت نکنید؛ بازگردانی خرید را بزنید.'
+                : 'خرید تأیید نشد. اگر مبلغی کسر شده، دوباره پرداخت نکنید و بازگردانی خرید را بزنید.');
       }
     } finally {
       _running = false;

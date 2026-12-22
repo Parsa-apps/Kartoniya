@@ -31,11 +31,11 @@ class PrivacyPage extends StatelessWidget {
               children: [
                 const KartoniyaStoryBanner(
                   scene: KartoniyaScene.twilight,
-                  height: 176,
+                  height: 226,
                   eyebrow: 'برای والدین، با شفافیت',
                   title: 'اطلاعات خانواده مهم است',
                   subtitle: 'تنظیمات کارتونیا روی دستگاه شما می‌ماند.',
-                  semanticLabel: 'پیشی کوچولو در کتابخانهٔ مهتابی',
+                  semanticLabel: 'پاندای فندقی در کتابخانهٔ مهتابی',
                 ),
                 const SizedBox(height: 18),
                 Text(
@@ -87,11 +87,11 @@ class PrivacyPage extends StatelessWidget {
                 const _PrivacyCard(
                   icon: Icons.favorite_outline_rounded,
                   color: AppColors.sky,
-                  title: 'تماشای رایگان و بدون خرید درون‌برنامه‌ای',
-                  body:
-                      'همهٔ کارتون‌های این نسخهٔ کارتونیا به‌صورت رایگان قابل '
-                      'تماشا هستند و برنامه هیچ خرید درون‌برنامه‌ای یا درگاه '
-                      'پرداختی ندارد. اطلاعات کارت بانکی یا پرداخت در کارتونیا '
+                  title: 'تماشا و دریافت نسخهٔ کامل',
+                  body: '۲۱ کارتون در کارتونیا رایگان است و ۸۲ کارتون دیگر با '
+                      'نسخهٔ کامل باز می‌شوند. دریافت نسخهٔ کامل فقط از طریق '
+                      'فروشگاه رسمی مایکت انجام می‌شود و خودِ برنامه درگاه '
+                      'پرداخت ندارد. اطلاعات کارت بانکی یا پرداخت در کارتونیا '
                       'دریافت یا ذخیره نمی‌شود.',
                 ),
                 const SizedBox(height: 12),

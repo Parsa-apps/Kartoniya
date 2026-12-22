@@ -25,7 +25,7 @@ const _ep2 = EpisodeModel(
 
 const _cartoon = CartoonModel(
   id: 'cartoon_sample',
-  title: 'کارتون پیشی کوچولو',
+  title: 'کارتون پاندای فندقی',
   description: 'تست پخش',
   category: 'سرگرمی',
   duration: 4,

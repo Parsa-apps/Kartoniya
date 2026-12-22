@@ -81,7 +81,7 @@ class CategoriesPage extends ConsumerWidget {
         ),
         categories.when(
           data: (items) => SizedBox(
-            height: 126,
+            height: 136,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
@@ -118,7 +118,7 @@ class CategoriesPage extends ConsumerWidget {
             ),
           ),
           loading: () => const SizedBox(
-            height: 126,
+            height: 136,
             child: _CategoryRailLoading(),
           ),
           error: (_, __) => Padding(

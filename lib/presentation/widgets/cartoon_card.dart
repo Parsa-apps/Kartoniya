@@ -16,6 +16,7 @@ import '../../data/providers/cartoons_provider.dart';
 import 'animated_progress.dart';
 import 'cartoon_artwork.dart';
 import 'favorite_button.dart';
+import '../pages/full_version_page.dart';
 
 /// کارت یکپارچهٔ کاتالوگ: پوستر واقعی، وضعیت علاقه‌مندی، رده سنی، امتیاز و
 /// درصد واقعی ادامهٔ تماشا. برای شبکهٔ ستونی، ردیف‌های افقی و نتایج جست‌وجو.
@@ -46,7 +47,7 @@ class CartoonCard extends ConsumerWidget {
     final int? views = publicViews(cartoon);
     final viewCount = views ?? 0;
     final hasViews = viewCount > 0;
-    final accessLabel = isFreeCartoon(cartoon) ? 'رایگان' : 'باز';
+    final accessLabel = isFreeCartoon(cartoon) ? 'رایگان' : 'نسخهٔ کامل';
     final progress =
         showProgress ? _maxProgress(ref.watch(watchHistoryProvider)) : 0.0;
 
@@ -119,26 +120,137 @@ class CartoonCard extends ConsumerWidget {
 
                     PositionedDirectional(
                       bottom: 8,
-                      start: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF8A4600),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          !cartoon.verification.isPlayable
-                              ? 'به‌زودی'
-                              : '${rank == null ? '' : '#${toFaDigits('$rank')} · '}$accessLabel',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                      end: 8,
+                      child: !cartoon.verification.isPlayable
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF3B4A5A),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: const Text(
+                                'به‌زودی',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            )
+                          : isFreeCartoon(cartoon)
+                              ? Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFF00A884),
+                                        Color(0xFF00896C),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(11),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Colors.black26,
+                                        blurRadius: 6,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Text(
+                                    'رایگان',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                )
+                              : Tooltip(
+                                  message: 'دسترسی به نسخهٔ کامل',
+                                  child: Semantics(
+                                    button: true,
+                                    label: 'قفل نسخهٔ کامل',
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        Navigator.of(context).push<void>(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) =>
+                                                const FullVersionPage(),
+                                          ),
+                                        );
+                                      },
+                                      child: Container(
+                                        width: 46,
+                                        height: 46,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          gradient: const LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Color(0xFFFFF4B8),
+                                              Color(0xFFFFD24A),
+                                              Color(0xFFE8960C),
+                                            ],
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          border: Border.all(
+                                            color: Colors.white.withOpacity(.95),
+                                            width: 2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFFFFB703)
+                                                  .withOpacity(.62),
+                                              blurRadius: 14,
+                                              spreadRadius: 1,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                            const BoxShadow(
+                                              color: Colors.black38,
+                                              blurRadius: 6,
+                                              offset: Offset(0, 3),
+                                            ),
+                                          ],
+                                        ),
+                                        child: const Icon(
+                                          Icons.lock_rounded,
+                                          size: 28,
+                                          color: Color(0xFF4A2600),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                    ),
+                    if (rank != null)
+                      PositionedDirectional(
+                        bottom: 8,
+                        start: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(.62),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: AppColors.goldLight.withOpacity(.65),
+                            ),
+                          ),
+                          child: Text(
+                            toFaDigits('#$rank'),
+                            style: const TextStyle(
+                              color: AppColors.goldLight,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                     if (cartoon.ageRange.trim().isNotEmpty)
                       PositionedDirectional(
                         top: 9,
@@ -162,90 +274,93 @@ class CartoonCard extends ConsumerWidget {
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                      11,
+                      10,
+                      compact ? 6 : 8,
+                      10,
                       compact ? 7 : 9,
-                      11,
-                      compact ? 8 : 10,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          cartoon.title,
-                          maxLines: compact ? 1 : 2,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontSize: compact ? 13 : 14.5,
-                                    height: 1.45,
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.25,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          Text(
+                            cartoon.title,
+                            maxLines: compact ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  fontSize: compact ? 14.5 : 15.5,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.3,
+                                ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2.5,
                                   ),
-                        ),
-                        Row(
-                          children: [
-                            // Flexible تمام عرض باقی‌مانده را می‌گیرد (بدون
-                            // Spacer که با آن در تقسیم flex شریک می‌شد و
-                            // نام دسته را به «ماجراجو…» کوتاه می‌کرد).
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 3,
+                                  decoration: BoxDecoration(
+                                    color: categoryColor.withOpacity(.14),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    cartoon.category,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(
+                                          color: AppColors.readableOn(
+                                            Theme.of(context)
+                                                    .cardTheme
+                                                    .color ??
+                                                Theme.of(context)
+                                                    .colorScheme
+                                                    .surface,
+                                            categoryColor,
+                                          ),
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
                                 ),
-                                decoration: BoxDecoration(
-                                  color: categoryColor.withOpacity(.13),
-                                  borderRadius: BorderRadius.circular(8),
+                              ),
+                              if (hasViews) ...[
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.visibility_rounded,
+                                  color: AppColors.gold,
+                                  size: 15,
                                 ),
-                                child: Text(
-                                  cartoon.category,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                const SizedBox(width: 2),
+                                Text(
+                                  toFaDigits(viewCount >= 1000000
+                                      ? '${(viewCount / 1000000).toStringAsFixed(1)}م'
+                                      : viewCount >= 1000
+                                          ? '${(viewCount / 1000).toStringAsFixed(1)}ه'
+                                          : '$views'),
                                   style: Theme.of(context)
                                       .textTheme
                                       .labelLarge
                                       ?.copyWith(
-                                        // طلایی/فیروزه‌ای خام روی کارت روشن
-                                        // کنتراست ۱٫۶ می‌داد؛ نسخهٔ خوانا
-                                        // همان هویت رنگی را نگه می‌دارد.
-                                        color: AppColors.readableOn(
-                                          Theme.of(context).cardTheme.color ??
-                                              Theme.of(context)
-                                                  .colorScheme
-                                                  .surface,
-                                          categoryColor,
-                                        ),
-                                        fontSize: 9.5,
+                                        fontSize: 11.5,
                                         fontWeight: FontWeight.w700,
                                       ),
                                 ),
-                              ),
-                            ),
-                            if (hasViews) ...[
-                              const SizedBox(width: 7),
-                              const Icon(
-                                Icons.visibility_rounded,
-                                color: AppColors.gold,
-                                size: 14,
-                              ),
-                              const SizedBox(width: 1),
-                              Text(
-                                toFaDigits(viewCount >= 1000000
-                                    ? '${(viewCount / 1000000).toStringAsFixed(1)}م'
-                                    : viewCount >= 1000
-                                        ? '${(viewCount / 1000).toStringAsFixed(1)}ه'
-                                        : '$views'),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelLarge
-                                    ?.copyWith(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
+                              ],
                             ],
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -277,11 +392,11 @@ double cartoonTextScale(BuildContext context) =>
 
 /// ارتفاع ریل افقی کارت‌ها؛ با متن بزرگ هم‌راستا بزرگ می‌شود.
 double cartoonRailHeight(BuildContext context) =>
-    198 * cartoonTextScale(context);
+    216 * cartoonTextScale(context);
 
 /// عرض کارت داخل ریل افقی؛ با متن بزرگ هم‌راستا بزرگ می‌شود.
 double cartoonRailWidth(BuildContext context) =>
-    168 * cartoonTextScale(context);
+    172 * cartoonTextScale(context);
 
 /// نسبت ابعاد کارت در گریدهای ستونی.
 ///
@@ -292,18 +407,32 @@ double cartoonRailWidth(BuildContext context) =>
 double cartoonGridAspectRatio(
   BuildContext context, {
   double maxCrossAxisExtent = 210,
-  double spacing = 14,
-  double footerHeight = 86,
-  double imageRatio = 1.36,
+  double crossAxisSpacing = 14,
+  double horizontalPadding = AppTheme.pageMargin * 2,
 }) {
-  final available = MediaQuery.sizeOf(context).width - AppTheme.pageMargin * 2;
-  final columns = math.max(
-    2,
-    (available / maxCrossAxisExtent).ceil(),
-  );
-  final tile = (available - spacing * (columns - 1)) / columns;
-  if (tile <= 0) return .78;
-  return tile / (tile / imageRatio + footerHeight * cartoonTextScale(context));
+  final crossExtent = (MediaQuery.sizeOf(context).width - horizontalPadding)
+      .clamp(1.0, double.infinity)
+      .toDouble();
+  final columns = math
+      .max(
+        1,
+        (crossExtent / (maxCrossAxisExtent + crossAxisSpacing)).ceil(),
+      )
+      .toDouble();
+  final tileWidth = ((crossExtent - crossAxisSpacing * (columns - 1)) / columns)
+      .clamp(1.0, double.infinity)
+      .toDouble();
+  // پانویس کارت با withClampedTextScaling(maxScaleFactor: 1.25) مقیاس را سقف می‌زند.
+  final footerScale =
+      MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.25).toDouble();
+  final posterHeight = math.max(1.0, (tileWidth - 2) / 1.36);
+  final footerBudget = (2 * 15.5 * 1.3 * footerScale) +
+      6 +
+      (5 + 11.5 * 1.3 * footerScale) +
+      17 +
+      26;
+  final cellHeight = posterHeight + footerBudget + 4;
+  return tileWidth / cellHeight;
 }
 
 class _AgeBadge extends StatelessWidget {
@@ -325,7 +454,7 @@ class _AgeBadge extends StatelessWidget {
         children: [
           const Icon(
             Icons.child_care_rounded,
-            size: 11,
+            size: 13,
             color: Colors.white,
           ),
           const SizedBox(width: 3),
@@ -333,7 +462,7 @@ class _AgeBadge extends StatelessWidget {
             toFaDigits(ageRange),
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: Colors.white,
-                  fontSize: 9.5,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                 ),
           ),

@@ -445,7 +445,7 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// صفحهٔ شروع جست‌وجو: پیشنهادهای واقعی کاتالوگ + دعوت پیشی کوچولو.
+/// صفحهٔ شروع جست‌وجو: پیشنهادهای واقعی کاتالوگ + دعوت پاندای فندقی.
 class _SearchLanding extends StatelessWidget {
   const _SearchLanding({
     required this.catalogue,
@@ -632,19 +632,19 @@ class _FelakSearchPrompt extends StatelessWidget {
         child: Row(
           children: [
             // خود شخصیت (لایه‌ای) به‌جای عکس ثابت: در صفحهٔ جست‌وجو هم
-            // پیشی کوچولو زنده و هم‌هویت با بقیهٔ برنامه دیده می‌شود. لمس خودش
+            // پاندای فندقی زنده و هم‌هویت با بقیهٔ برنامه دیده می‌شود. لمس خودش
             // هم همان «برو به جست‌وجو» را اجرا می‌کند تا هیچ لمسی بی‌پاسخ
             // نماند؛ کارتِ پشتش هم همین اکشن را دارد.
             SizedBox(
-              width: 82,
-              height: 80,
+              width: 118,
+              height: 118,
               child: KartoniyaMascot(
-                width: 82,
-                height: 92,
+                width: 118,
+                height: 118,
                 float: false,
                 greet: true,
                 onTap: onTap,
-                semanticLabel: 'از پیشی کوچولو بپرس و جست‌وجو کن',
+                semanticLabel: 'از پاندای فندقی بپرس و جست‌وجو کن',
               ),
             ),
             const SizedBox(width: 12),
@@ -653,15 +653,18 @@ class _FelakSearchPrompt extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'از پیشی کوچولو بپرس',
+                    'از پاندای فندقی بپرس',
+                    maxLines: 2,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          height: 1.3,
+                          fontWeight: FontWeight.w900,
                         ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'نام کارتون یا موضوعی که دوست داری بنویس؛ '
-                    'پیشی کوچولو بهترین نتیجه‌ها را پیدا می‌کند.',
+                    'پاندای فندقی بهترین نتیجه‌ها را پیدا می‌کند.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: context.secondaryTextColor,
                           height: 1.6,
@@ -703,7 +706,7 @@ class _SuggestionChip extends StatelessWidget {
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontSize: 12,
+                fontSize: 14,
                 color: context.primaryTextColor,
               ),
         ),

@@ -34,15 +34,15 @@ class EmptyStateView extends StatelessWidget {
             StaggeredReveal(
               index: 0,
               child: SizedBox(
-                width: 124,
-                height: 136,
+                width: 196,
+                height: 212,
                 child: KartoniyaMascot(
-                  width: 124,
-                  height: 136,
+                  width: 196,
+                  height: 212,
                   mood: mascot,
                   accent: color,
                   float: false,
-                  semanticLabel: 'پیشی کوچولو در حالت انتظار',
+                  semanticLabel: 'پاندای فندقی در حالت انتظار',
                 ),
               ),
             ),
@@ -99,14 +99,14 @@ class ErrorStateView extends StatelessWidget {
       children: [
         if (!compact)
           const SizedBox(
-            width: 108,
-            height: 118,
+            width: 168,
+            height: 180,
             child: KartoniyaMascot(
-              width: 108,
-              height: 118,
+              width: 168,
+              height: 180,
               mood: MascotMood.sad,
               float: false,
-              semanticLabel: 'پیشی کوچولو برای وضعیت خطا',
+              semanticLabel: 'پاندای فندقی برای وضعیت خطا',
             ),
           ),
         if (!compact) const SizedBox(height: 16),

@@ -141,14 +141,14 @@ void main() {
     final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
     final image = frame.image;
-    expect(image.width, 810);
+    expect(image.width, 911);
     expect(image.height, 1024);
 
     final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
     // گوشهٔ بالا-چپ کاملاً شفاف است (پس‌زمینهٔ ساخته‌شده نداریم).
     expect(rgba.getUint8(3), 0);
     // مرکز نشان (بدنهٔ حرف P) کاملاً مات است.
-    const center = (512 * 810 + 405) * 4;
+    const center = (512 * 911 + 455) * 4;
     expect(rgba.getUint8(center + 3), greaterThan(200));
 
     image.dispose();

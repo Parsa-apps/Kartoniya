@@ -5,21 +5,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartoniya/core/monetization/catalog.dart';
 import 'package:kartoniya/core/monetization/monetization_provider.dart';
 import 'package:kartoniya/core/services/app_preferences.dart';
+import 'package:kartoniya/core/services/kartoniya_store_launcher.dart';
 import 'package:kartoniya/core/theme/app_theme.dart';
 import 'package:kartoniya/data/models/cartoon_model.dart';
-import 'package:kartoniya/data/models/game_model.dart';
 import 'package:kartoniya/data/providers/cartoons_provider.dart';
 import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
-import 'package:kartoniya/data/repositories/local_game_repository.dart';
-import 'package:kartoniya/presentation/pages/cartoon_detail_page.dart';
 import 'package:kartoniya/presentation/pages/full_version_page.dart';
-import 'package:kartoniya/presentation/pages/game_detail_page.dart';
 import 'package:kartoniya/presentation/pages/home_page.dart';
 import 'package:kartoniya/presentation/pages/player_page.dart';
 import 'package:kartoniya/presentation/pages/profile_page.dart';
 import 'package:kartoniya/presentation/pages/settings_page.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_nav_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const _faDigits = <String, String>{
   '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
@@ -95,18 +93,7 @@ void main() {
     expect(assets.where((a) => a.startsWith('asset/posters/')).length, 102);
   });
 
-  test('۲۰ بازی رایگان در هر ۱۵ دسته و ۸۰ بازی کامل', () async {
-    final games = await LocalGameRepository().fetchGames();
-    expect(games.length, 100);
-    expect(basicGameIds.length, 20);
-    final free = games.where((g) => packForGame(g) == null).toList();
-    expect(free, hasLength(20));
-    expect(games.length - free.length, 80);
-    expect(free.map((g) => g.category).toSet().length, 15);
-    expect(games.where((g) => packForGame(g) != null).length, 80);
-  });
-
-  test('پیش‌نمایش نسخهٔ کامل با حافظهٔ محلی ذخیره می‌شود و دسترسی واقعی نمی‌دهد؟ بله در حالت آزمایشی می‌دهد',
+  test('پیش‌نمایش نسخهٔ کامل در حافظهٔ محلی ذخیره می‌شود و دسترسی کارتون‌ها را ۲۱ تا ۱۰۳ می‌کند',
       () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
@@ -116,61 +103,72 @@ void main() {
     ]);
     addTearDown(c.dispose);
 
-    final games = await LocalGameRepository().fetchGames();
     final cartoons =
         await LocalCartoonRepository(storeRelease: false).fetchCartoons();
 
     final initial = c.read(monetizationProvider);
     expect(initial.previewUnlocked, isFalse);
-    expect(games.where(initial.canPlay).length, 20);
     expect(cartoons.where(initial.canWatch).length, 21);
 
     await c.read(monetizationProvider.notifier).setPreviewUnlocked(true);
     final unlocked = c.read(monetizationProvider);
     expect(unlocked.previewUnlocked, isTrue);
-    expect(games.where(unlocked.canPlay).length, 100);
     expect(cartoons.where(unlocked.canWatch).length, 103);
     expect(prefs.getBool('full_version_preview_unlocked'), isTrue);
 
     await c.read(monetizationProvider.notifier).setPreviewUnlocked(false);
     expect(c.read(monetizationProvider).previewUnlocked, isFalse);
+    expect(cartoons.where(c.read(monetizationProvider).canWatch).length, 21);
   });
 
   testWidgets(
-      'صفحهٔ نسخهٔ کامل مزایا و اطلاع رسمی مایکت و بازار را می‌گوید و بدون پرداخت چیزی باز نمی‌کند',
+      'صفحهٔ نسخهٔ کامل قیمت دائمی را می‌گوید، مایکت را باز می‌کند و داخل برنامه چیزی باز نمی‌کند',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final launchedUris = <Uri>[];
 
     await tester.pumpWidget(ProviderScope(
-      child: _host(const FullVersionPage()),
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        monetizationEnabledProvider.overrideWithValue(false),
+      ],
+      child: _host(
+        FullVersionPage(
+          storeLauncher: KartoniyaStoreLauncher(
+            launch: (uri, {required LaunchMode mode}) async {
+              launchedUris.add(uri);
+              return true;
+            },
+          ),
+        ),
+      ),
     ));
-    await frames(tester, 2);
+    await frames(tester, 20);
 
     expect(find.text('۱۰۳ کارتون'), findsOneWidget);
     expect(find.text('۲۱ رایگان + ۸۲ کامل'), findsOneWidget);
-    expect(find.text('۱۰۰ بازی'), findsOneWidget);
-    expect(find.text('۲۰ رایگان + ۸۰ کامل'), findsOneWidget);
     expect(find.text('یک‌بار برای همیشه'), findsOneWidget);
+    expect(find.text('فقط ۲۰ هزار تومان'), findsOneWidget);
+    expect(find.text('برای دسترسی دائمی'), findsOneWidget);
     expect(find.textContaining('پلاس'), findsNothing);
-
-    final storeText = find.textContaining('مایکت و بازار');
-    expect(storeText, findsOneWidget);
-    expect(find.textContaining('دریافت نمی‌شود'), findsOneWidget);
+    expect(find.textContaining('بازی'), findsNothing);
 
     final btn = find.text('دریافت نسخهٔ کامل');
-    await tester.scrollUntilVisible(
-      btn,
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pump(const Duration(milliseconds: 150));
-    await tester.tap(btn);
+    await tester.ensureVisible(btn);
     await frames(tester, 3);
-    expect(find.byType(SnackBar), findsOneWidget);
-    expect(find.textContaining('هیچ وجهی کسر نمی‌شود'), findsOneWidget);
+    expect(btn.hitTestable(), findsOneWidget);
+    await tester.tap(btn);
+    await frames(tester, 4);
+
+    expect(launchedUris, isNotEmpty);
+    expect(
+      launchedUris.any((u) => u.toString().contains('ir.parsaapps.kartoniya')),
+      isTrue,
+    );
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(FullVersionPage)),
@@ -178,51 +176,23 @@ void main() {
     );
     expect(container.read(monetizationProvider).previewUnlocked, isFalse);
     expect(container.read(monetizationProvider).plusActive, isFalse);
-  });
 
-  testWidgets(
-      'صفحهٔ معرفی بازی همیشه دکمهٔ شروع بازی دارد و برای بازی قفل‌شده صفحهٔ نسخهٔ کامل را باز می‌کند',
-      (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    final gamePrefs = await SharedPreferences.getInstance();
-
-    final games = await LocalGameRepository().fetchGames();
-    final GameModel locked = games.firstWhere((g) => packForGame(g) != null);
-
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(gamePrefs),
-        monetizationEnabledProvider.overrideWithValue(false),
-      ],
-      child: _host(GameDetailPage(game: locked)),
-    ));
+    final restoreBtn = find.text('بازگردانی خرید');
+    await tester.ensureVisible(restoreBtn);
     await frames(tester, 3);
-
-    expect(find.text('شروع بازی'), findsOneWidget);
-    expect(find.textContaining('پلاس'), findsNothing);
-    expect(find.textContaining('خرید'), findsNothing);
-
-    final startBtn = find.text('شروع بازی');
-    await tester.scrollUntilVisible(
-      startBtn,
-      240,
-      scrollable: find
-          .descendant(
-            of: find.byType(CustomScrollView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+    await tester.tap(restoreBtn);
+    await frames(tester, 4);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      find.textContaining('بازگردانی خرید در بستهٔ رسمی فروشگاه مایکت فعال است'),
+      findsOneWidget,
     );
-    await tester.pump(const Duration(milliseconds: 150));
-    await tester.tap(startBtn);
-    await tester.pump(const Duration(milliseconds: 80));
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.byType(FullVersionPage), findsOneWidget);
+    expect(container.read(monetizationProvider).previewUnlocked, isFalse);
+    expect(container.read(monetizationProvider).plusActive, isFalse);
     expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('قفل نسخهٔ کامل فقط برای کارتون با releaseFree برابر false ظاهر می‌شود',
@@ -250,7 +220,10 @@ void main() {
     expect(find.text('این کارتون در نسخهٔ کامل کارتونیاست'), findsOneWidget);
     expect(find.textContaining('پلاس'), findsNothing);
 
-    await tester.tap(find.text('مشاهدهٔ نسخهٔ کامل'));
+    final seeFull = find.text('مشاهدهٔ نسخهٔ کامل');
+    await tester.ensureVisible(seeFull);
+    await frames(tester, 2);
+    await tester.tap(seeFull);
     await tester.pump(const Duration(milliseconds: 80));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(FullVersionPage), findsOneWidget);
@@ -276,6 +249,8 @@ void main() {
     expect(find.text('این کارتون در نسخهٔ کامل کارتونیاست'), findsNothing);
     expect(find.text('وقت استراحت رسیده!'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets(
@@ -324,9 +299,11 @@ void main() {
 
     expect(container.read(monetizationProvider).previewUnlocked, isTrue);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
-  testWidgets('برگهٔ پروفایل، دکمهٔ جعبهٔ شانسی و دیالوگ گرم خروج پیشی کوچولو در خانه',
+  testWidgets('برگهٔ تنظیمات در ناوبری پنج‌گانه و دیالوگ گرم خروج پاندای فندقی در خانه',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -340,22 +317,26 @@ void main() {
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: _host(const HomePage()),
     ));
-    await frames(tester, 8);
+    await frames(tester, 10);
 
     final navBar = find.byType(KartoniyaNavBar);
     expect(navBar, findsOneWidget);
     expect(
-      find.descendant(of: navBar, matching: find.text('پروفایل')),
+      find.descendant(of: navBar, matching: find.text('تنظیمات')),
       findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.text('پروفایل')),
+      findsNothing,
     );
     expect(
       find.descendant(of: navBar, matching: find.text('جست‌وجو')),
       findsNothing,
     );
 
-    // برگهٔ پروفایل بدون AppBar و با یک عنوان «پروفایل و تنظیمات».
-    await tester.tap(find.descendant(of: navBar, matching: find.text('پروفایل')));
-    await frames(tester, 4);
+    // برگهٔ تنظیمات (پروفایل داخلی) بدون AppBar و با یک عنوان «تنظیمات».
+    await tester.tap(find.descendant(of: navBar, matching: find.text('تنظیمات')));
+    await frames(tester, 6);
     final embeddedProfile = find.byType(ProfilePage);
     expect(embeddedProfile.hitTestable(), findsOneWidget);
     expect(
@@ -363,49 +344,39 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(
-          of: embeddedProfile, matching: find.text('پروفایل و تنظیمات')),
+      find.descendant(of: embeddedProfile, matching: find.text('تنظیمات')),
       findsOneWidget,
     );
-    expect(find.text('خرید'), findsNothing);
-    expect(find.text('کارتونیا پلاس'), findsNothing);
+    expect(
+      find.descendant(of: embeddedProfile, matching: find.text('خرید')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+          of: embeddedProfile, matching: find.text('کارتونیا پلاس')),
+      findsNothing,
+    );
 
-    // بازگشت با دکمهٔ سیستم از برگهٔ پروفایل می‌برد به برگهٔ خانه (نه خروج).
-    await tester.binding.handlePopRoute();
-    await frames(tester, 3);
-    expect(tester.widget<KartoniyaNavBar>(navBar).selectedIndex, 0);
-    expect(find.byType(AlertDialog), findsNothing);
-
-    // خانه: جعبهٔ شانسی یکی از کارتون‌ها را باز می‌کند.
-    final lucky = find.text('جعبهٔ شانسی');
-    await tester.scrollUntilVisible(lucky, 220,
-        scrollable: find.descendant(
-          of: find.byType(HomePage),
-          matching: find.byType(Scrollable),
-        ).first);
-    await tester.ensureVisible(lucky);
-    await tester.pump(const Duration(milliseconds: 1300));
-    await frames(tester, 2);
-    expect(find.text('جعبهٔ شانسی'), findsOneWidget);
-    await tester.tap(lucky);
-    await frames(tester, 5);
-    expect(find.byType(CartoonDetailPage), findsOneWidget);
-
-    // بستن جزئیات کارتون و برگشت به خانه.
-    Navigator.of(tester.element(find.byType(CartoonDetailPage))).pop();
-    await frames(tester, 6);
-    expect(find.byType(CartoonDetailPage), findsNothing);
-
-    // در برگهٔ خانه، دکمهٔ بازگشت سیستم دیالوگ گرم پیشی کوچولو را باز می‌کند.
+    // بازگشت با دکمهٔ سیستم از برگهٔ تنظیمات می‌برد به برگهٔ خانه (نه خروج).
     await tester.binding.handlePopRoute();
     await frames(tester, 4);
+    expect(tester.widget<KartoniyaNavBar>(navBar).selectedIndex, 0);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('جعبهٔ شانسی'), findsNothing);
+
+    // در برگهٔ خانه، دکمهٔ بازگشت سیستم دیالوگ گرم پاندای فندقی را باز می‌کند.
+    await tester.binding.handlePopRoute();
+    await frames(tester, 6);
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.textContaining('پیشی کوچولو'), findsWidgets);
+    expect(find.textContaining('پاندای فندقی'), findsWidgets);
     expect(find.text('می‌مانم'), findsOneWidget);
     await tester.tap(find.text('می‌مانم'));
     await frames(tester, 4);
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(HomePage), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }

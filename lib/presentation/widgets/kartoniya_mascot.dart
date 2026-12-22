@@ -7,10 +7,10 @@ import '../../core/services/mascot_feedback.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 
-/// حالت‌های احساسی شخصیت «پیشی کوچولو»، پاندای قرمز سه‌بعدی کارتونیا.
+/// حالت‌های احساسی شخصیت «پاندای فندقی»، پاندای قرمز سه‌بعدی کارتونیا.
 enum MascotMood { happy, sleepy, confused, cheering, sad }
 
-/// دارایی‌های سه‌بعدی «پیشی کوچولو» که از مدل اصلی بلندر کاربر رندر شده‌اند.
+/// دارایی‌های سه‌بعدی «پاندای فندقی» که از مدل اصلی بلندر کاربر رندر شده‌اند.
 ///
 /// همهٔ پوزها از یک دوربین ثابت در کادر ۳۶۰×۳۶۰ با پس‌زمینهٔ شفاف ساخته شده‌اند
 /// تا تعویض فریم‌ها بدون پرش و بدون برش دُم یا دست اجرا شود.
@@ -40,13 +40,13 @@ abstract final class PandaAssets {
   static const pandaBow = 'asset/images/panda_bow.webp';
   static const pandaPoint = 'asset/images/panda_point.webp';
 
-  /// پرترهٔ چهرهٔ پیشی کوچولو برای کاشی لوگوی برند.
+  /// پرترهٔ چهرهٔ پاندای فندقی برای کاشی لوگوی برند.
   static const faceMark = 'asset/images/fandaq/face_mark.webp';
 
   /// قاب پایهٔ شخصیت برای پیش‌بارگذاری و تست دارایی‌ها.
   static const still = pandaIdle0;
 
-  /// همهٔ ۲۴ پوز کامل سه‌بعدی پیشی کوچولو.
+  /// همهٔ ۲۴ پوز کامل سه‌بعدی پاندای فندقی.
   static const all = <String>[
     pandaIdle0,
     pandaIdle1,
@@ -76,10 +76,10 @@ abstract final class PandaAssets {
 }
 
 /// نام قدیمی کلاس دارایی‌ها به‌صورت مستعار سالم مانده تا نشان برند و بقیهٔ
-/// ارجاع‌ها همچنان درست کار کنند؛ محتوا اکنون پیشی کوچولوی سه‌بعدی است.
+/// ارجاع‌ها همچنان درست کار کنند؛ محتوا اکنون پاندای فندقیی سه‌بعدی است.
 typedef FandaqAssets = PandaAssets;
 
-/// «پیشی کوچولو» — شخصیت اصلی و راهنمای کارتونیا با فریم‌های کامل سه‌بعدی.
+/// «پاندای فندقی» — شخصیت اصلی و راهنمای کارتونیا با فریم‌های کامل سه‌بعدی.
 ///
 /// به‌جای لایه‌های گردوی قبلی، فریم‌های رندرشده در بلندر را با تنفس و تاب آرام،
 /// پلک زدن، سلام دستی و واکنش به لمس ترکیب می‌کند. اندازهٔ ویجت بیرونی همیشه
@@ -95,7 +95,7 @@ class KartoniyaMascot extends StatefulWidget {
     this.accent = AppColors.sky,
     this.float = true,
     this.onTap,
-    this.semanticLabel = 'پیشی کوچولو، شخصیت کارتونی کارتونیا',
+    this.semanticLabel = 'پاندای فندقی، شخصیت کارتونی کارتونیا',
     this.interactive = true,
     this.entrance = false,
     this.greet = false,

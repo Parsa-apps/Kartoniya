@@ -1,56 +1,23 @@
-import '../../data/models/game_model.dart';
 import '../../data/models/cartoon_model.dart';
 import '../../data/models/content_source.dart';
 
 enum PlusProductKind { offlinePack }
 
-enum OfflinePack { lifetime }
 
 class PlusProduct {
-  const PlusProduct(this.id, this.title, this.description, this.kind,
-      {this.pack});
+  const PlusProduct(this.id, this.title, this.description, this.kind);
   final String id;
   final String title;
   final String description;
   final PlusProductKind kind;
-  final OfflinePack? pack;
   static const lifetime = PlusProduct(
       'kartoniya_plus_lifetime',
       'نسخهٔ کامل کارتونیا',
-      'یک‌بار برای همیشه؛ دسترسی دائمی به ۱۰۳ کارتون و ۱۰۰ بازی، بدون تمدید یا هزینهٔ دوره‌ای.',
-      PlusProductKind.offlinePack,
-      pack: OfflinePack.lifetime);
+      'یک‌بار برای همیشه؛ دسترسی دائمی به هر ۱۰۳ کارتون، بدون تمدید یا هزینهٔ دوره‌ای.',
+      PlusProductKind.offlinePack);
   static const all = [lifetime];
   static PlusProduct? lookup(String id) => id == lifetime.id ? lifetime : null;
 }
-
-/// بخش رایگان ۲۰٪ از بازی‌ها است (۲۰ بازی متنوع از هر ۱۵ دسته);
-/// No videos or parental controls are part of this entitlement boundary.
-const basicGameIds = <String>{
-  'memory_classic',
-  'puzzle_jigsaw_2',
-  'difference_forest',
-  'hidden_room',
-  'focus_odd_one',
-  'focus_find_star',
-  'shadow_animals',
-  'shapes_toddler',
-  'letters_alefba',
-  'letters_missing',
-  'numbers_count_10',
-  'numbers_add_simple',
-  'coloring_animals',
-  'coloring_numbers',
-  'riddle_what_is',
-  'reaction_tap_green',
-  'toddler_pop_balloon2',
-  'maze_easy',
-  'sorting_wild_pet',
-  'guess_blur_animals',
-};
-
-OfflinePack? packForGame(GameModel game) =>
-    basicGameIds.contains(game.id) ? null : OfflinePack.lifetime;
 
 /// QA is a separate build condition; store packages can NEVER bypass title access.
 const storeRelease = bool.fromEnvironment('KARTONIYA_STORE_RELEASE');

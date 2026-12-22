@@ -22,7 +22,7 @@ class ParsaBrandMark extends StatelessWidget {
   static const String assetPath = 'asset/images/branding/parsa_apps_logo.webp';
 
   /// نسبت تصویر فایل (width / height)؛ برای نگهداشتن تناسپ بدون کشیدگی.
-  static const double aspectRatio = 810 / 1024;
+  static const double aspectRatio = 911 / 1024;
 
   final double? height;
   final double? width;

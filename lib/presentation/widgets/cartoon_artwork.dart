@@ -308,7 +308,7 @@ class _ArtworkBadge extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   color: lightOnDark ? Colors.white : color,
-                  fontSize: 10.5,
+                  fontSize: 12,
                 ),
           ),
         ],

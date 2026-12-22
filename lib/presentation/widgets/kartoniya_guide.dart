@@ -4,7 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import 'cartoon_nav_icon.dart';
 
-/// شاخص برگهٔ فعال در پوستهٔ خانه (`HomePage`)؛ راهنمای پیشی کوچولو در هر صفحه
+/// شاخص برگهٔ فعال در پوستهٔ خانه (`HomePage`)؛ راهنمای پاندای فندقی در هر صفحه
 /// می‌تواند با تغییر آن کاربر را به برگهٔ درخواستی ببرد.
 final ValueNotifier<int> kartoniyaShellTab = ValueNotifier<int>(0);
 
@@ -138,7 +138,7 @@ class _GuideSheet extends StatelessWidget {
       GuideDestination.popular,
       Icons.local_fire_department_rounded,
       AppColors.coral,
-      'محبوب‌ها را ببین',
+      'پرمخاطب‌ها را ببین',
       'رتبه‌بندی کارتون‌های پرطرفدار'
     ),
     (
@@ -171,9 +171,9 @@ class _GuideSheet extends StatelessWidget {
     ),
     (
       GuideDestination.parents,
-      Icons.family_restroom_rounded,
-      AppColors.coral,
-      'پروفایل و تنظیمات',
+      Icons.settings_rounded,
+      AppColors.violet,
+      'تنظیمات',
       'ظاهر و امکانات خانواده'
     ),
   ];

@@ -38,19 +38,22 @@ class FavoritesPage extends ConsumerWidget {
           icon: Icons.favorite_rounded,
           gradient: AppColors.warmGradient,
           leading: Container(
-            width: 48,
-            height: 48,
+            width: 62,
+            height: 62,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: context.surfaceColor,
               shape: BoxShape.circle,
-              border: Border.all(color: context.softBorderColor),
+              border: Border.all(
+                color: AppColors.gold.withOpacity(.45),
+                width: 1.5,
+              ),
             ),
             child: const PreRenderedFlak(
-              width: 42,
-              height: 42,
+              width: 58,
+              height: 58,
               animate: false,
-              semanticLabel: 'پیشی کوچولو، شخصیت کارتونی کارتونیا',
+              semanticLabel: 'پاندای فندقی، شخصیت کارتونی کارتونیا',
             ),
           ),
           trailing: favorites.isEmpty
@@ -98,7 +101,10 @@ class FavoritesPage extends ConsumerWidget {
                   maxCrossAxisExtent: 220,
                   mainAxisSpacing: 14,
                   crossAxisSpacing: 14,
-                  childAspectRatio: cartoonGridAspectRatio(context),
+                  childAspectRatio: cartoonGridAspectRatio(
+                  context,
+                  maxCrossAxisExtent: 220,
+                ),
                 ),
                 itemCount: selected.length,
                 itemBuilder: (context, index) => CartoonCard(
@@ -155,7 +161,10 @@ class _FavoritesLoading extends StatelessWidget {
         maxCrossAxisExtent: 220,
         mainAxisSpacing: 14,
         crossAxisSpacing: 14,
-        childAspectRatio: cartoonGridAspectRatio(context),
+        childAspectRatio: cartoonGridAspectRatio(
+                  context,
+                  maxCrossAxisExtent: 220,
+                ),
       ),
       itemCount: 4,
       itemBuilder: (_, __) => const ShimmerCard(),

@@ -85,7 +85,7 @@ void main() {
       tester.getSemantics(mascot),
       containsSemantics(
         isButton: true,
-        label: 'پیشی کوچولو، شخصیت کارتونی کارتونیا',
+        label: 'پاندای فندقی، شخصیت کارتونی کارتونیا',
       ),
     );
     // Dispose inside the test body: flutter_test fails a test whose semantics

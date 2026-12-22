@@ -662,7 +662,7 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
                             _SeekBurstOverlay(burst: burst),
                       ),
                       Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 58),
+                        padding: const EdgeInsetsDirectional.only(end: 112),
                         child: _PlayerTopBar(
                           title: '${widget.cartoon.title} · ${_current.title}',
                         visible: _showControls,
@@ -735,14 +735,44 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
                         ),
                       ),
                     PositionedDirectional(
-                      top: 12,
+                      top: 10,
                       end: 12,
                       child: SafeArea(
-                        child: Material(
-                          color: Colors.black.withOpacity(.55),
-                          shape: const CircleBorder(),
-                          clipBehavior: Clip.antiAlias,
+                        child: Container(
+                          width: 90,
+                          height: 90,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFFFFF4BD),
+                                Color(0xFFFFD24A),
+                                Color(0xFFE8960C),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(.94),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFFFC93C).withOpacity(.5),
+                                blurRadius: 20,
+                                spreadRadius: 2,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
                           child: IconButton(
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              foregroundColor: const Color(0xFF4A2600),
+                            ),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(
+                                width: 90, height: 90),
                             tooltip: _locked
                                 ? 'باز کردن قفل والدین'
                                 : 'قفل صفحه برای کودک',
@@ -757,8 +787,8 @@ class _PlayerPageState extends ConsumerState<_PlaybackPage>
                               _locked
                                   ? Icons.lock_rounded
                                   : Icons.lock_open_rounded,
-                              color:
-                                  _locked ? AppColors.gold : Colors.white,
+                              size: 46,
+                              color: const Color(0xFF4A2600),
                             ),
                           ),
                         ),
@@ -946,7 +976,7 @@ class _PlayerError extends StatelessWidget {
                 const PreRenderedFlak(
                   width: 92,
                   height: 106,
-                  semanticLabel: 'پیشی کوچولو در وضعیت خطای پخش',
+                  semanticLabel: 'پاندای فندقی در وضعیت خطای پخش',
                 ),
                 const SizedBox(height: 13),
                 const Text(
@@ -1179,7 +1209,7 @@ class _PlayerBottomControls extends StatelessWidget {
                     episodeLabel,
                     style: const TextStyle(
                       color: Colors.white60,
-                      fontSize: 11.5,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1468,17 +1498,45 @@ class _FullVersionLockView extends StatelessWidget {
                       showTitle: false,
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: 112,
+                    height: 112,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFFFF0A6), Color(0xFFFFB703)],
+                      ),
+                      border: Border.all(color: Colors.white, width: 3),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFFB703).withOpacity(.45),
+                          blurRadius: 28,
+                          spreadRadius: 2,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.lock_rounded,
+                      size: 62,
+                      color: Color(0xFF5B2D00),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   Text(
                     'این کارتون در نسخهٔ کامل کارتونیاست',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontSize: 22,
                           fontWeight: FontWeight.w900,
                         ),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'با نسخهٔ کامل کارتونیا می‌توانی همهٔ ۱۰۳ کارتون و ۱۰۰ بازی را یک‌بار برای همیشه داشته باشی.',
+                    'با نسخهٔ کامل کارتونیا می‌توانی هر ۱۰۳ کارتون (۲۱ رایگان و ۸۲ کامل) را یک‌بار برای همیشه داشته باشی.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: context.secondaryTextColor,

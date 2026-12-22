@@ -34,7 +34,7 @@ class ProfilePage extends ConsumerWidget {
       appBar: embedded
           ? null
           : AppBar(
-              title: const Text('پروفایل و تنظیمات'),
+              title: const Text('تنظیمات'),
               leading: IconButton(
                 tooltip: 'بازگشت به خانه',
                 icon: const Icon(Icons.arrow_forward_rounded),
@@ -54,7 +54,7 @@ class ProfilePage extends ConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
                       child: Text(
-                        'پروفایل و تنظیمات',
+                        'تنظیمات',
                         textAlign: TextAlign.right,
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w900,
@@ -67,7 +67,7 @@ class ProfilePage extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
                     child: KartoniyaStoryBanner(
                       scene: KartoniyaScene.twilight,
-                      height: 172,
+                      height: 226,
                       eyebrow: 'پروفایل کودک',
                       title: child.hasName
                           ? 'سلام ${child.name}!'
@@ -625,7 +625,7 @@ class _StatCard extends StatelessWidget {
                   label,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: context.secondaryTextColor,
-                        fontSize: 11,
+                        fontSize: 12.5,
                       ),
                 ),
               ],

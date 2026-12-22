@@ -58,11 +58,11 @@ class SettingsPage extends ConsumerWidget {
                   index: 0,
                   child: KartoniyaStoryBanner(
                     scene: KartoniyaScene.cloudworld,
-                    height: 164,
+                    height: 226,
                     eyebrow: 'تنظیمات خانواده',
                     title: 'تماشا به سبک خانهٔ شما',
                     subtitle: 'همه‌چیز از همین دستگاه و در اختیار والدین',
-                    semanticLabel: 'پیشی کوچولو در دنیای ابری',
+                    semanticLabel: 'پاندای فندقی در دنیای ابری',
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -213,7 +213,7 @@ class SettingsPage extends ConsumerWidget {
                       secondary: const Icon(Icons.workspace_premium_rounded),
                       title: const Text('پیش‌نمایش نسخهٔ کامل (آزمایشی)'),
                       subtitle: const Text(
-                        'برای آزمون هر ۱۰۳ کارتون و ۱۰۰ بازی را باز می‌کند؛ بدون هیچ پرداختی',
+                        'همهٔ ۱۰۳ کارتون (۲۱ رایگان و ۸۲ کامل) را برای آزمون باز می‌کند؛ بدون هیچ پرداختی',
                       ),
                     ),
                   ),

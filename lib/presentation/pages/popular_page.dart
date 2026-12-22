@@ -65,7 +65,10 @@ class PopularPage extends ConsumerWidget {
                     maxCrossAxisExtent: 220,
                     mainAxisSpacing: 14,
                     crossAxisSpacing: 14,
-                    childAspectRatio: cartoonGridAspectRatio(context),
+                    childAspectRatio: cartoonGridAspectRatio(
+                  context,
+                  maxCrossAxisExtent: 220,
+                ),
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
@@ -91,7 +94,10 @@ class PopularPage extends ConsumerWidget {
                   maxCrossAxisExtent: 220,
                   mainAxisSpacing: 14,
                   crossAxisSpacing: 14,
-                  childAspectRatio: cartoonGridAspectRatio(context),
+                  childAspectRatio: cartoonGridAspectRatio(
+                  context,
+                  maxCrossAxisExtent: 220,
+                ),
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (_, __) => const ShimmerCard(),
@@ -101,7 +107,7 @@ class PopularPage extends ConsumerWidget {
             ),
             error: (_, __) => SliverToBoxAdapter(
               child: ErrorStateView(
-                title: 'فهرست محبوب‌ها باز نشد',
+                title: 'فهرست پرمخاطب‌ها باز نشد',
                 message: 'کاتالوگ را دوباره بررسی کن.',
                 onRetry: () => ref.invalidate(cartoonsProvider),
               ),
@@ -161,7 +167,7 @@ class _PopularHero extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'محبوب‌ترین کارتون‌ها',
+                  'پرمخاطب‌ترین کارتون‌ها',
                   style: context.appText.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w900,
                     color: ink,

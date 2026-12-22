@@ -258,8 +258,10 @@ class _AparatPlayerState extends State<AparatPlayer>
           ),
           labelStyle: TextStyle(
             color: selected ? Colors.white : AppColors.darkInk,
+            fontSize: 13,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
+          visualDensity: VisualDensity.compact,
           onSelected: (_) {
             if (!_locked && !selected) {
               unawaited(_load(episode));
@@ -278,11 +280,11 @@ class _AparatPlayerState extends State<AparatPlayer>
         ? Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: SizedBox(
-              height: 52,
+              height: 56,
               child: Row(
                 children: [
-                  SizedBox(width: 264, height: 40, child: feedbackBar),
-                  const SizedBox(width: 6),
+                  SizedBox(width: 272, height: 44, child: feedbackBar),
+                  const SizedBox(width: 8),
                   Expanded(child: chipsGuarded),
                 ],
               ),
@@ -293,10 +295,10 @@ class _AparatPlayerState extends State<AparatPlayer>
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SizedBox(height: 40, child: feedbackBar),
+                child: SizedBox(height: 46, child: feedbackBar),
               ),
               const SizedBox(height: 4),
-              SizedBox(height: 52, child: chipsGuarded),
+              SizedBox(height: 56, child: chipsGuarded),
             ],
           );
 
@@ -319,7 +321,7 @@ class _AparatPlayerState extends State<AparatPlayer>
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
                   child: SizedBox(
-                    height: 44,
+                    height: 96,
                     child: Row(
                       children: [
                         IconButton(
@@ -387,24 +389,64 @@ class _AparatPlayerState extends State<AparatPlayer>
                           icon: const Icon(Icons.refresh_rounded),
                           color: Colors.white,
                         ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: _locked
-                              ? 'باز کردن قفل والدین'
-                              : 'قفل صفحه برای کودک',
-                          onPressed: () {
-                            if (_locked) {
-                              unawaited(_tryUnlock());
-                            } else {
-                              _setLocked(true);
-                            }
-                          },
-                          icon: Icon(
-                            _locked
-                                ? Icons.lock_rounded
-                                : Icons.lock_open_rounded,
+                        SizedBox(
+                          width: 90,
+                          height: 90,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Color(0xFFFFF4BD),
+                                  Color(0xFFFFD24A),
+                                  Color(0xFFE8960C),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(26),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(.92),
+                                width: 2,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFFFC93C).withOpacity(.45),
+                                  blurRadius: 18,
+                                  spreadRadius: 1,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: IconButton(
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: const Color(0xFF4A2600),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints.tightFor(
+                                  width: 90, height: 90),
+                              tooltip: _locked
+                                  ? 'باز کردن قفل والدین'
+                                  : 'قفل صفحه برای کودک',
+                              onPressed: () {
+                                if (_locked) {
+                                  unawaited(_tryUnlock());
+                                } else {
+                                  _setLocked(true);
+                                }
+                              },
+                              icon: Icon(
+                                _locked
+                                    ? Icons.lock_rounded
+                                    : Icons.lock_open_rounded,
+                                size: 46,
+                                color: const Color(0xFF4A2600),
+                              ),
+                            ),
                           ),
-                          color: _locked ? AppColors.gold : Colors.white,
                         ),
                       ],
                     ),

@@ -6,14 +6,10 @@ import 'package:kartoniya/core/monetization/billing_gateway.dart';
 import 'package:kartoniya/core/monetization/catalog.dart';
 import 'package:kartoniya/core/monetization/monetization_provider.dart';
 import 'package:kartoniya/core/theme/app_theme.dart';
-import 'package:kartoniya/data/models/game_model.dart';
 import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
 import 'package:kartoniya/presentation/pages/player_page.dart';
 import 'package:kartoniya/presentation/widgets/aparat_player.dart';
 import 'package:kartoniya/data/providers/cartoons_provider.dart';
-import 'package:kartoniya/data/providers/games_provider.dart';
-import 'package:kartoniya/data/repositories/local_game_repository.dart';
-import 'package:kartoniya/presentation/pages/game_detail_page.dart';
 import 'package:kartoniya/core/services/app_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -97,55 +93,60 @@ class TestServer implements EntitlementServer {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  late List<GameModel> games;
-  setUpAll(() async {
-    games = await LocalGameRepository().fetchGames();
-  });
-  GameModel gameIn(OfflinePack pack) =>
-      games.firstWhere((g) => packForGame(g) == pack);
+
   MonetizationController controller(TestGateway gateway, TestServer server,
           {bool enabled = true}) =>
       MonetizationController(
           enabled: enabled, gateway: gateway, server: server);
 
-  test(
-      'free tier balanced across all 15 categories; catalog has no invalid ids',
-      () {
-    final ids = games.map((g) => g.id).toSet();
-    expect(ids.containsAll(basicGameIds), isTrue);
-    expect(basicGameIds.length, 20);
-    final free = games.where((g) => packForGame(g) == null).toList();
-    expect(free.map((g) => g.category).toSet(), GameCategory.values.toSet());
-    expect(PlusProduct.all.map((p) => p.id).toSet().length, 1);
-    expect(games.where((g) => packForGame(g) != null).length,
-        100 - basicGameIds.length);
-  });
-  test('QA keeps all 100 games free and never contacts billing gateway',
+  test('cartoon catalog is 21 free and 82 full with one lifetime SKU',
       () async {
+    final cartoons = await LocalCartoonRepository().fetchCartoons();
+    expect(cartoons, hasLength(103));
+    expect(cartoons.where(isFreeCartoon), hasLength(21));
+    expect(cartoons.where((c) => c.releaseFree == false), hasLength(82));
+    expect(
+      cartoons.where((c) => c.releaseFree == true).map((c) => c.id).toSet(),
+      basicCartoonIds,
+    );
+    expect(PlusProduct.all.map((p) => p.id).toList(), ['kartoniya_plus_lifetime']);
+    expect(PlusProduct.lifetime.kind, PlusProductKind.offlinePack);
+  });
+
+  test('QA keeps 21 free cartoons and preview unlocks all 103 without gateway',
+      () async {
+    final cartoons = await LocalCartoonRepository().fetchCartoons();
     final gw = TestGateway(),
         server = TestServer(),
         m = controller(gw, server, enabled: false);
     addTearDown(m.dispose);
     await m.initialize();
-    expect(games.where(m.state.canPlay).length, basicGameIds.length);
+    expect(cartoons.where(m.state.canWatch).length, 21);
     await m.setPreviewUnlocked(true);
-    expect(games.every(m.state.canPlay), isTrue);
+    expect(cartoons.every(m.state.canWatch), isTrue);
+    expect(cartoons.where(m.state.canWatch).length, 103);
     expect(m.state.phase, BillingPhase.preview);
     expect(gw.configurationCalls, 0);
     expect(gw.purchaseCalls, 0);
   });
+
   test('explicit paid build with unavailable native config fails closed',
       () async {
+    final cartoons = await LocalCartoonRepository().fetchCartoons();
     final gw = TestGateway()..configured = false;
     final m = controller(gw, TestServer());
     addTearDown(m.dispose);
     await m.initialize();
     expect(m.state.phase, BillingPhase.unavailable);
-    expect(games.where(m.state.canPlay).length, basicGameIds.length);
+    expect(cartoons.where(m.state.canWatch).length, 21);
     expect(m.state.checkoutAllowed, isFalse);
   });
-  test('offline preserves permanent verified purchase, all 100 playable',
+
+  test('offline preserves permanent verified purchase, all 103 watchable',
       () async {
+    final cartoons = await LocalCartoonRepository().fetchCartoons();
+    final lockedCartoon =
+        cartoons.firstWhere((c) => c.releaseFree == false);
     final gw = TestGateway()
       ..cached = const VerifiedSnapshot(
           packIds: {'kartoniya_plus_lifetime'},
@@ -154,11 +155,12 @@ void main() {
     final m = controller(gw, TestServer());
     addTearDown(m.dispose);
     await m.initialize();
-    expect(m.state.canPlay(gameIn(OfflinePack.lifetime)), isTrue);
-    expect(games.every(m.state.canPlay), isTrue);
+    expect(m.state.canWatch(lockedCartoon), isTrue);
+    expect(cartoons.every(m.state.canWatch), isTrue);
     expect(m.state.plusActive, isTrue);
     expect(m.state.checkoutAllowed, isFalse);
   });
+
   test('only lifetime SKU can be purchased; obsolete and unknown rejected',
       () async {
     final gw = TestGateway();
@@ -171,18 +173,22 @@ void main() {
     await m.buy('unknown');
     expect(gw.purchaseCalls, 0);
   });
+
   test('buy result alone is not entitlement; invalid grant fails closed',
       () async {
+    final cartoons = await LocalCartoonRepository().fetchCartoons();
+    final lockedCartoon = cartoons.firstWhere((c) => c.releaseFree == false);
+    final freeCartoon = cartoons.firstWhere(isFreeCartoon);
     final gw = TestGateway();
     final server = TestServer();
     final m = controller(gw, server);
     addTearDown(m.dispose);
     await m.initialize();
-    // Real purchase callback followed by backend response lacking valid grant.
     await m.buy(PlusProduct.lifetime.id);
     expect(gw.purchaseCalls, 1);
     expect(server.last.single.productId, PlusProduct.lifetime.id);
-    expect(m.state.canPlay(gameIn(OfflinePack.lifetime)), isFalse);
+    expect(m.state.canWatch(lockedCartoon), isFalse);
+    expect(m.state.canWatch(freeCartoon), isTrue);
     expect(m.state.checkoutAllowed, isFalse);
     expect(m.state.phase, BillingPhase.verificationPending);
     await m.buy(PlusProduct.lifetime.id);
@@ -191,9 +197,10 @@ void main() {
         packIds: {'kartoniya_plus_lifetime'},
         purchasableIds: {'kartoniya_plus_lifetime'});
     await m.restore();
-    expect(m.state.canPlay(gameIn(OfflinePack.lifetime)), isTrue);
-    expect(games.every(m.state.canPlay), isTrue);
+    expect(m.state.canWatch(lockedCartoon), isTrue);
+    expect(cartoons.where(m.state.canWatch).length, 103);
   });
+
   test('cancellation changes no access and verified prices stay available',
       () async {
     final gw = TestGateway()..cancelled = true;
@@ -205,8 +212,11 @@ void main() {
     expect(m.state.plusActive, isFalse);
     expect(m.state.checkoutAllowed, isTrue);
   });
+
   test('successful full snapshot removes revoked lifetime entitlement',
       () async {
+    final cartoons = await LocalCartoonRepository().fetchCartoons();
+    final lockedCartoon = cartoons.firstWhere((c) => c.releaseFree == false);
     final gw = TestGateway()
       ..cached = const VerifiedSnapshot(packIds: {'kartoniya_plus_lifetime'})
       ..approved =
@@ -215,12 +225,8 @@ void main() {
     addTearDown(m.dispose);
     await m.initialize();
     expect(m.state.packIds, isEmpty);
-    expect(m.state.canPlay(gameIn(OfflinePack.lifetime)), isFalse);
+    expect(m.state.canWatch(lockedCartoon), isFalse);
   });
-  Future<SharedPreferences> prefs() async {
-    SharedPreferences.setMockInitialValues({});
-    return SharedPreferences.getInstance();
-  }
 
   Widget host(SharedPreferences storage, Widget home,
           {List<Override> extra = const []}) =>
@@ -236,46 +242,6 @@ void main() {
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
               theme: AppTheme.lightTheme));
 
-  testWidgets(
-      'game detail never shows Plus or purchase labels even if monetization flag is on',
-      (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final storage = await prefs();
-    final gw = TestGateway()..configured = false;
-    await tester.pumpWidget(host(
-        storage, GameDetailPage(game: gameIn(OfflinePack.lifetime)),
-        extra: [
-          monetizationEnabledProvider.overrideWithValue(true),
-          billingGatewayProvider.overrideWithValue(gw),
-          entitlementServerProvider.overrideWithValue(TestServer())
-        ]));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('شروع بازی'), findsOneWidget);
-    expect(find.textContaining('پلاس'), findsNothing);
-    expect(find.textContaining('خرید'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-  test(
-      'available game provider keeps QA 100 and blocks paid games when opt-in unconfigured',
-      () async {
-    final gw = TestGateway()..configured = false;
-    final container = ProviderContainer(overrides: [
-      monetizationEnabledProvider.overrideWithValue(true),
-      billingGatewayProvider.overrideWithValue(gw),
-      entitlementServerProvider.overrideWithValue(TestServer())
-    ]);
-    addTearDown(container.dispose);
-    final sub = container.listen(playableGamesProvider, (_, __) {});
-    addTearDown(sub.close);
-    await container.read(gamesProvider.future);
-    await container.pump();
-    final visible = await container.read(playableGamesProvider.future);
-    expect(visible.length, basicGameIds.length);
-    expect(visible.every((g) => basicGameIds.contains(g.id)), isTrue);
-  });
   test(
       '21 of 103 Aparat titles are free and preview/full access unlocks all 103 in both modes',
       () async {

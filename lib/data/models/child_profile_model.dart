@@ -141,7 +141,7 @@ class ChildProfileModel {
       backgroundValue: 0xFFFFEFD9,
     ),
     ChildAvatarSpec(
-      label: 'میمون بازیگوش', style: ChildAvatarStyle.monkey,
+      label: 'میمون خندان', style: ChildAvatarStyle.monkey,
       colorValue: 0xFFA97956, accentValue: 0xFFEBC59B,
       backgroundValue: 0xFFF5E8D6,
     ),

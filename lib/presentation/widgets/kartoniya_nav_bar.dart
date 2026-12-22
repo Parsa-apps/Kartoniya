@@ -64,7 +64,7 @@ class KartoniyaNavBar extends StatelessWidget {
             border: Border.all(color: context.softBorderColor),
             boxShadow: AppTheme.mediumShadow(context),
           ),
-          height: illustrated ? 86 : 66,
+          height: illustrated ? 88 : 70,
           padding: EdgeInsets.all(illustrated ? 5 : 7),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -188,7 +188,7 @@ class _NavButton extends StatelessWidget {
                   child: Icon(
                     selected ? item.activeIcon : item.icon,
                     key: ValueKey(selected),
-                    size: 23,
+                    size: 26,
                     color: selected ? activeColor : idleColor,
                   ),
                 ),
@@ -197,7 +197,7 @@ class _NavButton extends StatelessWidget {
                 child: AnimatedDefaultTextStyle(
                   duration: duration,
                   style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                        fontSize: item.kind == null ? 10 : 10.5,
+                        fontSize: item.kind == null ? 11.5 : 12,
                         color: selected ? activeColor : idleColor,
                         fontWeight:
                             selected ? FontWeight.w800 : FontWeight.w600,
