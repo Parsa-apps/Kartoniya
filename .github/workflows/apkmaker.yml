@@ -78,7 +78,7 @@ jobs:
         timeout-minutes: 6
         run: |
           set -o pipefail
-          flutter test --reporter compact 2>&1 | tee /tmp/flutter-tests.log
+          flutter test --reporter expanded 2>&1 | tee /tmp/flutter-tests.log
 
       - name: انتشار لاگ تست‌ها
         if: always()
@@ -206,19 +206,41 @@ jobs:
               p = pathlib.Path(name)
               if p.exists():
                   parts.append('=== ' + name + ' ===\n' + p.read_text(errors='replace'))
-          fail_snippet = ''
           tlog = pathlib.Path('/tmp/flutter-tests.log')
           if tlog.exists():
-              txt = tlog.read_text(errors='replace')
-              lines = txt.splitlines()
-              keep = []
-              for i,l in enumerate(lines):
-                  if '[E]' in l or 'EXCEPTION' in l or 'Expected:' in l or 'Actual:' in l or 'Some tests failed' in l:
-                      s = max(0,i-2); e = min(len(lines), i+8)
-                      keep.extend(lines[s:e])
-              if keep:
-                  fail_snippet = '\n'.join(keep)[:9000]
-                  parts.append('=== FAILURES EXTRACT ===\n' + fail_snippet)
+              txt = tlog.read_text(errors='replace').replace('\r', '\n')
+              lines = [ln for ln in txt.splitlines() if ln.strip()]
+              errs = [ln.strip()[:180] for ln in lines if '[E]' in ln]
+              blocks = []
+              seen = set()
+              i = 0
+              while i < len(lines):
+                  if 'EXCEPTION CAUGHT BY' in lines[i]:
+                      j = i + 1
+                      while j < len(lines) and j < i + 90:
+                          st = lines[j].strip()
+                          if st.count('\u2550') > 20 or st.count('═') > 20:
+                              break
+                          j += 1
+                      # include test description lines just after block
+                      k = j + 1
+                      while k < min(len(lines), j + 35):
+                          if 'To run this test again:' in lines[k]:
+                              k += 1
+                              break
+                          k += 1
+                      blk = '\n'.join(lines[i:min(len(lines), k)])[:3600]
+                      key = blk[:500]
+                      if key not in seen:
+                          seen.add(key)
+                          blocks.append(blk)
+                      i = j + 1
+                  else:
+                      i += 1
+              summary = ('=== FAILED TESTS LIST ===\n' + '\n'.join(errs)[:1800]) if errs else ''
+              joined = '\n---\n'.join(blocks)
+              if summary or joined:
+                  parts.insert(0, (summary + '\n=== FULL EXCEPTIONS (' + str(len(blocks)) + ') ===\n' + joined)[:48000])
           for name in (
               '/tmp/flutter-analyze.log', '/tmp/flutter-build.log',
               '/tmp/flutter-tests.log', '/tmp/flutter-format.log',
@@ -226,7 +248,8 @@ jobs:
               path = pathlib.Path(name)
               if path.exists():
                   log = path.read_text(errors='replace')
-                  parts.append('=== ' + name + ' ===\n' + (log if len(log) <= 12000 else log[:6000] + '\n...\n' + log[-6000:]))
+                  cap = 6000 if name == '/tmp/flutter-tests.log' and errs else 12000
+                  parts.append('=== ' + name + ' ===\n' + (log if len(log) <= cap else log[:cap//2] + '\n...\n' + log[-cap//2:]))
           full_text = '\n'.join(parts)
           if len(full_text) > 60000:
               full_text = full_text[:60000]

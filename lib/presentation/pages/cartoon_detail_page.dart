@@ -245,10 +245,13 @@ class CartoonDetailPage extends ConsumerWidget {
                                     color: categoryColor,
                                   ),
                                   const SizedBox(width: 7),
-                                  Text(
-                                    'دربارهٔ این کارتون',
-                                    style:
-                                        Theme.of(context).textTheme.titleMedium,
+                                  Flexible(
+                                    child: Text(
+                                      'دربارهٔ این کارتون',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
                                   ),
                                 ],
                               ),

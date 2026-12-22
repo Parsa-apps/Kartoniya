@@ -138,7 +138,7 @@ class _GuideSheet extends StatelessWidget {
       GuideDestination.popular,
       Icons.local_fire_department_rounded,
       AppColors.coral,
-      'پرمخاطب‌ها را ببین',
+      'محبوب‌ها را ببین',
       'رتبه‌بندی کارتون‌های پرطرفدار'
     ),
     (
@@ -173,7 +173,7 @@ class _GuideSheet extends StatelessWidget {
       GuideDestination.parents,
       Icons.settings_rounded,
       AppColors.violet,
-      'تنظیمات',
+      'پروفایل و تنظیمات',
       'ظاهر و امکانات خانواده'
     ),
   ];

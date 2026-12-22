@@ -223,8 +223,8 @@ class _HomePageState extends ConsumerState<HomePage> {
             kind: CartoonNavKind.favorite,
           ),
           KartoniyaNavItem(
-            icon: Icons.settings_outlined,
-            activeIcon: Icons.settings_outlined,
+            icon: Icons.person_outline_rounded,
+            activeIcon: Icons.person_outline_rounded,
             label: 'تنظیمات',
           ),
         ],
