@@ -103,6 +103,7 @@ class MonetizationController extends StateNotifier<MonetizationState> {
   BillingConfiguration? _config;
   StoreReceipt? _pendingReceipt;
   bool _initialized = false, _running = false;
+  bool _previewChangedLocally = false;
 
   static const previewUnlockPrefsKey = 'full_version_preview_unlocked';
 
@@ -111,7 +112,10 @@ class MonetizationController extends StateNotifier<MonetizationState> {
       final prefs = await SharedPreferences.getInstance();
       final saved =
           !storeRelease && (prefs.getBool(previewUnlockPrefsKey) ?? false);
-      if (mounted && state.previewUnlocked != saved) {
+      // A late initial disk read must never overwrite a user's newer toggle.
+      if (!_previewChangedLocally &&
+          mounted &&
+          state.previewUnlocked != saved) {
         state = state.copyWith(previewUnlocked: saved);
       }
     } catch (_) {
@@ -125,6 +129,7 @@ class MonetizationController extends StateNotifier<MonetizationState> {
   /// تغییر حالت «پیش‌نمایش نسخهٔ کامل (آزمایشی)» از پشت قفل ریاضی والدین.
   /// در بستهٔ فروشگاهی (storeRelease) هیچ تغییری اعمال نمی‌شود.
   Future<void> setPreviewUnlocked(bool value) async {
+    _previewChangedLocally = true;
     final effective = !storeRelease && value;
     if (state.previewUnlocked != effective && mounted) {
       state = state.copyWith(previewUnlocked: effective);

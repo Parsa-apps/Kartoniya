@@ -161,8 +161,12 @@ void main() {
     expect(find.textContaining('دریافت نمی‌شود'), findsOneWidget);
 
     final btn = find.text('دریافت نسخهٔ کامل');
-    await tester.ensureVisible(btn);
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.scrollUntilVisible(
+      btn,
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 150));
     await tester.tap(btn);
     await frames(tester, 3);
     expect(find.byType(SnackBar), findsOneWidget);
@@ -202,10 +206,20 @@ void main() {
     expect(find.textContaining('خرید'), findsNothing);
 
     final startBtn = find.text('شروع بازی');
-    await tester.ensureVisible(startBtn);
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.scrollUntilVisible(
+      startBtn,
+      240,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pump(const Duration(milliseconds: 150));
     await tester.tap(startBtn);
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(FullVersionPage), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -237,7 +251,8 @@ void main() {
     expect(find.textContaining('پلاس'), findsNothing);
 
     await tester.tap(find.text('مشاهدهٔ نسخهٔ کامل'));
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(FullVersionPage), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -250,6 +265,7 @@ void main() {
     });
     final prefs2 = await SharedPreferences.getInstance();
     await tester.pumpWidget(ProviderScope(
+      key: UniqueKey(),
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs2)],
       child: _host(PlayerPage(
         cartoon: freeCartoon,

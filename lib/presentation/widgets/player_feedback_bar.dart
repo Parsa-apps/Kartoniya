@@ -112,9 +112,10 @@ class _PlayerFeedbackBarState extends State<PlayerFeedbackBar> {
               onTap: widget.enabled ? _toggleFavorite : null,
               child: Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       isFav
@@ -124,14 +125,20 @@ class _PlayerFeedbackBarState extends State<PlayerFeedbackBar> {
                       size: 24,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      isFav ? 'علاقه‌مندی‌هایم' : 'افزودن به علاقه‌مندی‌ها',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: widget.enabled
-                            ? null
-                            : Colors.grey.shade600,
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: Text(
+                        isFav ? 'علاقه‌مندی‌هایم' : 'افزودن به علاقه‌مندی‌ها',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: widget.enabled
+                              ? null
+                              : Colors.grey.shade600,
+                        ),
                       ),
                     ),
                   ],
