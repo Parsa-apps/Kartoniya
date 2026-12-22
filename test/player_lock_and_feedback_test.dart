@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kartoniya/data/models/cartoon_model.dart';
+import 'package:kartoniya/data/providers/cartoons_provider.dart';
 import 'package:kartoniya/presentation/widgets/aparat_player.dart';
 import 'package:kartoniya/presentation/widgets/player_brand_overlay.dart';
 import 'package:kartoniya/presentation/widgets/player_feedback_bar.dart';
@@ -23,7 +25,7 @@ const _ep2 = EpisodeModel(
 
 const _cartoon = CartoonModel(
   id: 'cartoon_sample',
-  title: 'کارتون پندو',
+  title: 'کارتون پیشی کوچولو',
   description: 'تست پخش',
   category: 'سرگرمی',
   duration: 4,
@@ -39,11 +41,14 @@ const _faDigits = <String, String>{
   '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
 };
 
-Widget _wrap(Widget home) => MaterialApp(
-      locale: const Locale('fa', 'IR'),
-      supportedLocales: const [Locale('fa', 'IR'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: home,
+Widget _wrap(Widget home, SharedPreferences prefs) => ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: MaterialApp(
+        locale: const Locale('fa', 'IR'),
+        supportedLocales: const [Locale('fa', 'IR'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: home,
+      ),
     );
 
 Future<void> _step(WidgetTester tester) async {
@@ -68,18 +73,22 @@ int _promptAnswer(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('دو استیکر گوشه در پخش وجود ندارند و نوار بازخورد بیرون ویدیو کار می‌کند',
+  testWidgets('پخش فقط دکمهٔ قلب علاقه‌مندی دارد و لایک و ستاره ندارد',
       (tester) async {
     tester.view.physicalSize = const Size(640, 360);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
 
-    await tester.pumpWidget(_wrap(AparatPlayer(
-      cartoon: _cartoon,
-      initialEpisode: _ep1,
-      onEpisodeOpened: (_) {},
-    )));
+    await tester.pumpWidget(_wrap(
+      AparatPlayer(
+        cartoon: _cartoon,
+        initialEpisode: _ep1,
+        onEpisodeOpened: (_) {},
+      ),
+      prefs,
+    ));
     await _step(tester);
 
     expect(find.byType(PlayerBrandOverlay), findsNothing);
@@ -91,16 +100,34 @@ void main() {
     final barTop = tester.getTopLeft(find.byType(PlayerFeedbackBar)).dy;
     expect(barTop, greaterThanOrEqualTo(videoBottom));
 
-    final thumbFinder = find.byIcon(Icons.thumb_up_rounded);
-    final initialColor = tester.widget<Icon>(thumbFinder).color;
-    await tester.tap(thumbFinder);
-    await tester.pump();
-    expect(tester.widget<Icon>(thumbFinder).color, isNot(initialColor));
+    // فقط قلب وجود دارد؛ لایک/دیس‌لایک و ستاره حذف شده‌اند.
+    expect(find.byIcon(Icons.thumb_up_rounded), findsNothing);
+    expect(find.byIcon(Icons.thumb_down_rounded), findsNothing);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    expect(find.byIcon(Icons.star_border_rounded), findsNothing);
 
     expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.favorite_border_rounded));
-    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('player_favorite_only_button')),
+    );
+    await _step(tester);
     expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+
+    final container =
+        ProviderScope.containerOf(
+      tester.element(find.byType(PlayerFeedbackBar)),
+      listen: false,
+    );
+    expect(container.read(favoritesProvider), contains(_cartoon.id));
+    expect(prefs.getStringList('favorite_cartoon_ids'), contains(_cartoon.id));
+
+    // دوباره لمس = حذف از علاقه‌مندی‌ها.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('player_favorite_only_button')),
+    );
+    await _step(tester);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+    expect(container.read(favoritesProvider), isNot(contains(_cartoon.id)));
 
     expect(tester.takeException(), isNull);
   });
@@ -111,6 +138,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(_wrap(Builder(
       builder: (ctx) => Scaffold(
@@ -127,7 +155,7 @@ void main() {
           ),
         ),
       ),
-    )));
+    ), prefs));
 
     await tester.tap(find.text('رفتن به پخش'));
     await _step(tester);
@@ -148,13 +176,14 @@ void main() {
     await _step(tester);
     expect(find.text('فقط برای والدین'), findsNothing);
 
-    // تلاش برای لایک و عوض کردن قسمت در حالت قفل بی‌نتیجه است.
-    final thumb = find.byIcon(Icons.thumb_up_rounded);
-    final lockedColor = tester.widget<Icon>(thumb).color;
-    await tester.tap(thumb, warnIfMissed: false);
+    // در حالت قفل لمس قلب هم تغییری ایجاد نمی‌کند و قسمت‌ها هم عوض نمی‌شوند.
+    final heartKey =
+        find.byKey(const ValueKey<String>('player_favorite_only_button'));
+    await tester.tap(heartKey, warnIfMissed: false);
     await tester.tap(find.text('قسمت دو'), warnIfMissed: false);
     await _step(tester);
-    expect(tester.widget<Icon>(thumb).color, lockedColor);
+    expect(find.byIcon(Icons.favorite_rounded), findsNothing);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
     expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(0)).selected, isTrue);
     expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(1)).selected, isFalse);
 
@@ -205,10 +234,14 @@ void main() {
       isTrue,
     );
 
-    // بعد از باز شدن قفل، قسمت‌ها دوباره انتخاب می‌شوند.
+    // بعد از باز شدن قفل، قسمت‌ها دوباره انتخاب می‌شوند و قلب هم کار می‌کند.
     await tester.tap(find.text('قسمت دو'));
     await _step(tester);
     expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(1)).selected, isTrue);
+
+    await tester.tap(heartKey);
+    await _step(tester);
+    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
 
     expect(tester.takeException(), isNull);
   });

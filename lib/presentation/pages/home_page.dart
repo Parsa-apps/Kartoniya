@@ -1,5 +1,8 @@
 // ignore_for_file: unused_import, unused_local_variable, unused_field, prefer_final_fields, dangling_library_doc_comments, deprecated_member_use, curly_braces_in_flow_control_structures, prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, unnecessary_null_comparison, invalid_constant, undefined_method, missing_required_argument, undefined_named_parameter
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import '../../core/services/app_haptics.dart';
+import '../../core/services/mascot_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/navigation/app_routes.dart';
@@ -46,7 +49,7 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   // همیشه از برگهٔ خانه شروع می‌کنیم؛ `kartoniyaShellTab` فقط درخواست تغییر
-  // برگه از بیرون (راهنمای پندو) برای نمونهٔ در حال نمایش است، نه وضعیت ذخیره.
+  // برگه از بیرون (راهنمای پیشی کوچولو) برای نمونهٔ در حال نمایش است، نه وضعیت ذخیره.
   var _selectedIndex = 0;
 
   @override
@@ -66,6 +69,74 @@ class _HomePageState extends ConsumerState<HomePage> {
     super.dispose();
   }
 
+
+  final List<_BubbleSpec> _bubbles = <_BubbleSpec>[];
+  int _bubbleSeq = 0;
+
+  void _onHomePopInvoked(bool didPop) {
+    if (didPop || !mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+    if (_selectedIndex != 0) {
+      _selectTab(0);
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('می‌خواهی کارتونیا را ببندی؟'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'asset/images/panda_wave_0.webp',
+              width: 116,
+              height: 130,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'پیشی کوچولو دیدنت عالی بود! می‌خواهی بمانی و بازی و تماشا کنی یا فعلاً خداحافظی کنیم؟',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('می‌مانم'),
+          ),
+          FilledButton(
+            onPressed: () => SystemNavigator.pop(),
+            child: const Text('خروج'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _onHomePointerDown(PointerDownEvent event) {
+    if (!mounted || _bubbles.length >= 5) return;
+    final size = MediaQuery.sizeOf(context);
+    final maxX = (size.width - 76).clamp(0.0, size.width).toDouble();
+    final maxY = (size.height - 160).clamp(8.0, size.height).toDouble();
+    final dx = (event.localPosition.dx + 18).clamp(8.0, maxX).toDouble();
+    final dy = (event.localPosition.dy - 86).clamp(8.0, maxY).toDouble();
+    final id = ++_bubbleSeq;
+    setState(() {
+      _bubbles.add(_BubbleSpec(id: id, dx: dx, dy: dy));
+    });
+  }
+
+  void _removeBubble(int id) {
+    if (!mounted) return;
+    if (_bubbles.any((b) => b.id == id)) {
+      setState(() {
+        _bubbles.removeWhere((b) => b.id == id);
+      });
+    }
+  }
+
   void _selectTab(int index) {
     if (_selectedIndex == index) return;
     setState(() => _selectedIndex = index);
@@ -73,10 +144,17 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvoked: _onHomePopInvoked,
+      child: Scaffold(
       extendBody: true,
       backgroundColor: Colors.transparent,
-      body: AuroraBackground(
+      body: Stack(
+        children: [
+          Listener(
+            onPointerDown: _onHomePointerDown,
+            child: AuroraBackground(
         child: SafeArea(
           bottom: false,
           child: IndexedStack(
@@ -87,20 +165,35 @@ class _HomePageState extends ConsumerState<HomePage> {
                 onOpenProfile: () =>
                     pushAppPage<void>(context, const ProfilePage()),
                 onOpenFavorites: () => _selectTab(3),
-                onOpenSearch: () {
-                  ref.read(searchFocusRequestProvider.notifier).state++;
-                  _selectTab(4);
-                },
+                onOpenSearch: () => openCartoonSearch(context),
                 onOpenPopular: () => _selectTab(1),
               ),
               const PopularPage(),
               const CategoriesPage(),
               FavoritesPage(onBrowse: () => _selectTab(0)),
-              const SearchPage(),
+              const ProfilePage(embedded: true),
             ],
           ),
         ),
       ),
+          ),
+          Positioned.fill(
+            child: Stack(
+              children: [
+                for (final b in _bubbles)
+                  Positioned(
+                    key: ValueKey<int>(b.id),
+                    left: b.dx,
+                    top: b.dy,
+                    child: _PoppableBubble(
+                      onDone: () => _removeBubble(b.id),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        ),
       bottomNavigationBar: KartoniyaNavBar(
         selectedIndex: _selectedIndex,
         onSelected: _selectTab,
@@ -130,13 +223,13 @@ class _HomePageState extends ConsumerState<HomePage> {
             kind: CartoonNavKind.favorite,
           ),
           KartoniyaNavItem(
-            icon: Icons.search_rounded,
-            activeIcon: Icons.search_rounded,
-            label: 'جست‌وجو',
-            kind: CartoonNavKind.search,
+            icon: Icons.person_outline_rounded,
+            activeIcon: Icons.person_rounded,
+            label: 'پروفایل',
           ),
         ],
       ),
+    ),
     );
   }
 }
@@ -195,6 +288,17 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
       case GuideDestination.parents:
         widget.onOpenProfile();
     }
+  }
+
+  int _luckyIndex = 0;
+
+  void _openLuckyBox() {
+    final list = ref.read(cartoonsProvider).valueOrNull ?? const <CartoonModel>[];
+    if (list.isEmpty) return;
+    final pick = list[_luckyIndex % list.length];
+    _luckyIndex++;
+    AppHaptics.light();
+    _openDetail(pick);
   }
 
   Future<void> _refresh() async {
@@ -285,9 +389,32 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                 AppTheme.pageMargin,
                 2,
               ),
-              child: _SearchPrompt(onTap: widget.onOpenSearch),
+              child: _SearchPrompt(key: const ValueKey<String>('home_search_prompt'), onTap: widget.onOpenSearch),
             ),
           ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.pageMargin, 2, AppTheme.pageMargin, 8,
+                ),
+                child: OutlinedButton.icon(
+                  onPressed: _openLuckyBox,
+                  icon: const Icon(Icons.card_giftcard_rounded),
+                  label: const Text(
+                    'جعبهٔ شانسی',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppTheme.radiusMedium,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -488,7 +615,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
               ),
             ),
           ),
-          // ——— دعوت برندی پندو ———
+          // ——— دعوت برندی پیشی کوچولو ———
           SliverToBoxAdapter(
             child: StaggeredReveal(
               index: 4,
@@ -501,21 +628,21 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                   2,
                 ),
                 child: KartoniyaStoryBanner(
-                  // صحنهٔ رنگیِ بدون شخصیت؛ خود پندوِ زنده سمت راست
+                  // صحنهٔ رنگیِ بدون شخصیت؛ خود پیشی کوچولوِ زنده سمت راست
                   // می‌نشیند تا شخصیت دوتایی نشود.
                   scene: KartoniyaScene.fandaqNight,
                   height: 172,
                   showMascot: true,
                   mood: MascotMood.cheering,
                   greet: true,
-                  eyebrow: 'همراه پندو',
+                  eyebrow: 'همراه پیشی کوچولو',
                   title: childProfile.hasName
                       ? '${childProfile.name}، امروز کجا بریم؟'
                       : 'امروز کجا بریم؟',
                   subtitle: 'یک قصهٔ تازه همیشه منتظر توست.',
                   actionLabel: 'دیدن دسته‌ها',
                   onAction: widget.onOpenCategories,
-                  semanticLabel: 'پندو در جزیرهٔ ابری کارتونیا',
+                  semanticLabel: 'پیشی کوچولو در جزیرهٔ ابری کارتونیا',
                 ),
               ),
             ),
@@ -561,10 +688,10 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                   mood: MascotMood.sleepy,
                   eyebrow: 'وقت خواب',
                   title: 'قصه‌های آرام شب',
-                  subtitle: 'پندو قصه‌های خیلی آرام را پیشنهاد می‌دهد.',
+                  subtitle: 'پیشی کوچولو قصه‌های خیلی آرام را پیشنهاد می‌دهد.',
                   actionLabel: 'قصه‌های شب',
                   onAction: () => _searchFor('خواب'),
-                  semanticLabel: 'پندو خوابیده روی ابرها',
+                  semanticLabel: 'پیشی کوچولو خوابیده روی ابرها',
                 ),
               ),
             ),
@@ -767,7 +894,7 @@ class _HomeHeader extends StatelessWidget {
 
 /// نوار جست‌وجوی فشرده در خانه؛ با لمس به برگهٔ جست‌وجو می‌رود.
 class _SearchPrompt extends StatelessWidget {
-  const _SearchPrompt({required this.onTap});
+  const _SearchPrompt({required this.onTap, super.key});
 
   final VoidCallback onTap;
 
@@ -1191,6 +1318,94 @@ class _CartoonGridLoadingSliver extends StatelessWidget {
         delegate: SliverChildBuilderDelegate(
           (context, index) => const ShimmerCard(),
           childCount: 6,
+        ),
+      ),
+    );
+  }
+}
+
+class _BubbleSpec {
+  const _BubbleSpec({required this.id, required this.dx, required this.dy});
+
+  final int id;
+  final double dx;
+  final double dy;
+}
+
+/// حباب نورانی که فقط با لمس کاربر روی صفحه ظاهر می‌شود و با یک انیمیشن متناهیِ ۱ ثانیه‌ای
+/// محو می‌شود؛ `IgnorePointer` دارد تا هیچ لمس دیگری روی دکمه‌ها یا کارت‌ها را نبلعد.
+class _PoppableBubble extends StatefulWidget {
+  const _PoppableBubble({required this.onDone});
+
+  final VoidCallback onDone;
+
+  @override
+  State<_PoppableBubble> createState() => _PoppableBubbleState();
+}
+
+class _PoppableBubbleState extends State<_PoppableBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+    _controller.addStatusListener(_onStatus);
+    _controller.forward();
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      widget.onDone();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeStatusListener(_onStatus);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final t = _controller.value;
+          return Opacity(
+            opacity: (1.0 - t).clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(0, -26 * t),
+              child: Transform.scale(scale: 0.55 + 0.75 * t, child: child),
+            ),
+          );
+        },
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              colors: [
+                Colors.white.withOpacity(.82),
+                AppColors.sky.withOpacity(.42),
+              ],
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+            ),
+            border: Border.all(color: Colors.white.withOpacity(.85), width: 1.4),
+          ),
+          child: const Icon(
+            Icons.bubble_chart_rounded,
+            size: 20,
+            color: Colors.white,
+          ),
         ),
       ),
     );

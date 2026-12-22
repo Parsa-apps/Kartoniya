@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartoniya/data/models/cartoon_model.dart';
 import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
 import 'package:kartoniya/presentation/pages/privacy_page.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_mascot.dart';
@@ -42,7 +43,7 @@ void main() {
 
     expect(totalBytes, lessThan(300 * 1024));
 
-    // ——— شخصیت سه‌بعدی پندو ———
+    // ——— شخصیت سه‌بعدی پیشی کوچولو ———
     // هر ۲۴ پوز سه‌بعدی کامل باید در APK باشند، رمزگشایی شوند و با هم
     // زیر بودجهٔ حافظه بمانند.
     var rigBytes = 0;
@@ -155,7 +156,7 @@ void main() {
     // Eight 1080x810 WebP posters stay below 600 KiB in the APK.
     expect(totalBytes, lessThan(600 * 1024));
 
-    // پس‌زمینهٔ اسپلش نسخهٔ شبانهٔ بدون شخصیت است تا پندوی زندهٔ
+    // پس‌زمینهٔ اسپلش نسخهٔ شبانهٔ بدون شخصیت است تا پیشی کوچولوی زندهٔ
     // سه‌بعدی روی آن بنشیند.
     final splashData = await rootBundle.load(
       'asset/images/fandaq_splash_night.webp',
@@ -181,14 +182,27 @@ void main() {
       final loaded = await rootBundle.load(cartoon.artworkAsset!);
       expect(loaded.lengthInBytes, greaterThan(0), reason: cartoon.id);
     }
-    expect(verified.length, 8);
+    expect(verified.length, 103);
   });
 
   testWidgets('a cartoon with no bundled poster renders local artwork',
       (tester) async {
     final cartoons =
         await LocalCartoonRepository(storeRelease: false).fetchCartoons();
-    final preview = cartoons.firstWhere((c) => c.artworkAsset == null);
+    final base = cartoons.first;
+    final preview = CartoonModel(
+      id: base.id,
+      title: base.title,
+      description: base.description,
+      category: base.category,
+      duration: base.duration,
+      rating: base.rating,
+      ageRange: base.ageRange,
+      artworkEmoji: base.artworkEmoji,
+      artworkColorValue: base.artworkColorValue,
+      episodes: base.episodes,
+      artworkAsset: null,
+    );
     expect(preview.artworkAsset, isNull);
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(

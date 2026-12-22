@@ -29,9 +29,9 @@ extension KartoniyaSceneAssets on KartoniyaScene {
       };
 }
 
-/// تصویر زندهٔ «پندو» با اندازهٔ دلخواه.
+/// تصویر زندهٔ «پیشی کوچولو» با اندازهٔ دلخواه.
 ///
-/// پندوی سه‌بعدی متحرک نمایش داده می‌شود؛ بدون لمس و بدون شناوری عمودی
+/// پیشی کوچولوی سه‌بعدی متحرک نمایش داده می‌شود؛ بدون لمس و بدون شناوری عمودی
 /// تا در بنرها/آواتارها آرام بماند، ولی نفس و پلک شخصیت زنده می‌ماند. تصویر کامل ([assetPath]) برای پیش‌بارگذاری و
 /// تست‌ها نگه داشته شده است.
 class PreRenderedFlak extends StatelessWidget {
@@ -40,7 +40,7 @@ class PreRenderedFlak extends StatelessWidget {
     this.width,
     this.height,
     this.alignment = Alignment.center,
-    this.semanticLabel = 'پندو، شخصیت کارتونی کارتونیا',
+    this.semanticLabel = 'پیشی کوچولو، شخصیت کارتونی کارتونیا',
     this.animate = true,
     this.mood = MascotMood.happy,
     this.greet = false,
@@ -117,7 +117,7 @@ class KartoniyaStoryBanner extends StatefulWidget {
   final bool showMascot;
   final String? semanticLabel;
 
-  /// چهرهٔ پندو در بنر؛ بنر شب خواب‌آلود و بنر روز خندان است.
+  /// چهرهٔ پیشی کوچولو در بنر؛ بنر شب خواب‌آلود و بنر روز خندان است.
   final MascotMood mood;
 
   /// یک سلام کوتاه (تکان دست) وقتی بنر ساخته می‌شود.
@@ -260,7 +260,7 @@ class _KartoniyaStoryBannerState extends State<KartoniyaStoryBanner> {
                                   mood: widget.mood,
                                   greet: widget.greet,
                                   semanticLabel:
-                                      'پندو، شخصیت کارتونی کارتونیا',
+                                      'پیشی کوچولو، شخصیت کارتونی کارتونیا',
                                 ),
                               ),
                             ),

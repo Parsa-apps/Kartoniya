@@ -91,7 +91,7 @@ class AchievementCelebrationCard extends StatelessWidget {
                         accent: AppColors.gold,
                         float: false,
                         entrance: true,
-                        semanticLabel: 'پندو برای نشان تازه جشن می‌گیرد',
+                        semanticLabel: 'پیشی کوچولو برای نشان تازه جشن می‌گیرد',
                       ),
                     ),
                     const SizedBox(height: 6),

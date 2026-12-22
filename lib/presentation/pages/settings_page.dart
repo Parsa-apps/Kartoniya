@@ -11,6 +11,9 @@ import '../../core/theme/app_theme.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/kartoniya_story_banner.dart';
+import '../../core/monetization/catalog.dart';
+import '../../core/monetization/monetization_provider.dart';
+import '../widgets/parental_lock.dart';
 
 /// تنظیمات والدین: ظاهر، بازخورد لمسی، پخش و داده‌های محلی.
 /// عملیات حساس
@@ -59,7 +62,7 @@ class SettingsPage extends ConsumerWidget {
                     eyebrow: 'تنظیمات خانواده',
                     title: 'تماشا به سبک خانهٔ شما',
                     subtitle: 'همه‌چیز از همین دستگاه و در اختیار والدین',
-                    semanticLabel: 'پندو در دنیای ابری',
+                    semanticLabel: 'پیشی کوچولو در دنیای ابری',
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -191,6 +194,31 @@ class SettingsPage extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (!storeRelease) ...[
+                  const SizedBox(height: 24),
+                  const _SectionLabel(label: 'نسخهٔ کامل'),
+                  const SizedBox(height: 10),
+                  Card(
+                    child: SwitchListTile(
+                      value: ref.watch(monetizationProvider).previewUnlocked,
+                      onChanged: (value) async {
+                        if (value) {
+                          final ok = await showParentalUnlockDialog(context);
+                          if (!ok || !context.mounted) return;
+                        }
+                        await ref
+                            .read(monetizationProvider.notifier)
+                            .setPreviewUnlocked(value);
+                      },
+                      secondary: const Icon(Icons.workspace_premium_rounded),
+                      title: const Text('پیش‌نمایش نسخهٔ کامل (آزمایشی)'),
+                      subtitle: const Text(
+                        'برای آزمون هر ۱۰۳ کارتون و ۱۰۰ بازی را باز می‌کند؛ بدون هیچ پرداختی',
+                      ),
+                    ),
+                  ),
+                ],
+
                 const SizedBox(height: 24),
                 const StaggeredReveal(
                   index: 6,

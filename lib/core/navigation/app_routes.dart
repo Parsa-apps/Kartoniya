@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_motion.dart';
 
-/// کلید سراسری Navigator ریشه برای دسترسی همراه «پندو» از بالای همهٔ صفحه‌ها.
+/// کلید سراسری Navigator ریشه برای دسترسی همراه «پیشی کوچولو» از بالای همهٔ صفحه‌ها.
 final GlobalKey<NavigatorState> kartoniyaRootNavigatorKey =
     GlobalKey<NavigatorState>();
 

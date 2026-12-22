@@ -10,11 +10,13 @@ import '../../core/theme/app_theme.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../pages/cinema_page.dart';
 import '../pages/profile_page.dart';
+import '../pages/search_page.dart';
+import '../../core/services/mascot_feedback.dart';
 import 'kartoniya_guide.dart';
 import 'kartoniya_mascot.dart';
 
-/// شمارندهٔ لایه‌هایی که پندوی شناور نباید رویشان دیده شود (مثل پخش ویدیو،
-/// اسپلش و آن‌بوردینگ که پندوی درشت خودشان آنجاست) را نگه می‌دارد.
+/// شمارندهٔ لایه‌هایی که پیشی کوچولوی شناور نباید رویشان دیده شود (مثل پخش ویدیو،
+/// اسپلش و آن‌بوردینگ که پیشی کوچولوی درشت خودشان آنجاست) را نگه می‌دارد.
 abstract final class CompanionGate {
   static final ValueNotifier<int> count = ValueNotifier<int>(0);
   static int _depth = 0;
@@ -49,11 +51,11 @@ abstract final class CompanionGate {
   }
 }
 
-/// «پندو» — دستیار و دوست همیشگی کارتونیا که در همهٔ برگه‌ها کنار کاربر می‌ماند.
+/// «پیشی کوچولو» — دستیار و دوست همیشگی کارتونیا که در همهٔ برگه‌ها کنار کاربر می‌ماند.
 ///
 /// - با کشیدن انگشت به هر لبه‌ای از صفحه می‌رود. بدنهٔ او درون
 ///   `Listener` با `HitTestBehavior.translucent` و یک `IgnorePointer` قرار
-///   دارد؛ بنابراین لمس‌ها هم به پندو می‌رسند (برای بازیگوشی با او) و هم به
+///   دارد؛ بنابراین لمس‌ها هم به پیشی کوچولو می‌رسند (برای بازیگوشی با او) و هم به
 ///   دکمه‌ها و کارت‌های زیر او منتقل می‌شوند و هیچ دکمه‌ای را نمی‌بلعد.
 /// - لمس کوتاه: یکی از ۸ اجرای بامزه (سلام دست، خنده، چرخش ۳۶۰ درجه، پریدن و
 ///   شادی، کف زدن، خجالت، کنجکاوی و رقص) همراه با حباب حرف‌های دوستانه.
@@ -62,7 +64,7 @@ abstract final class CompanionGate {
 class KartoniyaCompanion extends StatefulWidget {
   const KartoniyaCompanion({super.key});
 
-  static const double boxSize = 74;
+  static const double boxSize = 88;
 
   @override
   State<KartoniyaCompanion> createState() => _KartoniyaCompanionState();
@@ -71,7 +73,7 @@ class KartoniyaCompanion extends StatefulWidget {
 class _KartoniyaCompanionState extends State<KartoniyaCompanion>
     with SingleTickerProviderStateMixin {
   static const _quips = <String>[
-    'سلام! من پندو هستم؛ از این به بعد هرجا بری دنبالت میام! 🐾',
+    'سلام! من پیشی کوچولو هستم؛ از این به بعد هرجا بری دنبالت میام! 🐾',
     'یه دور خیلی سریع چرخیدم تا سرم گیج بره... گیج رفت! 😵',
     'خخخخ! فقط برای خنده‌ات نبود، خودم هم خنده‌ام گرفت!',
     'می‌دونی عینکم چی رو نشون می‌ده؟ اینکه باید یه کارتون باحال ببینیم!',
@@ -219,12 +221,13 @@ class _KartoniyaCompanionState extends State<KartoniyaCompanion>
   }
 
   void _playFun() {
+    MascotFeedback.poke();
     final act = _actCounter % 8;
     _actCounter++;
     _currentAct = act;
     var quip = _quips[_actCounter % _quips.length];
     if (_actCounter == 1) {
-      quip = 'سلام! من پندو هستم؛ از این به بعد هرجا بری دنبالت میام! 🐾';
+      quip = 'سلام! من پیشی کوچولو هستم؛ از این به بعد هرجا بری دنبالت میام! 🐾';
     }
     if (context.motion.enabled) {
       _react.forward(from: 0);
@@ -262,13 +265,10 @@ class _KartoniyaCompanionState extends State<KartoniyaCompanion>
         nav.popUntil((route) => route.isFirst);
         kartoniyaShellTab.value = 2;
       case GuideDestination.search:
-        try {
-          ProviderScope.containerOf(context, listen: false)
-              .read(searchFocusRequestProvider.notifier)
-              .state++;
-        } catch (_) {}
         nav.popUntil((route) => route.isFirst);
-        kartoniyaShellTab.value = 4;
+        nav.push<void>(MaterialPageRoute<void>(
+          builder: (_) => const SearchRoutePage(),
+        ));
       case GuideDestination.favorites:
         nav.popUntil((route) => route.isFirst);
         kartoniyaShellTab.value = 3;

@@ -209,9 +209,14 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(KartoniyaNavBar),
-          matching: find.text('جست‌وجو'),
+          matching: find.text('خانه'),
         ),
       );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.ensureVisible(find.byKey(const ValueKey<String>('home_search_prompt')));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.byKey(const ValueKey<String>('home_search_prompt')));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await capture('06_search_landing');
 

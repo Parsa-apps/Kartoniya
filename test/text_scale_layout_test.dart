@@ -62,6 +62,22 @@ void main() {
   }
 
   Future<void> openTab(WidgetTester tester, String label) async {
+    if (label == 'جست‌وجو') {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(KartoniyaNavBar),
+          matching: find.text('خانه'),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      final prompt = find.byKey(const ValueKey<String>('home_search_prompt'));
+      await tester.ensureVisible(prompt);
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(prompt);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      return;
+    }
     await tester.tap(
       find.descendant(
         of: find.byType(KartoniyaNavBar),

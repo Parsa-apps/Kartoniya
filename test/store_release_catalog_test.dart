@@ -62,7 +62,8 @@ void main() {
     expect(titles.length, 103);
     expect(titles.map((c) => c.id).toList(),
         normal.map((c) => c.id).toList());
-    expect(titles.every(isFreeCartoon), isTrue);
+    expect(titles.where(isFreeCartoon).length, 21);
+    expect(titles.where(isFreeCartoon).map((c) => c.id).toSet(), basicCartoonIds);
     expect(titles.every((c) => c.source == ContentSource.aparat), isTrue);
     expect(titles.every((c) => titleEligible(c, release: true)), isTrue);
     if (const bool.fromEnvironment('KARTONIYA_REQUIRE_RELEASE_CATALOG')) {

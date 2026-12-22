@@ -113,7 +113,7 @@ void main() {
       () {
     final ids = games.map((g) => g.id).toSet();
     expect(ids.containsAll(basicGameIds), isTrue);
-    expect(basicGameIds.length, 25);
+    expect(basicGameIds.length, 20);
     final free = games.where((g) => packForGame(g) == null).toList();
     expect(free.map((g) => g.category).toSet(), GameCategory.values.toSet());
     expect(PlusProduct.all.map((p) => p.id).toSet().length, 1);
@@ -127,7 +127,8 @@ void main() {
         m = controller(gw, server, enabled: false);
     addTearDown(m.dispose);
     await m.initialize();
-    await m.buy(PlusProduct.lifetime.id);
+    expect(games.where(m.state.canPlay).length, basicGameIds.length);
+    await m.setPreviewUnlocked(true);
     expect(games.every(m.state.canPlay), isTrue);
     expect(m.state.phase, BillingPhase.preview);
     expect(gw.configurationCalls, 0);
@@ -276,7 +277,7 @@ void main() {
     expect(visible.every((g) => basicGameIds.contains(g.id)), isTrue);
   });
   test(
-      'all 103 Aparat titles are free to watch in both store and non-store modes',
+      '21 of 103 Aparat titles are free and preview/full access unlocks all 103 in both modes',
       () async {
     final qa =
         await LocalCartoonRepository(storeRelease: false).fetchCartoons();
@@ -284,11 +285,16 @@ void main() {
         await LocalCartoonRepository(storeRelease: true).fetchCartoons();
     const basic =
         MonetizationState(enabled: false, phase: BillingPhase.preview);
+    const full = MonetizationState(
+        enabled: false, phase: BillingPhase.preview, previewUnlocked: true);
     expect(qa.length, 103);
     expect(store.length, 103);
-    expect(qa.where(basic.canWatch).length, 103);
-    expect(store.where(basic.canWatch).length, 103);
-    expect(qa.every(isFreeCartoon), isTrue);
+    expect(qa.where(basic.canWatch).length, 21);
+    expect(store.where(basic.canWatch).length, 21);
+    expect(qa.where(full.canWatch).length, 103);
+    expect(store.where(full.canWatch).length, 103);
+    expect(qa.where(isFreeCartoon).length, 21);
+    expect(store.where(isFreeCartoon).length, 21);
     expect(store.every((t) => t.verification.isReviewed), isTrue);
   });
 

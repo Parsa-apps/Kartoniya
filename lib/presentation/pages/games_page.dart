@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/navigation/app_routes.dart';
+import '../../core/monetization/monetization_provider.dart';
 import '../../core/services/app_haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -64,7 +65,8 @@ class _GamesPageState extends ConsumerState<GamesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final gamesAsync = ref.watch(playableGamesProvider);
+    final gamesAsync = ref.watch(gamesProvider);
+    final monetization = ref.watch(monetizationProvider);
     final favorites = ref.watch(favoriteGamesProvider);
     final stars = ref.watch(earnedStarsProvider);
     final total = gamesAsync.maybeWhen(
@@ -238,6 +240,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
                       final game = filtered[index];
                       return GameCard(
                         game: game,
+                        isLocked: !monetization.canPlay(game),
                         isFavorite: favorites.contains(game.id),
                         onFavorite: () {
                           AppHaptics.light();

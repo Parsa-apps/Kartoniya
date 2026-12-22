@@ -12,6 +12,7 @@ import '../../data/models/game_model.dart';
 import '../../data/providers/achievements_provider.dart';
 import '../../data/providers/games_provider.dart';
 import '../games/game_router.dart';
+import 'full_version_page.dart';
 import '../widgets/achievement_celebration.dart';
 
 /// صفحهٔ معرفی یک بازی: هدر رنگی، مشخصات، دستورالعمل و دکمهٔ شروع واقعی.
@@ -25,7 +26,6 @@ class GameDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final canPlay = ref.watch(monetizationProvider).canPlay(game);
     final isFav = ref.watch(favoriteGamesProvider).contains(game.id);
     final best = ref.watch(gameScoresProvider)[game.id];
     final startFill = AppColors.fillAndText(game.accentColor);
@@ -266,9 +266,7 @@ class GameDetailPage extends ConsumerWidget {
                     width: double.infinity,
                     height: 54,
                     child: FilledButton.icon(
-                      onPressed: canPlay
-                          ? () => _startGame(context, ref)
-                          : null,
+                      onPressed: () => _startGame(context, ref),
                       icon: const Icon(Icons.play_arrow_rounded, size: 26),
                       label: const Text(
                         'شروع بازی',
@@ -315,7 +313,11 @@ class GameDetailPage extends ConsumerWidget {
   /// مشتق از رکوردهای ذخیره‌شده‌اند، بدون هیچ وضعیت تازه‌ای دقیقاً همان
   /// نشان‌هایی که با همین بازی باز شده‌اند نمایش داده می‌شوند.
   Future<void> _startGame(BuildContext context, WidgetRef ref) async {
-    if (!ref.read(monetizationProvider).canPlay(game)) return;
+    if (!ref.read(monetizationProvider).canPlay(game)) {
+      AppHaptics.light();
+      await pushAppPage<void>(context, const FullVersionPage());
+      return;
+    }
     final before = unlockedAchievementIds(ref.read(achievementsProvider));
     AppHaptics.medium();
     ref.read(recentGamesProvider.notifier).add(game.id);

@@ -19,6 +19,7 @@ class GameCard extends StatelessWidget {
     required this.onTap,
     this.onFavorite,
     this.isFavorite = false,
+    this.isLocked = false,
     super.key,
   });
 
@@ -26,6 +27,7 @@ class GameCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onFavorite;
   final bool isFavorite;
+  final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +119,19 @@ class GameCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (isLocked) ...[
+                    const SizedBox(width: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF26324B),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.lock_rounded,
+                          size: 12, color: Colors.white),
+                    ),
+                  ],
                   const Spacer(),
                   if (onFavorite != null)
                     Semantics(

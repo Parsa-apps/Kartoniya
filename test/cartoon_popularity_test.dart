@@ -24,7 +24,8 @@ void main() {
     }
     final store = await LocalCartoonRepository(storeRelease: true).fetchCartoons();
     expect(store.map((c) => c.id).toSet(), all.map((c) => c.id).toSet());
-    expect(store.every((c) => c.releaseFree == true), isTrue);
+    expect(store.where((c) => c.releaseFree == true).length, 21);
+    expect(store.where((c) => c.releaseFree == false).length, 82);
     expect(store.every((c) => c.verification.isReviewed), isTrue);
   });
 }

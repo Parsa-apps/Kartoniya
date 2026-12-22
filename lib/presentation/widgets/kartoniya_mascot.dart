@@ -3,13 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/services/app_haptics.dart';
+import '../../core/services/mascot_feedback.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 
-/// حالت‌های احساسی شخصیت «پندو»، پاندای قرمز سه‌بعدی کارتونیا.
+/// حالت‌های احساسی شخصیت «پیشی کوچولو»، پاندای قرمز سه‌بعدی کارتونیا.
 enum MascotMood { happy, sleepy, confused, cheering, sad }
 
-/// دارایی‌های سه‌بعدی «پندو» که از مدل اصلی بلندر کاربر رندر شده‌اند.
+/// دارایی‌های سه‌بعدی «پیشی کوچولو» که از مدل اصلی بلندر کاربر رندر شده‌اند.
 ///
 /// همهٔ پوزها از یک دوربین ثابت در کادر ۳۶۰×۳۶۰ با پس‌زمینهٔ شفاف ساخته شده‌اند
 /// تا تعویض فریم‌ها بدون پرش و بدون برش دُم یا دست اجرا شود.
@@ -39,13 +40,13 @@ abstract final class PandaAssets {
   static const pandaBow = 'asset/images/panda_bow.webp';
   static const pandaPoint = 'asset/images/panda_point.webp';
 
-  /// پرترهٔ چهرهٔ پندو برای کاشی لوگوی برند.
+  /// پرترهٔ چهرهٔ پیشی کوچولو برای کاشی لوگوی برند.
   static const faceMark = 'asset/images/fandaq/face_mark.webp';
 
   /// قاب پایهٔ شخصیت برای پیش‌بارگذاری و تست دارایی‌ها.
   static const still = pandaIdle0;
 
-  /// همهٔ ۲۴ پوز کامل سه‌بعدی پندو.
+  /// همهٔ ۲۴ پوز کامل سه‌بعدی پیشی کوچولو.
   static const all = <String>[
     pandaIdle0,
     pandaIdle1,
@@ -75,10 +76,10 @@ abstract final class PandaAssets {
 }
 
 /// نام قدیمی کلاس دارایی‌ها به‌صورت مستعار سالم مانده تا نشان برند و بقیهٔ
-/// ارجاع‌ها همچنان درست کار کنند؛ محتوا اکنون پندوی سه‌بعدی است.
+/// ارجاع‌ها همچنان درست کار کنند؛ محتوا اکنون پیشی کوچولوی سه‌بعدی است.
 typedef FandaqAssets = PandaAssets;
 
-/// «پندو» — شخصیت اصلی و راهنمای کارتونیا با فریم‌های کامل سه‌بعدی.
+/// «پیشی کوچولو» — شخصیت اصلی و راهنمای کارتونیا با فریم‌های کامل سه‌بعدی.
 ///
 /// به‌جای لایه‌های گردوی قبلی، فریم‌های رندرشده در بلندر را با تنفس و تاب آرام،
 /// پلک زدن، سلام دستی و واکنش به لمس ترکیب می‌کند. اندازهٔ ویجت بیرونی همیشه
@@ -94,7 +95,7 @@ class KartoniyaMascot extends StatefulWidget {
     this.accent = AppColors.sky,
     this.float = true,
     this.onTap,
-    this.semanticLabel = 'پندو، شخصیت کارتونی کارتونیا',
+    this.semanticLabel = 'پیشی کوچولو، شخصیت کارتونی کارتونیا',
     this.interactive = true,
     this.entrance = false,
     this.greet = false,
@@ -249,6 +250,7 @@ class _KartoniyaMascotState extends State<KartoniyaMascot>
       });
       _react.forward(from: 0);
     }
+    MascotFeedback.poke();
     widget.onTap?.call();
   }
 

@@ -26,6 +26,8 @@ import '../widgets/kartoniya_story_banner.dart';
 import '../widgets/parental_lock.dart';
 import '../widgets/player_feedback_bar.dart';
 import '../widgets/watch_budget_gate.dart';
+import '../../core/monetization/monetization_provider.dart';
+import 'full_version_page.dart';
 
 /// پخش‌کنندهٔ واقعی ویدئو کارتونیا.
 ///
@@ -47,6 +49,11 @@ class _TitleAccessState extends ConsumerState<PlayerPage> {
   @override
   Widget build(BuildContext context) {
     final cartoon = widget.cartoon;
+    final lockedForFullVersion = cartoon.releaseFree == false &&
+        !ref.watch(monetizationProvider).canWatch(cartoon);
+    if (lockedForFullVersion) {
+      return WatchBudgetGate(child: _FullVersionLockView(cartoon: cartoon));
+    }
     final eligible = eligibleEpisodes(cartoon);
     EpisodeModel? selected;
     for (final candidate in eligible) {
@@ -939,7 +946,7 @@ class _PlayerError extends StatelessWidget {
                 const PreRenderedFlak(
                   width: 92,
                   height: 106,
-                  semanticLabel: 'پندو در وضعیت خطای پخش',
+                  semanticLabel: 'پیشی کوچولو در وضعیت خطای پخش',
                 ),
                 const SizedBox(height: 13),
                 const Text(
@@ -1413,3 +1420,5 @@ String _formatDuration(Duration value) {
   final seconds = value.inSeconds.remainder(60);
   return '$minutes:${seconds.toString().padLeft(2, '0')}';
 }
+
+

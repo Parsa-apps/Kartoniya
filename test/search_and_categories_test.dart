@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kartoniya/presentation/widgets/kartoniya_story_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartoniya/data/models/cartoon_model.dart';
@@ -48,6 +49,27 @@ void main() {
   }
 
   Future<void> openTab(WidgetTester tester, String label) async {
+    if (find.byType(SearchRoutePage).evaluate().isNotEmpty) {
+      await tester.tap(find.byTooltip('بازگشت').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    if (label == 'جست‌وجو') {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(KartoniyaNavBar),
+          matching: find.text('خانه'),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      final prompt = find.byKey(const ValueKey<String>('home_search_prompt'));
+      await tester.ensureVisible(prompt);
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(prompt);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      return;
+    }
     await tester.tap(
       find.descendant(
         of: find.byType(KartoniyaNavBar),
@@ -131,18 +153,21 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(
-      find.text('قصه‌های شب'),
+      find.text('قصه‌های آرام شب'),
       260,
       scrollable: homeScroll,
       maxScrolls: 30,
     );
-    // ScrollUntilVisible may leave the label just on the viewport edge; move
-    // it comfortably into view before tapping the actual banner button.
-    await tester.drag(homeScroll, const Offset(0, 100));
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('قصه‌های شب'), findsOneWidget);
+    final bannerBtn = find.descendant(
+      of: find.byType(KartoniyaStoryBanner),
+      matching: find.text('قصه‌های شب'),
+    );
+    await tester.ensureVisible(bannerBtn);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(bannerBtn, findsOneWidget);
 
-    await tester.tap(find.text('قصه‌های شب'));
+    await tester.tap(bannerBtn);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 200));

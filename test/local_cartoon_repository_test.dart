@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartoniya/core/monetization/catalog.dart';
 import 'package:kartoniya/data/models/content_source.dart';
@@ -32,8 +34,10 @@ void main() {
       expect(cartoons.every((c) => c.source == ContentSource.aparat), isTrue);
       expect(cartoons.every((c) => c.verification.isReviewed), isTrue);
       expect(cartoons.every((c) => c.verification.isPlayable), isTrue);
-      expect(cartoons.every((c) => c.releaseFree == true), isTrue);
-      expect(cartoons.every(isFreeCartoon), isTrue);
+      expect(cartoons.where((c) => c.releaseFree == true).length, 21);
+      expect(cartoons.where((c) => c.releaseFree == false).length, 82);
+      expect(cartoons.where(isFreeCartoon).map((c) => c.id).toSet(),
+          basicCartoonIds);
 
       final episodes = cartoons.expand((c) => c.episodes).toList();
       expect(episodes.length, 111);
@@ -83,7 +87,8 @@ void main() {
         expect(cartoon.source, ContentSource.aparat);
         expect(cartoon.hasAllValidHashes, isTrue);
         expect(titleEligible(cartoon, release: true), isTrue);
-        expect(isFreeCartoon(cartoon), isTrue);
+        expect(isFreeCartoon(cartoon), basicCartoonIds.contains(cartoon.id));
+        expect(cartoon.releaseFree, basicCartoonIds.contains(cartoon.id));
       }
     });
 
@@ -111,28 +116,22 @@ void main() {
       }
     });
 
-    test('فقط ۸ کارتون اصلی پوستر محلی دارند و بقیه تصویر برداری دارند', () async {
+    test('هر ۱۰۳ کارتون پوستر محلی یکتا دارند؛ ۱۰۲ در asset/posters و پوستر قصه‌های شب حفظ شده', () async {
       final cartoons = await LocalCartoonRepository().fetchCartoons();
       final withPoster =
           cartoons.where((c) => c.artworkAsset != null).toList();
-      expect(withPoster.map((c) => c.id).toSet(), {
-        'felak',
-        'alefba',
-        'math',
-        'bedtime',
-        'kitchen',
-        'rainbow',
-        'lab',
-        'melody',
-      });
+      expect(withPoster.length, 103);
       final assets = withPoster.map((c) => c.artworkAsset!).toList();
-      expect(assets.toSet().length, 8);
-      expect(
-        assets.every((a) =>
-            a.startsWith('asset/images/posters/') && a.endsWith('.webp')),
-        isTrue,
-      );
-      expect(cartoons.length - withPoster.length, 95);
+      expect(assets.toSet().length, 103);
+      final bedtime = cartoons.firstWhere((c) => c.id == 'bedtime');
+      expect(bedtime.title, 'قصه‌های شب');
+      expect(bedtime.artworkAsset, 'asset/images/posters/bedtime.webp');
+      for (final asset in assets) {
+        if (asset == bedtime.artworkAsset) continue;
+        expect(asset.startsWith('asset/posters/'), isTrue, reason: asset);
+        expect(asset.endsWith('.webp'), isTrue, reason: asset);
+        expect(File(asset).existsSync(), isTrue, reason: asset);
+      }
     });
   });
 }

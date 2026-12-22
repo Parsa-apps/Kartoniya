@@ -1,3 +1,4 @@
+import 'package:kartoniya/presentation/widgets/kartoniya_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,7 +64,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     tester.takeException();
 
-    await tester.tap(find.text('جست‌وجو').last);
+    final navBarFinder = find.byType(KartoniyaNavBar);
+    await tester.tap(find.descendant(of: navBarFinder, matching: find.text('خانه')));
+    await tester.pump(const Duration(milliseconds: 500));
+    final homeSearch = find.text('دنبال چه کارتونی می‌گردی؟');
+    await tester.ensureVisible(homeSearch);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(homeSearch);
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 700));
     tester.takeException();

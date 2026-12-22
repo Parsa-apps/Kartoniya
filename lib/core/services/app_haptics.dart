@@ -25,6 +25,9 @@ abstract final class AppHaptics {
 
   static void heavy() => _dispatch(HapticFeedback.heavyImpact);
 
+  /// فشردن شخصیت یا ترکیدن حباب؛ وضعیت حالت لرزش والدین هم لحاظ می‌شود.
+  static void vibrate() => _dispatch(HapticFeedback.vibrate);
+
   static void _dispatch(Future<void> Function() feedback) {
     if (!_enabled) return;
     unawaited(_ignorePlatformFailure(feedback));

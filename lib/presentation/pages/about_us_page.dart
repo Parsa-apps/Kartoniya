@@ -89,7 +89,7 @@ class _AboutUsPageState extends State<AboutUsPage>
                       title: 'قصه‌های خوب، تماشای امن',
                       subtitle: 'ساختهٔ گروه برنامه‌نویسی Parsa Apps',
                       semanticLabel:
-                          'پندو در باغ داستان کارتونیا؛ تصویر از پیش‌رندرشده',
+                          'پیشی کوچولو در باغ داستان کارتونیا؛ تصویر از پیش‌رندرشده',
                     ),
                   ),
                   const SizedBox(height: 26),

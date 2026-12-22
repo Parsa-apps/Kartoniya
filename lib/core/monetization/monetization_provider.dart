@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/models/game_model.dart';
 import '../../data/models/cartoon_model.dart';
@@ -28,8 +29,9 @@ class MonetizationState {
       this.purchasableIds = const {},
       this.message,
       this.busy = false,
-      this.checkoutAllowed = false});
-  final bool enabled, busy, checkoutAllowed;
+      this.checkoutAllowed = false,
+      this.previewUnlocked = false});
+  final bool enabled, busy, checkoutAllowed, previewUnlocked;
   final BillingPhase phase;
   final StoreKind? store;
   final List<StoreOffer> offers;
@@ -37,15 +39,17 @@ class MonetizationState {
   final String? message;
   bool get plusActive => packIds.contains(PlusProduct.lifetime.id);
 
+  /// دسترسی کامل به ۱۰۳ کارتون و ۱۰۰ بازی: یا با خرید دائمی نسخهٔ کامل یا با
+  /// پیش‌نمایش آزمایشیِ بازشده از تنظیمات والدین (فقط در بستهٔ غیرفروشگاهی).
+  bool get fullAccess => plusActive || previewUnlocked;
+
   bool canPlay(GameModel game) {
     if (!game.isPlayable) return false;
-    if (!enabled) return true;
-    return packForGame(game) == null || plusActive;
+    return packForGame(game) == null || fullAccess;
   }
 
   bool canWatch(CartoonModel cartoon) =>
-      titleEligible(cartoon) &&
-      (isFreeCartoon(cartoon) || plusActive || !enabled);
+      titleEligible(cartoon) && (isFreeCartoon(cartoon) || fullAccess);
 
   bool owns(PlusProduct product) =>
       product.id == PlusProduct.lifetime.id && plusActive;
@@ -59,7 +63,8 @@ class MonetizationState {
           String? message,
           bool clearMessage = false,
           bool? busy,
-          bool? checkoutAllowed}) =>
+          bool? checkoutAllowed,
+          bool? previewUnlocked}) =>
       MonetizationState(
           enabled: enabled,
           phase: phase ?? this.phase,
@@ -69,7 +74,8 @@ class MonetizationState {
           purchasableIds: purchasableIds ?? this.purchasableIds,
           message: clearMessage ? null : message ?? this.message,
           busy: busy ?? this.busy,
-          checkoutAllowed: checkoutAllowed ?? this.checkoutAllowed);
+          checkoutAllowed: checkoutAllowed ?? this.checkoutAllowed,
+          previewUnlocked: previewUnlocked ?? this.previewUnlocked);
 }
 
 final monetizationProvider =
@@ -98,10 +104,35 @@ class MonetizationController extends StateNotifier<MonetizationState> {
   StoreReceipt? _pendingReceipt;
   bool _initialized = false, _running = false;
 
+  static const previewUnlockPrefsKey = 'full_version_preview_unlocked';
+
   Future<void> initialize() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved =
+          !storeRelease && (prefs.getBool(previewUnlockPrefsKey) ?? false);
+      if (mounted && state.previewUnlocked != saved) {
+        state = state.copyWith(previewUnlocked: saved);
+      }
+    } catch (_) {
+      // حافظهٔ محلی هنوز آماده نیست؛ وضعیت پیش‌فرض دسترسی محفوظ می‌ماند.
+    }
     if (_initialized || !state.enabled) return;
     _initialized = true;
     await restore();
+  }
+
+  /// تغییر حالت «پیش‌نمایش نسخهٔ کامل (آزمایشی)» از پشت قفل ریاضی والدین.
+  /// در بستهٔ فروشگاهی (storeRelease) هیچ تغییری اعمال نمی‌شود.
+  Future<void> setPreviewUnlocked(bool value) async {
+    final effective = !storeRelease && value;
+    if (state.previewUnlocked != effective && mounted) {
+      state = state.copyWith(previewUnlocked: effective);
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(previewUnlockPrefsKey, effective);
+    } catch (_) {}
   }
 
   void _apply(VerifiedSnapshot grant) {

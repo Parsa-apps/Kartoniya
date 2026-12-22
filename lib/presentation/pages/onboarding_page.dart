@@ -55,7 +55,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       overlayMascot: false,
       title: 'هر روز یک ماجرای تازه',
       description:
-          'سلام! من پندو هستم، دوست و راهنمای کارتونیا. بیا با هم کارتون‌های رنگی و قصه‌های تازه رو پیدا کنیم!',
+          'سلام! من پیشی کوچولو هستم، دوست و راهنمای کارتونیا. بیا با هم کارتون‌های رنگی و قصه‌های تازه رو پیدا کنیم!',
       color: AppColors.sky,
     ),
     _OnboardingData(
@@ -345,7 +345,7 @@ class _OnboardingHero extends StatelessWidget {
                   child: PreRenderedFlak(
                     width: height * (item.showGuide ? .54 : .74),
                     height: height * (item.showGuide ? .83 : 1.02),
-                    semanticLabel: 'پندو، شخصیت کارتونیا',
+                    semanticLabel: 'پیشی کوچولو، شخصیت کارتونیا',
                   ),
                 ),
               if (item.showGuide)

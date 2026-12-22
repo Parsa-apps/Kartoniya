@@ -16,26 +16,21 @@ class PlusProduct {
   final OfflinePack? pack;
   static const lifetime = PlusProduct(
       'kartoniya_plus_lifetime',
-      'بستهٔ تکمیلی بازی‌ها',
-      'یک‌بار پرداخت برای دسترسی دائمی به بستهٔ انتخابی، بدون تمدید یا هزینهٔ دوره‌ای.',
+      'نسخهٔ کامل کارتونیا',
+      'یک‌بار برای همیشه؛ دسترسی دائمی به ۱۰۳ کارتون و ۱۰۰ بازی، بدون تمدید یا هزینهٔ دوره‌ای.',
       PlusProductKind.offlinePack,
       pack: OfflinePack.lifetime);
   static const all = [lifetime];
   static PlusProduct? lookup(String id) => id == lifetime.id ? lifetime : null;
 }
 
-/// The basic tier has a balanced selection across all 15 original game tabs.
+/// بخش رایگان ۲۰٪ از بازی‌ها است (۲۰ بازی متنوع از هر ۱۵ دسته);
 /// No videos or parental controls are part of this entitlement boundary.
 const basicGameIds = <String>{
   'memory_classic',
-  'memory_animals',
-  'memory_toddler',
-  'puzzle_slide_3',
   'puzzle_jigsaw_2',
   'difference_forest',
-  'difference_sea',
   'hidden_room',
-  'hidden_beach',
   'focus_odd_one',
   'focus_find_star',
   'shadow_animals',
@@ -85,9 +80,10 @@ const basicCartoonIds = <String>{
   'pending_016',
 };
 
+/// کارتون‌های نسخهٔ عمومی از مخزن `releaseFree` صریح دارند؛ ۲۱ عنوان رایگان
+/// (حدود ۲۰٪) و ۸۲ عنوان دیگر (حدود ۸۰٪) در «نسخهٔ کامل کارتونیا» هستند.
 bool isFreeCartoon(CartoonModel cartoon) =>
-    cartoon.releaseFree ??
-    (!storeRelease && basicCartoonIds.contains(cartoon.id));
+    cartoon.releaseFree ?? basicCartoonIds.contains(cartoon.id);
 
 bool _isPlayableAparatEpisode(EpisodeModel e) =>
     e.isActive && e.aparatVideoHash != null;

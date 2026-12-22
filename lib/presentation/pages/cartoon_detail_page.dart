@@ -104,7 +104,7 @@ class CartoonDetailPage extends ConsumerWidget {
                       child: PreRenderedFlak(
                         width: 72,
                         height: 88,
-                        semanticLabel: 'پندو، راهنمای کارتونیا',
+                        semanticLabel: 'پیشی کوچولو، راهنمای کارتونیا',
                       ),
                     ),
                   ),

@@ -8,6 +8,7 @@ import 'package:kartoniya/presentation/pages/home_page.dart';
 import 'package:kartoniya/presentation/pages/onboarding_page.dart';
 import 'package:kartoniya/presentation/pages/popular_page.dart';
 import 'package:kartoniya/presentation/pages/profile_page.dart';
+import 'package:kartoniya/presentation/pages/search_page.dart';
 import 'package:kartoniya/presentation/pages/settings_page.dart';
 import 'package:kartoniya/presentation/widgets/cartoon_nav_icon.dart';
 import 'package:kartoniya/presentation/pages/splash_page.dart';
@@ -84,8 +85,14 @@ void main() {
         CartoonNavKind.popular,
         CartoonNavKind.categories,
         CartoonNavKind.favorite,
-        CartoonNavKind.search,
       ]);
+      expect(
+        find.descendant(
+          of: find.byType(KartoniyaNavBar),
+          matching: find.byIcon(Icons.person_outline_rounded),
+        ),
+        findsOneWidget,
+      );
       expect(navIcons.every((icon) => icon.size >= 34), isTrue);
       expect(
           find.descendant(
@@ -129,7 +136,6 @@ void main() {
       for (final (label, index) in [
         ('محبوب‌ها را ببین', 1),
         ('دسته‌ها را ببین', 2),
-        ('کارتون پیدا کن', 4),
         ('دلخواه‌هایم', 3),
       ]) {
         await selectGuide(label);
@@ -144,6 +150,12 @@ void main() {
         expect(tester.takeException(), isNull);
         await returnHome();
       }
+      await selectGuide('کارتون پیدا کن');
+      expect(find.byType(SearchPage).hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('بازگشت'));
+      await frames(tester);
+      expect(find.byType(SearchPage).hitTestable(), findsNothing);
       await selectGuide('پروفایل و تنظیمات');
       expect(find.byType(ProfilePage), findsOneWidget);
       final settings = find.text('تنظیمات والدین');

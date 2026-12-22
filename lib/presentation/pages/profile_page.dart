@@ -18,7 +18,9 @@ import 'settings_page.dart';
 
 /// فضای والدین بدون درخواست نام والد؛ پروفایل کودک مستقل و محلی است.
 class ProfilePage extends ConsumerWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({this.embedded = false, super.key});
+
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,13 +30,17 @@ class ProfilePage extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
 
     return Scaffold(
-      backgroundColor: context.pageBackground,
-      appBar: AppBar(
-          title: const Text('پروفایل و تنظیمات'),
-          leading: IconButton(
-              tooltip: 'بازگشت به خانه',
-              icon: const Icon(Icons.arrow_forward_rounded),
-              onPressed: () => Navigator.of(context).maybePop())),
+      backgroundColor: embedded ? Colors.transparent : context.pageBackground,
+      appBar: embedded
+          ? null
+          : AppBar(
+              title: const Text('پروفایل و تنظیمات'),
+              leading: IconButton(
+                tooltip: 'بازگشت به خانه',
+                icon: const Icon(Icons.arrow_forward_rounded),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
       body: SafeArea(
         top: false,
         child: Center(
@@ -42,7 +48,21 @@ class ProfilePage extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: 680),
             child: CustomScrollView(
               physics: const BouncingScrollPhysics(),
+              padding: embedded ? const EdgeInsets.only(bottom: 116) : null,
               slivers: [
+                if (embedded)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                      child: Text(
+                        'پروفایل و تنظیمات',
+                        textAlign: TextAlign.right,
+                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w900,
+                            ),
+                      ),
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),

@@ -445,7 +445,7 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// صفحهٔ شروع جست‌وجو: پیشنهادهای واقعی کاتالوگ + دعوت پندو.
+/// صفحهٔ شروع جست‌وجو: پیشنهادهای واقعی کاتالوگ + دعوت پیشی کوچولو.
 class _SearchLanding extends StatelessWidget {
   const _SearchLanding({
     required this.catalogue,
@@ -632,7 +632,7 @@ class _FelakSearchPrompt extends StatelessWidget {
         child: Row(
           children: [
             // خود شخصیت (لایه‌ای) به‌جای عکس ثابت: در صفحهٔ جست‌وجو هم
-            // پندو زنده و هم‌هویت با بقیهٔ برنامه دیده می‌شود. لمس خودش
+            // پیشی کوچولو زنده و هم‌هویت با بقیهٔ برنامه دیده می‌شود. لمس خودش
             // هم همان «برو به جست‌وجو» را اجرا می‌کند تا هیچ لمسی بی‌پاسخ
             // نماند؛ کارتِ پشتش هم همین اکشن را دارد.
             SizedBox(
@@ -644,7 +644,7 @@ class _FelakSearchPrompt extends StatelessWidget {
                 float: false,
                 greet: true,
                 onTap: onTap,
-                semanticLabel: 'از پندو بپرس و جست‌وجو کن',
+                semanticLabel: 'از پیشی کوچولو بپرس و جست‌وجو کن',
               ),
             ),
             const SizedBox(width: 12),
@@ -653,7 +653,7 @@ class _FelakSearchPrompt extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'از پندو بپرس',
+                    'از پیشی کوچولو بپرس',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
@@ -661,7 +661,7 @@ class _FelakSearchPrompt extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'نام کارتون یا موضوعی که دوست داری بنویس؛ '
-                    'پندو بهترین نتیجه‌ها را پیدا می‌کند.',
+                    'پیشی کوچولو بهترین نتیجه‌ها را پیدا می‌کند.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: context.secondaryTextColor,
                           height: 1.6,
@@ -821,4 +821,43 @@ class _SearchGridLoading extends StatelessWidget {
       itemBuilder: (_, __) => const ShimmerCard(),
     );
   }
+}
+
+
+/// صفحهٔ جست‌وجو که با `MaterialPageRoute` روی صفحهٔ فعلی قرار می‌گیرد.
+/// عنوان AppBar «جست‌وجوی کارتون» است تا دوبار متن «جست‌وجو» روی هم نیاید.
+class SearchRoutePage extends ConsumerStatefulWidget {
+  const SearchRoutePage({super.key});
+
+  @override
+  ConsumerState<SearchRoutePage> createState() => _SearchRoutePageState();
+}
+
+class _SearchRoutePageState extends ConsumerState<SearchRoutePage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(searchFocusRequestProvider.notifier).state++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.pageBackground,
+      appBar: const AppBar(
+        leading: BackButton(tooltip: 'بازگشت'),
+        title: Text('جست‌وجوی کارتون'),
+      ),
+      body: const SafeArea(top: false, child: SearchPage()),
+    );
+  }
+}
+
+Future<void> openCartoonSearch(BuildContext context) async {
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(builder: (_) => const SearchRoutePage()),
+  );
 }
