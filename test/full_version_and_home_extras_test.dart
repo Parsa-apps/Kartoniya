@@ -183,11 +183,16 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    final gamePrefs = await SharedPreferences.getInstance();
 
     final games = await LocalGameRepository().fetchGames();
     final GameModel locked = games.firstWhere((g) => packForGame(g) != null);
 
     await tester.pumpWidget(ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(gamePrefs),
+        monetizationEnabledProvider.overrideWithValue(false),
+      ],
       child: _host(GameDetailPage(game: locked)),
     ));
     await frames(tester, 3);
@@ -356,7 +361,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
 
     // خانه: جعبهٔ شانسی یکی از کارتون‌ها را باز می‌کند.
-    final lucky = find.widgetWithText(OutlinedButton, 'جعبهٔ شانسی');
+    final lucky = find.text('جعبهٔ شانسی');
     await tester.scrollUntilVisible(lucky, 220,
         scrollable: find.descendant(
           of: find.byType(HomePage),

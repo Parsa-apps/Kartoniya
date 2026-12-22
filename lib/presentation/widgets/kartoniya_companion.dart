@@ -261,7 +261,9 @@ class _KartoniyaCompanionState extends State<KartoniyaCompanion>
           ProviderScope.containerOf(context, listen: false)
               .read(selectedCategoryProvider.notifier)
               .state = null;
-        } catch (_) {}
+        } catch (_) {
+      // خطای غیربحرانی نادیده گرفته می‌شود تا اجرای اصلی ادامه یابد.
+    }
         nav.popUntil((route) => route.isFirst);
         kartoniyaShellTab.value = 2;
       case GuideDestination.search:

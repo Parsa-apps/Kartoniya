@@ -72,7 +72,9 @@ class _AparatPlayerState extends State<AparatPlayer>
       await _controller?.runJavaScript(
         'document.querySelectorAll("video,audio").forEach(function(v){v.pause();});',
       );
-    } catch (_) {}
+    } catch (_) {
+      // خطای غیربحرانی نادیده گرفته می‌شود تا اجرای اصلی ادامه یابد.
+    }
   }
 
   @override

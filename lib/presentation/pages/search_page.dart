@@ -847,9 +847,13 @@ class _SearchRoutePageState extends ConsumerState<SearchRoutePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.pageBackground,
-      appBar: const AppBar(
-        leading: BackButton(tooltip: 'بازگشت'),
-        title: Text('جست‌وجوی کارتون'),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'بازگشت',
+          icon: const Icon(Icons.arrow_forward_rounded),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: const Text('جست‌وجوی کارتون'),
       ),
       body: const SafeArea(top: false, child: SearchPage()),
     );

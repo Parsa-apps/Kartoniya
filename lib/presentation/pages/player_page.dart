@@ -1421,4 +1421,92 @@ String _formatDuration(Duration value) {
   return '$minutes:${seconds.toString().padLeft(2, '0')}';
 }
 
+/// قفل نسخهٔ کامل برای کارتون‌هایی که `releaseFree` آن‌ها `false` است.
+///
+/// این صفحه فقط مزیت نسخهٔ کامل را توضیح می‌دهد و مستقیماً به صفحهٔ
+/// `FullVersionPage` می‌برد؛ هیچ کد، ویدئو یا دکمهٔ خرید مستقیم در خودش ندارد
+/// و در لایهٔ زیر آن `WatchBudgetGate` اولویت محدودیت تماشا را حفظ می‌کند.
+class _FullVersionLockView extends StatelessWidget {
+  const _FullVersionLockView({required this.cartoon});
 
+  final CartoonModel cartoon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.pageBackground,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          tooltip: 'بازگشت',
+          icon: const Icon(Icons.arrow_forward_rounded),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(
+          cartoon.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 196,
+                    height: 124,
+                    child: CartoonArtwork(
+                      cartoon: cartoon,
+                      borderRadius: 20,
+                      showPlayAffordance: false,
+                      showTitle: false,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  Text(
+                    'این کارتون در نسخهٔ کامل کارتونیاست',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                        ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'با نسخهٔ کامل کارتونیا می‌توانی همهٔ ۱۰۳ کارتون و ۱۰۰ بازی را یک‌بار برای همیشه داشته باشی.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: context.secondaryTextColor,
+                          height: 1.7,
+                        ),
+                  ),
+                  const SizedBox(height: 26),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const FullVersionPage(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.auto_awesome_rounded),
+                      label: const Text('مشاهدهٔ نسخهٔ کامل'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

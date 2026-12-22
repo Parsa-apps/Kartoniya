@@ -94,11 +94,14 @@ class MascotFeedback {
             controller = VideoPlayerController.asset(asset);
             _controllers[asset] = controller;
           }
+          final initTarget = controller;
           final future = _pendingInit[asset] ??
-              controller.initialize().then((_) async {
+              initTarget.initialize().then((_) async {
                 try {
-                  await controller.setVolume(1.0);
-                } catch (_) {}
+                  await initTarget.setVolume(1.0);
+                } catch (_) {
+                  // اگر تنظیم حجم پلتفرم پشتیبانی نشد، با صدای پیش‌فرض پخش ادامه می‌دهد.
+                }
               });
           _pendingInit[asset] = future;
           try {

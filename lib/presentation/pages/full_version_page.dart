@@ -41,9 +41,13 @@ class FullVersionPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.pageBackground,
-      appBar: const AppBar(
-        title: Text('نسخهٔ کامل کارتونیا'),
-        leading: BackButton(tooltip: 'بازگشت'),
+      appBar: AppBar(
+        title: const Text('نسخهٔ کامل کارتونیا'),
+        leading: IconButton(
+          tooltip: 'بازگشت',
+          icon: const Icon(Icons.arrow_forward_rounded),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
       ),
       body: SafeArea(
         child: ListView(

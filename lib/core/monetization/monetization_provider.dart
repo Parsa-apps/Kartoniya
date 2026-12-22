@@ -132,7 +132,9 @@ class MonetizationController extends StateNotifier<MonetizationState> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(previewUnlockPrefsKey, effective);
-    } catch (_) {}
+    } catch (_) {
+      // خطای غیربحرانی نادیده گرفته می‌شود تا اجرای اصلی ادامه یابد.
+    }
   }
 
   void _apply(VerifiedSnapshot grant) {
