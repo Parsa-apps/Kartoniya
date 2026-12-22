@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- پرداخت درون‌برنامه‌ای رسمی از طریق برنامهٔ مایکت روی دستگاه کاربر -->
     <uses-permission android:name="ir.mservices.market.BILLING" />
+    <!-- برای دیده‌شدن بستهٔ مایکت در اندروید ۱۱ (targetSdk 34) -->
     <queries>
         <package android:name="ir.mservices.market" />
         <intent>

@@ -278,15 +278,21 @@ class MonetizationController extends StateNotifier<MonetizationState> {
         phase: BillingPhase.loading,
         checkoutAllowed: false,
         clearMessage: true);
+    var localMode = false;
     try {
       _config = await _gateway.configuration();
       if (!mounted) return;
       if (_config == null) throw const FormatException('Store not configured');
+      localMode = _config!.localReceiptVerification;
       state = state.copyWith(store: _config!.store);
       final cached = await _gateway.cachedPacks();
       if (!mounted) return;
       // Restore the previously verified permanent entitlement.
       _apply(VerifiedSnapshot(packIds: cached.packIds));
+      if (localMode) {
+        await _syncLocalInventory();
+        return;
+      }
       await _refresh();
       try {
         final offers = await _gateway.offers();
@@ -303,10 +309,14 @@ class MonetizationController extends StateNotifier<MonetizationState> {
     } catch (_) {
       if (mounted) {
         state = state.copyWith(
-            phase: BillingPhase.unavailable,
-            checkoutAllowed: false,
-            message:
-                'اتصال امن به فروشگاه یا سرویس تأیید برقرار نشد. خرید جدید فعال نیست.');
+            phase: state.plusActive ? BillingPhase.ready : BillingPhase.unavailable,
+            checkoutAllowed: localMode && !state.plusActive,
+            message: state.plusActive
+                ? null
+                : (localMode
+                    ? 'اتصال به برنامهٔ مایکت برقرار نشد. لطفاً اتصال اینترنت و نصب برنامهٔ رسمی مایکت را بررسی کنید.'
+                    : 'اتصال امن به فروشگاه یا سرویس تأیید برقرار نشد. خرید جدید فعال نیست.'),
+            clearMessage: state.plusActive);
       }
     } finally {
       _running = false;
@@ -314,16 +324,162 @@ class MonetizationController extends StateNotifier<MonetizationState> {
     }
   }
 
+  /// Local Myket mode: `inventory()` returns ONLY receipts whose SHA1withRSA
+  /// signature was verified natively with Myket's Public RSA Key (and Kotlin
+  /// persists them for offline launches). Full snapshot replaces packIds so
+  /// refunded/non-owned items are revoked when online; on offline failure the
+  /// already verified local entitlement from `cachedPacks()` is preserved.
+  Future<void> _syncLocalInventory({String? extraProductId}) async {
+    try {
+      final receipts = await _gateway.inventory();
+      if (!mounted) return;
+      final owned = <String>{
+        ...receipts.map((r) => r.productId),
+        if (extraProductId != null) extraProductId,
+      }.intersection({PlusProduct.lifetime.id});
+      state = state.copyWith(
+          packIds: Set.unmodifiable(owned),
+          purchasableIds: Set.unmodifiable(
+              PlusProduct.all.map((p) => p.id).where((id) => !owned.contains(id))),
+          phase: BillingPhase.ready,
+          checkoutAllowed: owned.isEmpty);
+    } catch (_) {
+      if (!mounted) return;
+      state = state.copyWith(
+          phase: BillingPhase.ready,
+          checkoutAllowed: !state.plusActive,
+          clearMessage: true);
+    }
+    await refreshOffers();
+  }
+
+  /// Loads fresh formatted prices from Myket's getSkuDetails without blocking UI.
+  Future<void> refreshOffers() async {
+    if (!state.enabled) return;
+    try {
+      final offers = await _gateway.offers();
+      if (!mounted) return;
+      state = state.copyWith(offers: List.unmodifiable(offers));
+    } catch (_) {
+      // Keep last known/fallback label when price lookup is offline.
+    }
+  }
+
   Future<void> buy(String sku) async {
+    if (!state.enabled || _running) return;
+    final product = PlusProduct.lookup(sku);
+    if (product == null) return;
+    final cfg = _config ?? await _gateway.configuration();
+    if (!mounted || cfg == null || !state.enabled || _running) return;
+    if (cfg.localReceiptVerification) {
+      _config = cfg;
+      await _buyWithLocalReceipts(product);
+    } else {
+      _config = cfg;
+      await _buyWithServerGrant(product);
+    }
+  }
+
+  Future<void> _buyWithLocalReceipts(PlusProduct product) async {
+    if (product.id != PlusProduct.lifetime.id) return;
+    if (state.plusActive) {
+      state = state.copyWith(
+          message: 'نسخهٔ کامل قبلاً برای شما خریداری شده و فعال است.');
+      return;
+    }
+    _running = true;
+    state = state.copyWith(
+        busy: true,
+        phase: BillingPhase.loading,
+        clearMessage: true);
+    try {
+      final result = await _gateway.purchase(product);
+      if (!mounted) return;
+      if (result.kind == CheckoutResultKind.cancelled) {
+        state = state.copyWith(
+            phase: BillingPhase.ready,
+            checkoutAllowed: true,
+            message: 'خرید لغو شد.');
+        return;
+      }
+      if (result.kind == CheckoutResultKind.alreadyOwned) {
+        await _syncLocalInventory();
+        if (mounted) {
+          state = state.copyWith(
+              phase: BillingPhase.ready,
+              checkoutAllowed: !state.plusActive,
+              message: state.plusActive
+                  ? 'شما قبلاً نسخهٔ کامل را خریده‌اید؛ دسترسی دائمی برای شما فعال شد.'
+                  : 'خرید قبلی در مایکت دیده شد ولی هنوز همگام نشده؛ «بازگردانی خرید» را بزنید.');
+        }
+        return;
+      }
+      final receipt = result.receipt;
+      if (receipt == null || receipt.productId != PlusProduct.lifetime.id) {
+        throw const BillingFlowException('invalid_receipt');
+      }
+      // Verified Myket receipt (RSA signature checked natively): unlock now.
+      state = state.copyWith(
+          packIds: const {PlusProduct.lifetime.id},
+          purchasableIds: const {},
+          phase: BillingPhase.ready,
+          checkoutAllowed: false,
+          message: 'پرداخت تأیید شد؛ نسخهٔ کامل برای همیشه فعال شد!');
+      try {
+        final inv = await _gateway.inventory();
+        if (mounted) {
+          // Extra verified receipt returned by getBuyIntent still counts for
+          // this transaction even if Myket's cache lags behind by milliseconds.
+          final owned = {...inv.map((r) => r.productId), receipt.productId}
+              .intersection({PlusProduct.lifetime.id});
+          state = state.copyWith(packIds: Set.unmodifiable(owned));
+        }
+      } catch (_) {
+        // Never revoke a freshly verified purchase on a post-checkout hiccup.
+      }
+    } catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(
+          phase: BillingPhase.ready,
+          checkoutAllowed: !state.plusActive,
+          message: state.plusActive
+              ? 'نسخهٔ کامل برای شما فعال است.'
+              : _localErrorMessage(e));
+    } finally {
+      _running = false;
+      if (mounted) state = state.copyWith(busy: false);
+    }
+  }
+
+  String _localErrorMessage(Object error) {
+    final code = error is BillingFlowException ? error.code : '';
+    switch (code) {
+      case 'store_4':
+        return 'محصول «نسخهٔ کامل» هنوز در بخش محصولات درون‌برنامه‌ای مایکت فعال نشده است. لطفاً کمی بعد دوباره امتحان کنید.';
+      case 'store_3':
+        return 'پرداخت درون‌برنامه‌ای در دسترس نیست. لطفاً از نصب و به‌روز بودن برنامهٔ رسمی مایکت و اتصال اینترنت مطمئن شوید.';
+      case 'store_5':
+        return 'اطلاعات خرید در فروشگاه معتبر نیست؛ لطفاً نسخهٔ رسمی کارتونیا را از مایکت دریافت کنید.';
+      case 'store_6':
+        return 'ارتباط با سرور مایکت برقرار نشد. لطفاً اینترنت دستگاه را بررسی کرده و دوباره امتحان کنید.';
+      case 'timeout':
+        return 'پاسخ مایکت بیش از حد معمول طول کشید. اگر پرداختی کرده‌اید دوباره پرداخت نکنید و «بازگردانی خرید» را بزنید.';
+      case 'busy':
+        return 'یک عملیات خرید دیگر در جریان است؛ لطفاً چند لحظه صبر کنید.';
+      default:
+        return 'خرید انجام نشد و مبلغی کسر نشد. لطفاً اتصال اینترنت و برنامهٔ مایکت را بررسی کرده و دوباره امتحان کنید.';
+    }
+  }
+
+  Future<void> _buyWithServerGrant(PlusProduct product) async {
     if (!state.enabled ||
         _running ||
         !state.checkoutAllowed ||
         _config == null) {
       return;
     }
-    final product = PlusProduct.lookup(sku);
-    if (product == null ||
-        !state.purchasableIds.contains(sku) ||
+    final sku = product.id;
+    if (!state.purchasableIds.contains(sku) ||
         state.owns(product) ||
         !state.offers.any((offer) => offer.product.id == sku)) return;
     _running = true;

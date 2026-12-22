@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.util.Base64
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
 import java.security.KeyFactory
@@ -25,6 +26,10 @@ internal object BillingProducts {
 internal typealias BillingPayload = Map<String, Any?>
 internal typealias BillingCallback = (Result<Any?>) -> Unit
 
+/** Carries Myket's official IAB response code up to Dart for clear Persian messages. */
+internal class StoreBillingException(val responseCode: Int, message: String = "Store billing code $responseCode") :
+    Exception(message)
+
 internal interface BillingAdapter {
     fun products(callback: BillingCallback)
     fun inventory(callback: BillingCallback)
@@ -35,9 +40,16 @@ internal interface BillingAdapter {
     fun dispose() = reset()
 }
 
-internal fun rsaPublicKey(base64: String): RSAPublicKey =
-    KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(
-        Base64.decode(base64, Base64.DEFAULT))) as RSAPublicKey
+internal fun rsaPublicKey(base64: String): RSAPublicKey {
+    val clean = base64
+        .replace("-----BEGIN PUBLIC KEY-----", "")
+        .replace("-----END PUBLIC KEY-----", "")
+        .replace(Regex("\\s+"), "")
+    val decoded = Base64.decode(clean, Base64.DEFAULT)
+    val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(decoded)) as RSAPublicKey
+    require(key.modulus.bitLength() >= 1024)
+    return key
+}
 
 internal fun verifyReceiptSignature(json: String, signature: String, merchantKey: String,
                                     algorithm: String = "SHA1withRSA"): Boolean = try {
@@ -48,10 +60,103 @@ internal fun verifyReceiptSignature(json: String, signature: String, merchantKey
 } catch (_: Exception) { false }
 
 /**
- * The only local entitlement cache is a signed server snapshot. It is bound to
- * app package, store and this installation. There is no mutable paid boolean.
- * Permanent signed entitlement survives offline use; no recurring purchases.
+ * Local entitlement cache backed by Myket's cryptographically signed receipts.
+ * Nothing unlocks from a mutable boolean: every stored item must carry Myket's
+ * RSA signature (SHA1withRSA, the exact scheme in Myket's official Security.java)
+ * verified with this app's Public RSA Key from the Myket developer panel, match
+ * this package name, have purchaseState == 0 and a valid lifetime SKU.
  */
+internal class LocalReceiptStore(
+    private val context: Context,
+    private val merchantKeyBase64: String
+) {
+    private val prefs = context.getSharedPreferences("kartoniya_verified_receipts_v1", Context.MODE_PRIVATE)
+
+    init {
+        // Fail fast if key is not a valid RSA public key.
+        rsaPublicKey(merchantKeyBase64)
+    }
+
+    private fun validateReceipt(raw: Any?, sig: Any?): BillingPayload? {
+        if (raw !is String || sig !is String) return null
+        if (raw.length !in 1..16_384 || sig.length !in 1..4096) return null
+        if (!verifyReceiptSignature(raw, sig, merchantKeyBase64)) return null
+        val json = JSONObject(raw)
+        val sku = json.optString("productId")
+        if (sku !in BillingProducts.all) return null
+        if (json.optString("packageName") != context.packageName) return null
+        if (json.optInt("purchaseState", -1) != 0) return null
+        val token = json.optString("purchaseToken").ifBlank { json.optString("token") }
+        if (token.isBlank() || token.length > 4096) return null
+        return mapOf(
+            "sku" to sku,
+            "kind" to BillingProducts.kind(sku),
+            "token" to token,
+            "originalJson" to raw,
+            "signature" to sig
+        )
+    }
+
+    fun verifyList(payloads: List<BillingPayload>): List<BillingPayload> {
+        val out = LinkedHashMap<String, BillingPayload>()
+        for (item in payloads) {
+            val valid = validateReceipt(item["originalJson"], item["signature"]) ?: continue
+            val sku = valid["sku"] as String
+            // Product is non-consumable; at most one active entitlement per SKU.
+            out[sku] = valid
+        }
+        return out.values.toList()
+    }
+
+    private fun readStored(): List<BillingPayload> {
+        val rawText = prefs.getString("receipts", null) ?: return emptyList()
+        val array = try { JSONArray(rawText) } catch (_: Exception) { return emptyList() }
+        val items = mutableListOf<BillingPayload>()
+        for (i in 0 until array.length()) {
+            val obj = array.optJSONObject(i) ?: continue
+            val valid = validateReceipt(obj.optString("j"), obj.optString("s")) ?: continue
+            items.add(valid)
+        }
+        return items
+    }
+
+    private fun writeAll(items: List<BillingPayload>) {
+        val array = JSONArray()
+        for (item in items) {
+            array.put(JSONObject().apply {
+                put("j", item["originalJson"] as String)
+                put("s", item["signature"] as String)
+            })
+        }
+        require(prefs.edit().putString("receipts", array.toString()).commit())
+    }
+
+    /** Successful full getPurchases snapshot is authoritative (handles refunds/online revokes). */
+    fun syncFromInventory(verified: List<BillingPayload>) {
+        writeAll(verified.take(32))
+    }
+
+    /** Fresh verified purchase is added immediately so it survives an instant crash/reboot. */
+    fun addPurchased(verified: List<BillingPayload>) {
+        if (verified.isEmpty()) return
+        val merged = LinkedHashMap<String, BillingPayload>()
+        for (item in readStored() + verified) {
+            merged[item["sku"] as String] = item
+        }
+        writeAll(merged.values.toList().take(32))
+    }
+
+    fun cached(): BillingPayload {
+        val owned = readStored().mapNotNull { it["sku"] as? String }.toSortedSet()
+            .intersect(BillingProducts.packs).toList()
+        return mapOf(
+            "packIds" to owned,
+            "purchasableIds" to emptyList<String>(),
+            "plusValidForSeconds" to 0
+        )
+    }
+}
+
 internal class SignedGrantStore(private val context: Context, private val store: String,
                                 publicKey: String) {
     private val key = rsaPublicKey(publicKey).also { require(it.modulus.bitLength() >= 2048) }
@@ -107,8 +212,6 @@ internal class SignedGrantStore(private val context: Context, private val store:
         require(grant.issued in (now-300_000)..(now+300_000) && grant.fresh > now)
         val existing = preferences.getString("grant",null)?.let { runCatching { decode(it) }.getOrNull() }
         require(existing == null || grant.issued >= existing.issued)
-        // Full snapshot wins: if a pack was refunded, the newer signed grant
-        // removes it. Persistence failure must not expose a new offline grant.
         require(preferences.edit().putString("grant",token).commit())
         return mapOf("packIds" to grant.packs, "purchasableIds" to grant.purchasable,
             "freshValidForSeconds" to ((grant.fresh-now)/1000L).coerceIn(0,600).toInt(),
@@ -127,8 +230,17 @@ internal class BillingBridge(private val context: Context, private val adapter: 
     private var authorizationDeadline = 0L
     private var catalogProducts: Set<String> = emptySet()
     private var timeout: Runnable? = null
-    private val grants: SignedGrantStore? = if(!BuildConfig.DEBUG && BuildConfig.BILLING_ENABLED &&
-        listOf("bazaar","myket").contains(BuildConfig.BILLING_STORE)) runCatching {
+
+    // Myket local RSA-verified receipts: enabled when Myket store adapter + live billing
+    // + a valid Myket per-app Public RSA Key are compiled into this APK.
+    private val localReceipts: LocalReceiptStore? = if (
+        BuildConfig.BILLING_ENABLED &&
+        BuildConfig.BILLING_STORE == "myket" &&
+        BuildConfig.BILLING_MERCHANT_KEY.isNotBlank()
+    ) runCatching { LocalReceiptStore(context, BuildConfig.BILLING_MERCHANT_KEY) }.getOrNull() else null
+
+    private val grants: SignedGrantStore? = if(localReceipts == null && !BuildConfig.DEBUG &&
+        BuildConfig.BILLING_ENABLED && listOf("bazaar","myket").contains(BuildConfig.BILLING_STORE)) runCatching {
         val uri = URI(BuildConfig.BILLING_VERIFIER_URL)
         require(uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null && uri.fragment == null)
         rsaPublicKey(BuildConfig.BILLING_MERCHANT_KEY)
@@ -137,25 +249,32 @@ internal class BillingBridge(private val context: Context, private val adapter: 
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         if (call.method == "configuration") {
-            val enabled = grants != null
-            if (!enabled) result.success(mapOf("enabled" to false))
-            else runCatching {
-                mapOf("enabled" to true, "store" to BuildConfig.BILLING_STORE,
-                    "installationId" to grants!!.installationId, "endpoint" to BuildConfig.BILLING_VERIFIER_URL)
-            }.fold({ result.success(it) }, { result.error("unavailable", "Billing unavailable", null) })
+            when {
+                localReceipts != null -> result.success(mapOf(
+                    "enabled" to true,
+                    "store" to BuildConfig.BILLING_STORE,
+                    "mode" to "local_receipt"
+                ))
+                grants != null -> runCatching {
+                    mapOf("enabled" to true, "store" to BuildConfig.BILLING_STORE,
+                        "installationId" to grants!!.installationId, "endpoint" to BuildConfig.BILLING_VERIFIER_URL)
+                }.fold({ result.success(it) }, { result.error("unavailable", "Billing unavailable", null) })
+                else -> result.success(mapOf("enabled" to false))
+            }
             return
         }
-        if (grants == null || disposed) {
+        if (disposed || (localReceipts == null && grants == null)) {
             result.error("unavailable", "Billing unavailable", null)
             return
         }
         try {
             when(call.method) {
-                "cachedPacks" -> result.success(grants.cached())
+                "cachedPacks" -> result.success(localReceipts?.cached() ?: grants!!.cached())
                 "acceptSignedGrant" -> {
+                    val store = grants ?: run { result.error("unavailable", "Server grants not configured", null); return }
                     require(!busy)
                     val token = call.argument<String>("grant") ?: error("Missing grant")
-                    val verified = grants.accept(token)
+                    val verified = store.accept(token)
                     @Suppress("UNCHECKED_CAST")
                     authorizedProducts = (verified["purchasableIds"] as List<String>).toSet()
                     authorizationDeadline=SystemClock.elapsedRealtime()+((verified["freshValidForSeconds"] as Int)*1000L)
@@ -167,15 +286,40 @@ internal class BillingBridge(private val context: Context, private val adapter: 
                 }
                 "inventory" -> {
                     authorizedProducts = emptySet()
-                    runOperation(result, 25_000, action = adapter::inventory)
+                    val local = localReceipts
+                    runOperation(result, 25_000,
+                        mapSuccess = { data ->
+                            val list = (data as? List<BillingPayload>) ?: emptyList()
+                            if (local != null) {
+                                val verified = local.verifyList(list)
+                                local.syncFromInventory(verified)
+                                verified
+                            } else list
+                        },
+                        action = adapter::inventory)
                 }
                 "purchase" -> {
                     val sku = call.argument<String>("sku") ?: error("Missing sku")
-                    require(sku in BillingProducts.all && sku in authorizedProducts && sku in catalogProducts &&
-                        authorizationDeadline > SystemClock.elapsedRealtime())
-                    // Require a fresh verified inventory before any repeat purchase.
-                    authorizedProducts = emptySet()
-                    runOperation(result, 300_000) { cb -> adapter.purchase(sku, cb) }
+                    val local = localReceipts
+                    if (local != null) {
+                        require(sku in BillingProducts.all)
+                    } else {
+                        require(sku in BillingProducts.all && sku in authorizedProducts && sku in catalogProducts &&
+                            authorizationDeadline > SystemClock.elapsedRealtime())
+                        authorizedProducts = emptySet()
+                    }
+                    runOperation(result, 420_000,
+                        mapSuccess = { data ->
+                            val map = data as? Map<String, Any?> ?: error("Bad purchase payload")
+                            if (local != null && map["status"] == "completed") {
+                                val receiptMap = map["receipt"] as? BillingPayload ?: error("Missing receipt")
+                                val verified = local.verifyList(listOf(receiptMap))
+                                require(verified.isNotEmpty())
+                                local.addPurchased(verified)
+                            }
+                            data
+                        },
+                        action = { cb -> adapter.purchase(sku, cb) })
                 }
                 "openStoreAccount" -> {
                     adapter.openStoreAccount()
@@ -189,7 +333,9 @@ internal class BillingBridge(private val context: Context, private val adapter: 
     }
 
     private fun runOperation(result: MethodChannel.Result, timeoutMs: Long,
-                             captureCatalog: Boolean = false, action: (BillingCallback) -> Unit) {
+                             captureCatalog: Boolean = false,
+                             mapSuccess: (Any?) -> Any? = { it },
+                             action: (BillingCallback) -> Unit) {
         if (busy) {
             result.error("busy","Billing already in progress",null)
             return
@@ -202,14 +348,20 @@ internal class BillingBridge(private val context: Context, private val adapter: 
                 busy = false
                 timeout?.let(handler::removeCallbacks)
                 timeout = null
-                response.fold({ data ->
-                    if(captureCatalog) {
-                        @Suppress("UNCHECKED_CAST")
-                        val entries = data as? List<BillingPayload> ?: emptyList()
-                        catalogProducts = entries.mapNotNull { it["sku"] as? String }.toSet()
+                response.fold({ rawData ->
+                    try {
+                        if(captureCatalog) {
+                            val entries = rawData as? List<BillingPayload> ?: emptyList()
+                            catalogProducts = entries.mapNotNull { it["sku"] as? String }.toSet()
+                        }
+                        result.success(mapSuccess(rawData))
+                    } catch (_: Exception) {
+                        result.error("unavailable","Billing verification failed",null)
                     }
-                    result.success(data)
-                }, { result.error("unavailable","Billing operation failed",null) })
+                }, { err ->
+                    val code = if (err is StoreBillingException) "store_${err.responseCode}" else "unavailable"
+                    result.error(code,"Billing operation failed",null)
+                })
             }
         }
         timeout = Runnable {

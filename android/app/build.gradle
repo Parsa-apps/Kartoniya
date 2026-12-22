@@ -51,10 +51,21 @@ def dartDefines = (project.findProperty('dart-defines') ?: '').toString().split(
 }
 def dartEnabled = dartDefines.contains('KARTONIYA_ENABLE_MONETIZATION=true')
 if (billingEnabled != dartEnabled) throw new GradleException('Native/Dart billing flags must match')
-if (billingEnabled && (!strictReleaseSigning || billingStore == 'qa' ||
-    merchantKey.isEmpty() || grantPublicKey.isEmpty() || !verifierUrl.startsWith('https://') ||
-    (billingStore == 'myket' && !(myketSigner ==~ /(?i)[a-f0-9:]{64,95}/)))) {
-    throw new GradleException('Store billing requires explicit, verified release configuration')
+def normalizedMerchantKey = merchantKey.replaceAll(/\s+/, '')
+def normalizedMyketSigner = myketSigner.replace(':', '').replace(' ', '').trim().toLowerCase()
+if (billingEnabled) {
+    if (billingStore == 'qa' || normalizedMerchantKey.isEmpty()) {
+        throw new GradleException('Store billing requires a real store and merchant public key')
+    }
+    if (billingStore == 'myket') {
+        // Direct Myket IAP v3 (no ad-ID SDK, no external server): receipt RSA
+        // signatures are verified on-device with Myket's per-app public key.
+        if (!(normalizedMyketSigner ==~ /^[a-f0-9]{64}$/)) {
+            throw new GradleException('Myket billing requires a 64-hex KARTONIYA_MYKET_SIGNER_SHA256')
+        }
+    } else if (!strictReleaseSigning || grantPublicKey.isEmpty() || !verifierUrl.startsWith('https://')) {
+        throw new GradleException('Bazaar billing requires explicit verified release configuration')
+    }
 }
 def stringLiteral = { value -> groovy.json.JsonOutput.toJson(value) }
 
@@ -82,6 +93,7 @@ android {
         if (billingStore == 'myket') {
             main.aidl.srcDirs += ['src/billing_myket/aidl']
             release.manifest.srcFile 'src/billing_myket/AndroidManifest.xml'
+            debug.manifest.srcFile 'src/billing_myket/AndroidManifest.xml'
         }
     }
 
@@ -89,10 +101,10 @@ android {
         applicationId "ir.parsaapps.kartoniya"
         buildConfigField 'boolean', 'BILLING_ENABLED', billingEnabled.toString()
         buildConfigField 'String', 'BILLING_STORE', stringLiteral(billingStore)
-        buildConfigField 'String', 'BILLING_MERCHANT_KEY', stringLiteral(merchantKey)
+        buildConfigField 'String', 'BILLING_MERCHANT_KEY', stringLiteral(normalizedMerchantKey)
         buildConfigField 'String', 'BILLING_GRANT_PUBLIC_KEY', stringLiteral(grantPublicKey)
         buildConfigField 'String', 'BILLING_VERIFIER_URL', stringLiteral(verifierUrl)
-        buildConfigField 'String', 'BILLING_MYKET_SIGNER_SHA256', stringLiteral(myketSigner)
+        buildConfigField 'String', 'BILLING_MYKET_SIGNER_SHA256', stringLiteral(normalizedMyketSigner)
         minSdkVersion 21
         targetSdkVersion 34
         versionCode flutterVersionCode.toInteger()

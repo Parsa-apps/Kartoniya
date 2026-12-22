@@ -7,6 +7,11 @@ on:
         description: 'Export APK through GitHub API for restricted clients (no Git history changes)'
         type: boolean
         default: false
+      myket_public_key:
+        description: 'کلید عمومی پرداخت مایکت (X509 RSA، متن عمومی غیرمحرمانه؛ خالی = بیلد استاندارد بدون درگاه زنده)'
+        required: false
+        type: string
+        default: ''
       build_type:
         description: 'نوع بیلد APK'
         type: choice
@@ -108,12 +113,179 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: دریافت اثرانگشت امضای رسمی برنامهٔ مایکت (SHA-256 گواهی امضا)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.myket_public_key != '' }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, re, shutil, subprocess, sys, zipfile
+          import urllib.request
+
+          UA = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'
+          EXPECTED_PKG = 'ir.mservices.market'
+          # Official Myket store app signing certificate SHA-1 (public fact of ir.mservices.market).
+          EXPECTED_SHA1 = '541345f380e3b63f2f99b4c51d2bbb8d1cb7a8b1'
+          hex64 = re.compile(r'^[0-9a-f]{64}$')
+
+          def download(url, dest, headers=None, timeout=45):
+              h = {'User-Agent': UA, 'Accept': '*/*'}
+              if headers:
+                  h.update(headers)
+              req = urllib.request.Request(url, headers=h)
+              with urllib.request.urlopen(req, timeout=timeout) as r:
+                  data = r.read(250 * 1024 * 1024 + 1)
+              if len(data) < 100_000 or data[:2] != b'PK':
+                  raise RuntimeError(f'Not an APK from {url} ({len(data)} bytes, magic={data[:4]!r})')
+              with open(dest, 'wb') as f:
+                  f.write(data)
+              return len(data)
+
+          apk_path = '/tmp/myket.apk'
+          got = None
+          errors = []
+          for url in ('https://myket.ir/dl', 'https://myket.ir/download?direct=1'):
+              try:
+                  size = download(url, apk_path)
+                  print(f'Downloaded Myket APK from {url}: {size} bytes')
+                  got = url
+                  break
+              except Exception as e:
+                  errors.append(f'{url}: {e}')
+                  print('Download attempt failed:', url, e)
+
+          if not got:
+              # Fallback via Myket public API (device authorize + applications uri).
+              import urllib.parse
+              api = 'https://apiserver.myket.ir'
+              common_h = {
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json',
+                  'Myket-Version': '914',
+                  'User-Agent': 'Dalvik/2.1.0 (Linux; U; Android 10; Nokia 7 plus Build/QKQ1)',
+              }
+              for apiver in ('29', '30'):
+                  try:
+                      body = {
+                          'acId': '', 'acKey': '',
+                          'adId': '82d8810f-e83c-46c0-8bf5-080a83d635c6',
+                          'andId': '82ee24cd7aad5173',
+                          'api': apiver, 'brand': 'Nokia',
+                          'cpuAbis': ['armeabi-v7a', 'armeabi'],
+                          'dens': 2.625, 'deviceModel': 'Nokia 7 plus',
+                          'deviceName': 'B2N_sprout', 'deviceType': 'normal', 'dsize': '300',
+                          'hsh': '4e9118e410d75e2ef80aac45357493e397037940',
+                          'imei': '', 'imsi': '', 'manufacturer': 'HMD Global',
+                          'product': 'Onyx_00WW',
+                          'supportedAbis': ['arm64-v8a', 'armeabi-v7a', 'armeabi'],
+                          'uuid': '235f746f-3a40-44b7-97b4-01cac934df6d',
+                      }
+                      req = urllib.request.Request(
+                          api + '/v1/devices/authorize/',
+                          data=json.dumps(body).encode(), headers=common_h, method='POST')
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          tok = json.loads(r.read().decode())['token']
+                      ah = dict(common_h, Authorization=tok)
+                      # Find package version and candidate file URLs.
+                      candidates = []
+                      for ep in (f'{api}/v2/applications/{EXPECTED_PKG}/', f'{api}/v1/applications/{EXPECTED_PKG}/'):
+                          try:
+                              req2 = urllib.request.Request(ep, headers=ah)
+                              with urllib.request.urlopen(req2, timeout=30) as r:
+                                  info = json.loads(r.read().decode())
+                              blob = json.dumps(info)
+                              candidates += re.findall(r'https://[^"\\\s]+\.apk[^"\\\s]*', blob)
+                              vc = info.get('versionCode') or info.get('version') or info.get('appVersionCode') or '12000'
+                              q = urllib.parse.urlencode({
+                                  'action': 'start', 'requestedVersion': str(vc),
+                                  'fileType': 'App', 'lang': 'fa'})
+                              u1 = f'{api}/v1/applications/{urllib.parse.quote(EXPECTED_PKG)}/uri/?{q}'
+                              req3 = urllib.request.Request(u1, headers=ah)
+                              with urllib.request.urlopen(req3, timeout=30) as r:
+                                  ud = json.loads(r.read().decode())
+                              for s in ud.get('uriServers', []):
+                                  base = s if s.endswith('/') else s + '/'
+                                  rel = str(ud.get('uriPath', '')).lstrip('/')
+                                  candidates.append(urllib.parse.urljoin(base, rel))
+                          except Exception as ee:
+                              errors.append(f'{ep}: {ee}')
+                      for u in candidates:
+                          u = u.replace(' ', '%20')
+                          try:
+                              size = download(u, apk_path, headers=ah, timeout=120)
+                              print(f'Downloaded Myket APK from API URL: {u} ({size} bytes)')
+                              got = u
+                              break
+                          except Exception as ee:
+                              errors.append(f'dl {u}: {ee}')
+                  except Exception as ee:
+                      errors.append(f'api {apiver}: {ee}')
+                  if got:
+                      break
+
+          if not got:
+              print('All Myket APK download attempts failed:')
+              for e in errors:
+                  print(' -', e)
+              sys.exit(1)
+
+          with zipfile.ZipFile(apk_path) as z:
+              assert 'AndroidManifest.xml' in z.namelist(), 'Invalid APK zip'
+
+          def find_tool(name):
+              sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT') or '/usr/local/lib/android/sdk'
+              bt = os.path.join(sdk, 'build-tools')
+              found = []
+              if os.path.isdir(bt):
+                  for ver in sorted(os.listdir(bt), reverse=True):
+                      p = os.path.join(bt, ver, name)
+                      if os.path.isfile(p) and os.access(p, os.X_OK):
+                          found.append(p)
+              w = shutil.which(name)
+              if w and w not in found:
+                  found.append(w)
+              if not found:
+                  raise RuntimeError(f'Tool not found: {name}')
+              return found[0]
+
+          aapt = find_tool('aapt')
+          badging = subprocess.run([aapt, 'dump', 'badging', apk_path],
+                                   capture_output=True, text=True, check=True).stdout
+          first = badging.splitlines()[0] if badging else ''
+          print('Myket APK badging first line:', first)
+          assert f"name='{EXPECTED_PKG}'" in first, f'Wrong package: {first}'
+
+          apksigner = find_tool('apksigner')
+          certs = subprocess.run([apksigner, 'verify', '--print-certs', apk_path],
+                                 capture_output=True, text=True, check=True).stdout
+          print('Myket APK signer certs:\n' + certs)
+          sha1s = re.findall(r'SHA-1 digest:\s*([0-9a-fA-F:]+)', certs)
+          sha256s = re.findall(r'SHA-256 digest:\s*([0-9a-fA-F:]+)', certs)
+          clean_sha1s = [x.replace(':', '').lower() for x in sha1s]
+          clean_sha256s = [x.replace(':', '').lower() for x in sha256s]
+          assert EXPECTED_SHA1 in clean_sha1s, f'Myket cert SHA-1 mismatch! got {clean_sha1s}'
+          target_sha256 = clean_sha256s[clean_sha1s.index(EXPECTED_SHA1)] if clean_sha1s.index(EXPECTED_SHA1) < len(clean_sha256s) else ''
+          assert hex64.match(target_sha256), f'Invalid SHA-256: {target_sha256}'
+          print('Verified official Myket signer SHA-256:', target_sha256)
+          with open(os.environ['GITHUB_ENV'], 'a') as envf:
+              envf.write(f'KARTONIYA_MYKET_SIGNER_SHA256={target_sha256}\n')
+          PYEOF
+
       - name: بیلد release APK (تفکیک ABI)
         if: ${{ github.event.inputs.build_type != 'debug' }}
+        env:
+          KARTONIYA_BILLING_STORE: ${{ inputs.myket_public_key != '' && 'myket' || 'qa' }}
+          KARTONIYA_ENABLE_LIVE_BILLING: ${{ inputs.myket_public_key != '' && 'true' || 'false' }}
+          KARTONIYA_BILLING_MERCHANT_KEY: ${{ inputs.myket_public_key }}
         run: |
           set -o pipefail
-          flutter build apk --release 2>&1 | tee /tmp/flutter-build.log
-          flutter build apk --release --split-per-abi 2>&1 | tee -a /tmp/flutter-build.log
+          EXTRA_DEFINES=()
+          if [[ "$KARTONIYA_ENABLE_LIVE_BILLING" == "true" ]]; then
+            EXTRA_DEFINES+=("--dart-define=KARTONIYA_ENABLE_MONETIZATION=true")
+            echo "Building Myket IAP release (monetization enabled, local RSA receipt verification)."
+          else
+            echo "Building standard release (live billing disabled)."
+          fi
+          flutter build apk --release "${EXTRA_DEFINES[@]}" 2>&1 | tee /tmp/flutter-build.log
+          flutter build apk --release --split-per-abi "${EXTRA_DEFINES[@]}" 2>&1 | tee -a /tmp/flutter-build.log
 
       - name: بیلد debug APK
         if: ${{ github.event.inputs.build_type == 'debug' || github.event.inputs.build_type == 'both' }}
@@ -141,21 +313,45 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: بررسی متادیتای release APK (غیربازدارنده)
+      - name: بررسی متادیتای release APK و مانیفست نسخهٔ خرید درون‌برنامه‌ای مایکت
         if: ${{ github.event.inputs.build_type != 'debug' }}
-        continue-on-error: true
         run: |
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          APK="build/app/outputs/flutter-apk/app-release.apk"
           {
             echo "=== APK FILE ==="
-            ls -lh build/app/outputs/flutter-apk/app-release.apk
-            sha256sum build/app/outputs/flutter-apk/app-release.apk
+            ls -lh "$APK"
+            sha256sum "$APK"
             echo "=== BADGING ==="
-            "$AAPT" dump badging build/app/outputs/flutter-apk/app-release.apk | head -20
+            "$AAPT" dump badging "$APK" | head -30
             echo "=== PERMISSIONS ==="
-            "$AAPT" dump permissions build/app/outputs/flutter-apk/app-release.apk
-          } > /tmp/aapt-info.txt 2>&1 || true
+            "$AAPT" dump permissions "$APK"
+            echo "=== XMLTREE HEAD ==="
+            "$AAPT" dump xmltree "$APK" AndroidManifest.xml | head -160
+          } > /tmp/aapt-info.txt 2>&1
           cat /tmp/aapt-info.txt
+          if [[ "${{ inputs.myket_public_key != '' }}" == "true" ]]; then
+            python3 - <<'PYEOF'
+          import pathlib
+          t = pathlib.Path('/tmp/aapt-info.txt').read_text(errors='replace')
+          required = [
+              "name='ir.parsaapps.kartoniya'",
+              "versionCode='19'",
+              "versionName='2.2.1'",
+              'ir.mservices.market.BILLING',
+              'android.permission.INTERNET',
+              'MainActivity',
+          ]
+          for needle in required:
+              assert needle in t, f'Missing in release APK manifest/badging: {needle}'
+          assert 'کارتونیا' in t, 'App label missing in merged manifest'
+          import re as _re
+          assert _re.search(r'allowBackup[^\n]*\)0x0', t), 'allowBackup must be false (0x0)'
+          for forbidden in ('AD_ID', 'ads-identifier', 'com.android.vending.billing.InAppBillingService.BIND'):
+              assert forbidden not in t, f'Forbidden permission/service found: {forbidden}'
+          print('Myket IAP manifest & version checks PASSED.')
+          PYEOF
+          fi
 
       - name: API delivery for restricted clients
         # کلاینت‌های محدود (بدون دسترسی به دامنهٔ blob/artifact) فایل APK را از

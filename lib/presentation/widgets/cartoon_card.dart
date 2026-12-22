@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/models/cartoon_model.dart';
 import '../../core/monetization/catalog.dart';
+import '../../core/monetization/monetization_provider.dart';
 import '../../domain/cartoon_popularity.dart';
 import '../../data/models/content_source.dart';
 import '../../data/providers/cartoons_provider.dart';
@@ -47,7 +48,11 @@ class CartoonCard extends ConsumerWidget {
     final int? views = publicViews(cartoon);
     final viewCount = views ?? 0;
     final hasViews = viewCount > 0;
-    final accessLabel = isFreeCartoon(cartoon) ? 'رایگان' : 'نسخهٔ کامل';
+    final hasFullAccess =
+        ref.watch(monetizationProvider.select((m) => m.fullAccess));
+    final accessLabel = isFreeCartoon(cartoon) || hasFullAccess
+        ? 'رایگان'
+        : 'نسخهٔ کامل';
     final progress =
         showProgress ? _maxProgress(ref.watch(watchHistoryProvider)) : 0.0;
 
@@ -138,7 +143,7 @@ class CartoonCard extends ConsumerWidget {
                                 ),
                               ),
                             )
-                          : isFreeCartoon(cartoon)
+                          : isFreeCartoon(cartoon) || hasFullAccess
                               ? Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 5),
@@ -158,9 +163,9 @@ class CartoonCard extends ConsumerWidget {
                                       ),
                                     ],
                                   ),
-                                  child: const Text(
-                                    'رایگان',
-                                    style: TextStyle(
+                                  child: Text(
+                                    isFreeCartoon(cartoon) ? 'رایگان' : 'فعال',
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,

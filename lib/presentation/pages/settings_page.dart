@@ -14,6 +14,7 @@ import '../widgets/kartoniya_story_banner.dart';
 import '../../core/monetization/catalog.dart';
 import '../../core/monetization/monetization_provider.dart';
 import '../widgets/parental_lock.dart';
+import 'full_version_page.dart';
 
 /// تنظیمات والدین: ظاهر، بازخورد لمسی، پخش و داده‌های محلی.
 /// عملیات حساس
@@ -190,6 +191,24 @@ class SettingsPage extends ConsumerWidget {
                 if (!storeRelease) ...[
                   const SizedBox(height: 24),
                   const _SectionLabel(label: 'نسخهٔ کامل'),
+                  const SizedBox(height: 10),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.workspace_premium_rounded),
+                      title: const Text('نسخهٔ کامل کارتونیا'),
+                      subtitle: Text(
+                        ref.watch(monetizationProvider).plusActive
+                            ? 'نسخهٔ کامل برای شما فعال است (هر ۱۰۳ کارتون باز هستند)'
+                            : 'باز کردن دائمی ۸۲ کارتون کامل با خرید درون‌برنامه‌ای مایکت',
+                      ),
+                      trailing: const Icon(Icons.chevron_left_rounded),
+                      onTap: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const FullVersionPage(),
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   Card(
                     child: SwitchListTile(

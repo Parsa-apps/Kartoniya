@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/monetization/catalog.dart';
 import '../../core/monetization/monetization_provider.dart';
 import '../../core/services/kartoniya_store_launcher.dart';
 import '../../core/theme/app_colors.dart';
@@ -10,10 +11,10 @@ import '../../core/theme/app_theme.dart';
 /// صفحهٔ «نسخهٔ کامل کارتونیا» (فقط کارتون‌ها).
 ///
 /// دسترسی یک‌بار برای همیشه به هر ۱۰۳ کارتون (۲۱ رایگان + ۸۲ کامل) می‌دهد.
-/// دکمهٔ اصلی کاربر را به صفحهٔ رسمی «کارتونیا» در مایکت می‌برد
-/// (`ir.parsaapps.kartoniya`، قیمت ۲۰ هزار تومان برای دسترسی دائمی) و خودِ برنامه
-/// هیچ پرداختی را درون دستگاه انجام نمی‌دهد. «بازگردانی خرید» هم فقط زمانی درگاه
-/// خدمات فروشگاه فعال است (`m.enabled`) آن را فراخوانی می‌کند.
+/// در بستهٔ رسمی مایکت (`m.enabled == true`) خرید ۲۰ هزار تومانی با «پرداخت
+/// درون‌برنامه‌ای رسمی مایکت» در خودِ برنامه انجام می‌شود و پس از تأیید امضای
+/// رسید، قفل‌ها بلافاصله برای همیشه باز می‌شوند. فقط در بسته‌هایی که پرداخت
+/// درون‌برنامه‌ای در آن‌ها فعال نیست، دکمهٔ اصلی به صفحهٔ برنامه در مایکت می‌برد.
 class FullVersionPage extends ConsumerStatefulWidget {
   const FullVersionPage({super.key, this.storeLauncher});
 
@@ -35,6 +36,12 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
       duration: const Duration(milliseconds: 1800),
       value: 0,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ref.read(monetizationProvider).enabled) {
+        ref.read(monetizationProvider.notifier).refreshOffers();
+      }
+    });
   }
 
   @override
@@ -46,6 +53,24 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
       }
     } else if (!context.motion.enabled) {
       _neonController.value = 1;
+    }
+  }
+
+  Future<void> _buyWithMyketIap(BuildContext context) async {
+    await ref.read(monetizationProvider.notifier).buy(PlusProduct.lifetime.id);
+    if (!context.mounted) return;
+    final after = ref.read(monetizationProvider);
+    if (after.plusActive) {
+      _showMessage(
+        context,
+        'تبریک! خرید شما تأیید شد و هر ۱۰۳ کارتون برای همیشه برای شما فعال شد.',
+      );
+    } else {
+      _showMessage(
+        context,
+        after.message ??
+            'خرید انجام نشد. لطفاً اتصال اینترنت و برنامهٔ رسمی مایکت را بررسی کرده و دوباره تلاش کنید.',
+      );
     }
   }
 
@@ -98,10 +123,11 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
     final after = ref.read(monetizationProvider);
     _showMessage(
       context,
-      after.message ??
-          (after.fullAccess
-              ? 'خرید شما با موفقیت بازگردانی شد.'
-              : 'خریدی برای بازگردانی پیدا نشد.'),
+      after.plusActive
+          ? 'خرید شما با موفقیت بازیابی شد و نسخهٔ کامل فعال است.'
+          : (after.phase == BillingPhase.unavailable
+              ? 'اتصال به برنامهٔ مایکت برقرار نشد. لطفاً از نصب مایکت و وصل بودن اینترنت مطمئن شوید.'
+              : 'خریدی برای بازگردانی در حساب مایکت شما پیدا نشد.'),
     );
   }
 
@@ -109,6 +135,14 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
   Widget build(BuildContext context) {
     final m = ref.watch(monetizationProvider);
     final dark = context.isDarkMode;
+    String? storePrice;
+    for (final offer in m.offers) {
+      if (offer.product.id == PlusProduct.lifetime.id &&
+          offer.formattedPrice.trim().isNotEmpty) {
+        storePrice = offer.formattedPrice.trim();
+        break;
+      }
+    }
     return Scaffold(
       backgroundColor: context.pageBackground,
       appBar: AppBar(
@@ -195,13 +229,26 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
                       );
                     },
                     child: _PriceCard(
-                      onPressed: () => _openMyket(context),
+                      onPressed: (m.busy || m.plusActive)
+                          ? null
+                          : (m.enabled
+                              ? () => _buyWithMyketIap(context)
+                              : () => _openMyket(context)),
                       neonValue: _neonController.value,
+                      priceText: 'فقط ۲۰ هزار تومان',
+                      storePriceText: m.enabled ? storePrice : null,
+                      busy: m.busy,
+                      owned: m.plusActive,
+                      bottomNote: m.enabled
+                          ? 'پرداخت با درگاه رسمی درون‌برنامه‌ای مایکت'
+                          : 'اتصال مستقیم به صفحهٔ «کارتونیا» در مایکت',
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'خرید امن از فروشگاه رسمی مایکت؛ پرداخت در خودِ مایکت انجام می‌شود، نه داخل برنامه.',
+                    m.enabled
+                        ? 'پرداخت درون‌برنامه‌ای درون همین برنامه و از طریق «درگاه پرداخت مایکت» انجام می‌شود. بلافاصله پس از تأیید امضای رسید خرید، هر ۸۲ کارتون قفل برای همیشه باز می‌شوند.'
+                        : 'خرید امن از فروشگاه رسمی مایکت؛ پرداخت در خودِ مایکت انجام می‌شود، نه داخل برنامه.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: context.secondaryTextColor,
@@ -377,10 +424,23 @@ class _BenefitTile extends StatelessWidget {
 }
 
 class _PriceCard extends StatelessWidget {
-  const _PriceCard({required this.onPressed, required this.neonValue});
+  const _PriceCard({
+    required this.onPressed,
+    required this.neonValue,
+    required this.priceText,
+    this.storePriceText,
+    required this.busy,
+    required this.owned,
+    required this.bottomNote,
+  });
 
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final double neonValue;
+  final String priceText;
+  final String? storePriceText;
+  final bool busy;
+  final bool owned;
+  final String bottomNote;
 
   @override
   Widget build(BuildContext context) {
@@ -436,7 +496,7 @@ class _PriceCard extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                'فقط ۲۰ هزار تومان',
+                priceText,
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 style: TextStyle(
@@ -476,32 +536,70 @@ class _PriceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
+          if (storePriceText != null && storePriceText!.isNotEmpty) ...[
+            Text(
+              'قیمت رسمی مایکت: ${storePriceText!} (معادل ۲۰ هزار تومان)',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withOpacity(.9),
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (busy) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 12),
+          ],
           SizedBox(
             width: double.infinity,
             height: 58,
-            child: FilledButton.icon(
-              onPressed: onPressed,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFFFC93C),
-                foregroundColor: const Color(0xFF3B1C00),
-                minimumSize: const Size(0, 58),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                textStyle: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                elevation: 0,
-              ),
-              icon: const Icon(Icons.shopping_bag_rounded, size: 24),
-              label: const Text('دریافت نسخهٔ کامل'),
-            ),
+            child: owned
+                ? FilledButton.icon(
+                    onPressed: null,
+                    style: FilledButton.styleFrom(
+                      disabledBackgroundColor: const Color(0xFF1D7A54),
+                      disabledForegroundColor: Colors.white,
+                      minimumSize: const Size(0, 58),
+                      textStyle: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    icon: const Icon(Icons.verified_rounded, size: 24),
+                    label: const Text('نسخهٔ کامل فعال است'),
+                  )
+                : FilledButton.icon(
+                    onPressed: onPressed,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFC93C),
+                      foregroundColor: const Color(0xFF3B1C00),
+                      disabledBackgroundColor:
+                          const Color(0xFFFFC93C).withOpacity(.65),
+                      disabledForegroundColor: const Color(0xFF3B1C00),
+                      minimumSize: const Size(0, 58),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 16),
+                      textStyle: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      elevation: 0,
+                    ),
+                    icon: const Icon(Icons.shopping_bag_rounded, size: 24),
+                    label: const Text('دریافت نسخهٔ کامل'),
+                  ),
           ),
           const SizedBox(height: 10),
           Text(
-            'اتصال مستقیم به صفحهٔ «کارتونیا» در مایکت',
+            bottomNote,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withOpacity(.85),

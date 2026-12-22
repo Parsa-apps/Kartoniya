@@ -10,11 +10,26 @@ enum StoreKind { bazaar, myket }
 class BillingConfiguration {
   const BillingConfiguration(
       {required this.store,
-      required this.installationId,
-      required this.endpoint});
+      this.installationId = '',
+      this.endpoint,
+      this.localReceiptVerification = false});
   final StoreKind store;
   final String installationId;
-  final Uri endpoint;
+  final Uri? endpoint;
+
+  /// When true, native verifies every Myket receipt RSA signature locally with
+  /// the app's Myket Public RSA Key; no external verifier server is needed.
+  final bool localReceiptVerification;
+}
+
+/// Store/channel failure with a stable machine code (e.g. `store_4` = item
+/// unavailable on Myket, `store_3` = billing unavailable, `timeout`, `busy`).
+class BillingFlowException implements Exception {
+  const BillingFlowException(this.code, [this.detail]);
+  final String code;
+  final String? detail;
+  @override
+  String toString() => 'BillingFlowException(\$code)';
 }
 
 class StoreOffer {
@@ -44,7 +59,7 @@ class StoreReceipt {
       };
 }
 
-enum CheckoutResultKind { completed, cancelled }
+enum CheckoutResultKind { completed, cancelled, alreadyOwned }
 
 class CheckoutResult {
   const CheckoutResult(this.kind, [this.receipt]);
@@ -87,7 +102,8 @@ class HttpsEntitlementServer implements EntitlementServer {
   Future<String> verify(
       BillingConfiguration config, List<StoreReceipt> receipts) async {
     final uri = config.endpoint;
-    if (uri.scheme != 'https' ||
+    if (uri == null ||
+        uri.scheme != 'https' ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
         uri.hasFragment) {
@@ -146,9 +162,14 @@ class NativeBillingGateway implements BillingGateway {
       for (final value in StoreKind.values) {
         if (value.name == result?['store']) store = value;
       }
+      if (store == null) return null;
+      if (result?['mode'] == 'local_receipt') {
+        return BillingConfiguration(
+            store: store, localReceiptVerification: true);
+      }
       final id = result?['installationId'];
       final url = result?['endpoint'];
-      if (store == null || id is! String || id.isEmpty || url is! String) {
+      if (id is! String || id.isEmpty || url is! String) {
         return null;
       }
       final uri = Uri.tryParse(url);
@@ -194,12 +215,22 @@ class NativeBillingGateway implements BillingGateway {
             seconds: seconds is int ? seconds.clamp(0, 600).toInt() : 0));
   }
 
-  @override
-  Future<VerifiedSnapshot> cachedPacks() async =>
-      _snapshot(await _channel.invokeMapMethod('cachedPacks'));
+  Future<T> _invoke<T>(Future<T> Function() fn) async {
+    try {
+      return await fn();
+    } on PlatformException catch (e) {
+      throw BillingFlowException(e.code, e.message);
+    } on MissingPluginException {
+      throw const BillingFlowException('unavailable');
+    }
+  }
 
   @override
-  Future<List<StoreOffer>> offers() async {
+  Future<VerifiedSnapshot> cachedPacks() async => _invoke(() async =>
+      _snapshot(await _channel.invokeMapMethod('cachedPacks')));
+
+  @override
+  Future<List<StoreOffer>> offers() async => _invoke(() async {
     final values = await _channel.invokeListMethod<dynamic>('products') ?? [];
     final offers = <String, StoreOffer>{};
     for (final value in values) {
@@ -217,7 +248,7 @@ class NativeBillingGateway implements BillingGateway {
           StoreOffer(product: product, formattedPrice: price.trim());
     }
     return offers.values.toList(growable: false);
-  }
+  });
 
   StoreReceipt? _parseReceipt(dynamic v) {
     if (v is! Map) return null;
@@ -245,7 +276,7 @@ class NativeBillingGateway implements BillingGateway {
   }
 
   @override
-  Future<List<StoreReceipt>> inventory() async {
+  Future<List<StoreReceipt>> inventory() async => _invoke(() async {
     final list = await _channel.invokeListMethod<dynamic>('inventory') ?? [];
     final receipts = <StoreReceipt>[];
     for (final item in list) {
@@ -254,14 +285,18 @@ class NativeBillingGateway implements BillingGateway {
       receipts.add(receipt);
     }
     return receipts;
-  }
+  });
 
   @override
-  Future<CheckoutResult> purchase(PlusProduct product) async {
+  Future<CheckoutResult> purchase(PlusProduct product) async =>
+      _invoke(() async {
     final result = await _channel
         .invokeMapMethod<String, dynamic>('purchase', {'sku': product.id});
     if (result?['status'] == 'cancelled') {
       return const CheckoutResult(CheckoutResultKind.cancelled);
+    }
+    if (result?['status'] == 'alreadyOwned') {
+      return const CheckoutResult(CheckoutResultKind.alreadyOwned);
     }
     final receipt = _parseReceipt(result?['receipt']);
     if (result?['status'] != 'completed' ||
@@ -270,13 +305,14 @@ class NativeBillingGateway implements BillingGateway {
       throw const FormatException('Unverified purchase response');
     }
     return CheckoutResult(CheckoutResultKind.completed, receipt);
-  }
+  });
 
   @override
-  Future<VerifiedSnapshot> acceptSignedGrant(String token) async => _snapshot(
-      await _channel.invokeMapMethod('acceptSignedGrant', {'grant': token}));
+  Future<VerifiedSnapshot> acceptSignedGrant(String token) async =>
+      _invoke(() async => _snapshot(
+          await _channel.invokeMapMethod('acceptSignedGrant', {'grant': token})));
 
   @override
-  Future<void> openStoreAccount() =>
-      _channel.invokeMethod<void>('openStoreAccount');
+  Future<void> openStoreAccount() async =>
+      _invoke(() => _channel.invokeMethod<void>('openStoreAccount'));
 }
