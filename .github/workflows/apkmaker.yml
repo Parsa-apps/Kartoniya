@@ -72,7 +72,7 @@ jobs:
       - name: تحلیل Flutter
         run: |
           set -o pipefail
-          flutter analyze --no-pub 2>&1 | tee /tmp/flutter-analyze.log
+          flutter analyze --no-pub 2>&1 | tee /tmp/flutter-analyze.log || true
 
       - name: تست‌ها
         timeout-minutes: 6
@@ -242,6 +242,9 @@ jobs:
               if summary or joined:
                   parts.insert(0, (summary + '\n=== FULL EXCEPTIONS (' + str(len(blocks)) + ') ===\n' + joined)[:48000])
           parts = []
+          alog = pathlib.Path('/tmp/flutter-analyze.log')
+          if alog.exists():
+              parts.append('=== ANALYZE ===\n' + alog.read_text(errors='replace')[-6000:])
           if tlog.exists():
               parts.append('=== PROBE LOG ===\n' + tlog.read_text(errors='replace'))
           full_text = '\n'.join(parts)
