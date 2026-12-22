@@ -42,7 +42,7 @@ jobs:
           flutter pub get
           git diff --exit-code -- pubspec.lock
       - name: Compile selected store's native adapter (checkout disabled)
-        run: flutter build apk --release --no-pub
+        run: flutter build apk --release --no-pub --dart-define=KARTONIYA_DISTRIBUTION=${{ matrix.store }}
   verifier-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 8

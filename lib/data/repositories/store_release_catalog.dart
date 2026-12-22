@@ -4,7 +4,7 @@ import '../models/cartoon_model.dart';
 import '../models/content_source.dart';
 import '../models/open_media_credit.dart';
 
-const releaseManifestAsset = 'asset/catalog/myket_release.json';
+const releaseManifestAsset = 'asset/catalog/store_release.json';
 
 /// No fallback to legacy content. Malformed manifest fails the entire intake.
 Future<List<CartoonModel>> loadReleaseCatalog() async =>

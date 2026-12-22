@@ -74,6 +74,7 @@ export KARTONIYA_REQUIRE_RELEASE_SIGNING=true
 store="${KARTONIYA_BILLING_STORE:-qa}"
 case "$store" in qa|bazaar|myket) ;; *) echo "Unknown billing store." >&2; exit 2;; esac
 defines=(--dart-define=KARTONIYA_STORE_RELEASE=true)
+[[ "$store" != bazaar ]] || defines+=(--dart-define=KARTONIYA_DISTRIBUTION=bazaar)
 if [[ ${KARTONIYA_ENABLE_LIVE_BILLING:-false} == true ]]; then
   [[ "$store" != qa ]] || { echo "Configure a real store before enabling billing." >&2; exit 2; }
   for name in KARTONIYA_BILLING_MERCHANT_KEY KARTONIYA_BILLING_GRANT_PUBLIC_KEY KARTONIYA_BILLING_VERIFIER_URL; do

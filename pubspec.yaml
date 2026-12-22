@@ -31,7 +31,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - asset/catalog/myket_release.json
+    - asset/catalog/store_release.json
     - asset/images/
     - asset/images/posters/
     - asset/posters/

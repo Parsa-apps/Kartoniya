@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/models/cartoon_model.dart';
+import '../services/store_distribution.dart';
 import 'billing_gateway.dart';
 import 'catalog.dart';
 
@@ -314,7 +315,7 @@ class MonetizationController extends StateNotifier<MonetizationState> {
             message: state.plusActive
                 ? null
                 : (localMode
-                    ? 'اتصال به برنامهٔ مایکت برقرار نشد. لطفاً اتصال اینترنت و نصب برنامهٔ رسمی مایکت را بررسی کنید.'
+                    ? 'اتصال به برنامهٔ $distributionStoreName برقرار نشد. لطفاً اتصال اینترنت و نصب برنامهٔ رسمی $distributionStoreName را بررسی کنید.'
                     : 'اتصال امن به فروشگاه یا سرویس تأیید برقرار نشد. خرید جدید فعال نیست.'),
             clearMessage: state.plusActive);
       }
@@ -410,7 +411,7 @@ class MonetizationController extends StateNotifier<MonetizationState> {
               checkoutAllowed: !state.plusActive,
               message: state.plusActive
                   ? 'شما قبلاً نسخهٔ کامل را خریده‌اید؛ دسترسی دائمی برای شما فعال شد.'
-                  : 'خرید قبلی در مایکت دیده شد ولی هنوز همگام نشده؛ «بازگردانی خرید» را بزنید.');
+                  : 'خرید قبلی در $distributionStoreName دیده شد ولی هنوز همگام نشده؛ «بازگردانی خرید» را بزنید.');
         }
         return;
       }
@@ -455,19 +456,19 @@ class MonetizationController extends StateNotifier<MonetizationState> {
     final code = error is BillingFlowException ? error.code : '';
     switch (code) {
       case 'store_4':
-        return 'محصول «نسخهٔ کامل» هنوز در بخش محصولات درون‌برنامه‌ای مایکت فعال نشده است. لطفاً کمی بعد دوباره امتحان کنید.';
+        return 'محصول «نسخهٔ کامل» هنوز در بخش محصولات درون‌برنامه‌ای $distributionStoreName فعال نشده است. لطفاً کمی بعد دوباره امتحان کنید.';
       case 'store_3':
-        return 'پرداخت درون‌برنامه‌ای در دسترس نیست. لطفاً از نصب و به‌روز بودن برنامهٔ رسمی مایکت و اتصال اینترنت مطمئن شوید.';
+        return 'پرداخت درون‌برنامه‌ای در دسترس نیست. لطفاً از نصب و به‌روز بودن برنامهٔ رسمی $distributionStoreName و اتصال اینترنت مطمئن شوید.';
       case 'store_5':
-        return 'اطلاعات خرید در فروشگاه معتبر نیست؛ لطفاً نسخهٔ رسمی کارتونیا را از مایکت دریافت کنید.';
+        return 'اطلاعات خرید در فروشگاه معتبر نیست؛ لطفاً نسخهٔ رسمی کارتونیا را از $distributionStoreName دریافت کنید.';
       case 'store_6':
-        return 'ارتباط با سرور مایکت برقرار نشد. لطفاً اینترنت دستگاه را بررسی کرده و دوباره امتحان کنید.';
+        return 'ارتباط با سرور $distributionStoreName برقرار نشد. لطفاً اینترنت دستگاه را بررسی کرده و دوباره امتحان کنید.';
       case 'timeout':
-        return 'پاسخ مایکت بیش از حد معمول طول کشید. اگر پرداختی کرده‌اید دوباره پرداخت نکنید و «بازگردانی خرید» را بزنید.';
+        return 'پاسخ $distributionStoreName بیش از حد معمول طول کشید. اگر پرداختی کرده‌اید دوباره پرداخت نکنید و «بازگردانی خرید» را بزنید.';
       case 'busy':
         return 'یک عملیات خرید دیگر در جریان است؛ لطفاً چند لحظه صبر کنید.';
       default:
-        return 'خرید انجام نشد و مبلغی کسر نشد. لطفاً اتصال اینترنت و برنامهٔ مایکت را بررسی کرده و دوباره امتحان کنید.';
+        return 'وضعیت خرید تأیید نشد. اگر پرداخت کرده‌اید، دوباره پرداخت نکنید و بازگردانی خرید را بزنید. لطفاً اتصال اینترنت و برنامهٔ $distributionStoreName را بررسی کرده و دوباره امتحان کنید.';
     }
   }
 

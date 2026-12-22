@@ -22,7 +22,7 @@ on:
           - debug
           - both
   push:
-    branches: ["**"]
+    branches: ["**", "!release/kartoniya-2.2.1-bazaar"]
     tags: ["v*"]
     paths-ignore:
       - "docs/**"

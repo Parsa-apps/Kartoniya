@@ -1,5 +1,7 @@
 // ignore_for_file: unused_import, unused_local_variable, unused_field, prefer_final_fields, dangling_library_doc_comments, deprecated_member_use, curly_braces_in_flow_control_structures, prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, unnecessary_null_comparison, invalid_constant, undefined_method, missing_required_argument, undefined_named_parameter
 import 'package:flutter/material.dart';
+
+import '../../core/services/store_distribution.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/services/app_haptics.dart';
@@ -199,7 +201,7 @@ class SettingsPage extends ConsumerWidget {
                       subtitle: Text(
                         ref.watch(monetizationProvider).plusActive
                             ? 'نسخهٔ کامل برای شما فعال است (هر ۱۰۳ کارتون باز هستند)'
-                            : 'باز کردن دائمی ۸۲ کارتون کامل با خرید درون‌برنامه‌ای مایکت',
+                            : 'باز کردن دائمی ۸۲ کارتون کامل با خرید درون‌برنامه‌ای $distributionStoreName',
                       ),
                       trailing: const Icon(Icons.chevron_left_rounded),
                       onTap: () => Navigator.of(context).push<void>(

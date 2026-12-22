@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   store:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm }}
+    if: ${{ (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/release/kartoniya-2.2.1-bazaar' && inputs.store == 'bazaar')) && inputs.confirm }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: kartoniya-store-release

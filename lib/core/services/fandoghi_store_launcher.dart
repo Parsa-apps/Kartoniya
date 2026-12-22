@@ -1,5 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
+import 'store_distribution.dart';
+
 /// نتیجهٔ تلاش برای بازکردن صفحهٔ رسمی جزیره فندقی.
 enum FandoghiStoreLaunchResult { opened, failed }
 
@@ -16,7 +18,9 @@ class FandoghiStoreLauncher {
       : _launch = launch ?? launchUrl;
 
   static final Uri storeUri = Uri.parse(
-    'https://myket.ir/app/com.parsaapps.amoozesh_fandoghi',
+    isBazaarDistribution
+        ? 'https://cafebazaar.ir/app/com.parsaapps.amoozesh_fandoghi'
+        : 'https://myket.ir/app/com.parsaapps.amoozesh_fandoghi',
   );
 
   final FandoghiUrlLauncher _launch;

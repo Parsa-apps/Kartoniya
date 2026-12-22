@@ -1,0 +1,52 @@
+name: Bazaar storefront preview (not for publication)
+on:
+  push:
+    branches: [release/kartoniya-2.2.1-bazaar]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bazaar-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: github.ref == 'refs/heads/release/kartoniya-2.2.1-bazaar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KARTONIYA_BILLING_STORE: bazaar
+      KARTONIYA_ENABLE_LIVE_BILLING: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - name: Verify Bazaar-specific screens and targets
+        run: flutter test --no-pub --dart-define=KARTONIYA_DISTRIBUTION=bazaar test/bazaar_distribution_test.dart
+      - name: Build test-only APK with native Bazaar adapter
+        run: flutter build apk --release --no-pub --dart-define=KARTONIYA_DISTRIBUTION=bazaar
+      - name: Verify packaging has no competing storefront declarations
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          aapt="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)"
+          "$aapt" dump xmltree "$apk" AndroidManifest.xml > /tmp/bazaar-manifest.txt
+          if grep -Eqi 'myket|ir\.mservices\.market' /tmp/bazaar-manifest.txt; then exit 1; fi
+          if unzip -l "$apk" | grep -Eqi 'myket_release|myket.*\.apk'; then exit 1; fi
+          grep -qi 'bazaar' /tmp/bazaar-manifest.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kartoniya-bazaar-PREVIEW-NOT-FOR-STORE
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/monetization/catalog.dart';
 import '../../core/monetization/monetization_provider.dart';
 import '../../core/services/kartoniya_store_launcher.dart';
+import '../../core/services/store_distribution.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -11,10 +12,10 @@ import '../../core/theme/app_theme.dart';
 /// صفحهٔ «نسخهٔ کامل کارتونیا» (فقط کارتون‌ها).
 ///
 /// دسترسی یک‌بار برای همیشه به هر ۱۰۳ کارتون (۲۱ رایگان + ۸۲ کامل) می‌دهد.
-/// در بستهٔ رسمی مایکت (`m.enabled == true`) خرید ۲۰ هزار تومانی با «پرداخت
-/// درون‌برنامه‌ای رسمی مایکت» در خودِ برنامه انجام می‌شود و پس از تأیید امضای
+/// در بستهٔ رسمی $distributionStoreName (`m.enabled == true`) خرید ۲۰ هزار تومانی با «پرداخت
+/// درون‌برنامه‌ای رسمی $distributionStoreName» در خودِ برنامه انجام می‌شود و پس از تأیید امضای
 /// رسید، قفل‌ها بلافاصله برای همیشه باز می‌شوند. فقط در بسته‌هایی که پرداخت
-/// درون‌برنامه‌ای در آن‌ها فعال نیست، دکمهٔ اصلی به صفحهٔ برنامه در مایکت می‌برد.
+/// درون‌برنامه‌ای در آن‌ها فعال نیست، دکمهٔ اصلی به صفحهٔ برنامه در $distributionStoreName می‌برد.
 class FullVersionPage extends ConsumerStatefulWidget {
   const FullVersionPage({super.key, this.storeLauncher});
 
@@ -56,7 +57,7 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
     }
   }
 
-  Future<void> _buyWithMyketIap(BuildContext context) async {
+  Future<void> _buyWithStoreIap(BuildContext context) async {
     await ref.read(monetizationProvider.notifier).buy(PlusProduct.lifetime.id);
     if (!context.mounted) return;
     final after = ref.read(monetizationProvider);
@@ -69,7 +70,7 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
       _showMessage(
         context,
         after.message ??
-            'خرید انجام نشد. لطفاً اتصال اینترنت و برنامهٔ رسمی مایکت را بررسی کرده و دوباره تلاش کنید.',
+            'خرید انجام نشد. لطفاً اتصال اینترنت و برنامهٔ رسمی $distributionStoreName را بررسی کرده و دوباره تلاش کنید.',
       );
     }
   }
@@ -92,7 +93,7 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
       );
   }
 
-  Future<void> _openMyket(BuildContext context) async {
+  Future<void> _openStore(BuildContext context) async {
     final launcher = widget.storeLauncher ?? KartoniyaStoreLauncher();
     KartoniyaStoreLaunchResult result;
     try {
@@ -104,7 +105,7 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
     if (result == KartoniyaStoreLaunchResult.failed) {
       _showMessage(
         context,
-        'باز کردن مایکت ممکن نشد؛ لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+        'باز کردن $distributionStoreName ممکن نشد؛ لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
       );
     }
   }
@@ -114,7 +115,7 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
     if (!m.enabled) {
       _showMessage(
         context,
-        'بازگردانی خرید در بستهٔ رسمی فروشگاه مایکت فعال است.',
+        'بازگردانی خرید در بستهٔ رسمی فروشگاه $distributionStoreName فعال است.',
       );
       return;
     }
@@ -126,8 +127,8 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
       after.plusActive
           ? 'خرید شما با موفقیت بازیابی شد و نسخهٔ کامل فعال است.'
           : (after.phase == BillingPhase.unavailable
-              ? 'اتصال به برنامهٔ مایکت برقرار نشد. لطفاً از نصب مایکت و وصل بودن اینترنت مطمئن شوید.'
-              : 'خریدی برای بازگردانی در حساب مایکت شما پیدا نشد.'),
+              ? 'اتصال به برنامهٔ $distributionStoreName برقرار نشد. لطفاً از نصب $distributionStoreName و وصل بودن اینترنت مطمئن شوید.'
+              : 'خریدی برای بازگردانی در حساب $distributionStoreName شما پیدا نشد.'),
     );
   }
 
@@ -229,26 +230,37 @@ class _FullVersionPageState extends ConsumerState<FullVersionPage>
                       );
                     },
                     child: _PriceCard(
-                      onPressed: (m.busy || m.plusActive)
+                      onPressed: (m.busy || m.plusActive ||
+                          (isBazaarDistribution &&
+                              (!m.enabled && storeRelease ||
+                                  m.enabled && !m.checkoutAllowed)))
                           ? null
                           : (m.enabled
-                              ? () => _buyWithMyketIap(context)
-                              : () => _openMyket(context)),
+                              ? () => _buyWithStoreIap(context)
+                              : () => _openStore(context)),
                       neonValue: _neonController.value,
-                      priceText: 'فقط ۲۰ هزار تومان',
-                      storePriceText: m.enabled ? storePrice : null,
+                      priceText: isBazaarDistribution
+                          ? (storePrice ?? 'دسترسی دائمی')
+                          : 'فقط ۲۰ هزار تومان',
+                      storePriceText: m.enabled && !isBazaarDistribution
+                          ? storePrice
+                          : null,
                       busy: m.busy,
                       owned: m.plusActive,
-                      bottomNote: m.enabled
-                          ? 'پرداخت با درگاه رسمی درون‌برنامه‌ای مایکت'
-                          : 'اتصال مستقیم به صفحهٔ «کارتونیا» در مایکت',
+                      bottomNote: isBazaarDistribution && !m.enabled && storeRelease
+                          ? 'خرید در حال حاضر در دسترس نیست'
+                          : m.enabled
+                          ? 'پرداخت با درگاه رسمی درون‌برنامه‌ای $distributionStoreName'
+                          : 'اتصال مستقیم به صفحهٔ «کارتونیا» در $distributionStoreName',
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    m.enabled
-                        ? 'پرداخت درون‌برنامه‌ای درون همین برنامه و از طریق «درگاه پرداخت مایکت» انجام می‌شود. بلافاصله پس از تأیید امضای رسید خرید، هر ۸۲ کارتون قفل برای همیشه باز می‌شوند.'
-                        : 'خرید امن از فروشگاه رسمی مایکت؛ پرداخت در خودِ مایکت انجام می‌شود، نه داخل برنامه.',
+                    isBazaarDistribution && !m.enabled && storeRelease
+                        ? 'پرداخت هنوز فعال نشده است.'
+                        : m.enabled
+                        ? 'پرداخت درون‌برنامه‌ای درون همین برنامه و از طریق «درگاه پرداخت $distributionStoreName» انجام می‌شود. پس از تأیید معتبر خرید، کارتون‌های ویژه برای همیشه باز می‌شوند.'
+                        : 'خرید امن از فروشگاه رسمی $distributionStoreName؛ پرداخت در خودِ $distributionStoreName انجام می‌شود، نه داخل برنامه.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: context.secondaryTextColor,
@@ -538,7 +550,7 @@ class _PriceCard extends StatelessWidget {
           const SizedBox(height: 20),
           if (storePriceText != null && storePriceText!.isNotEmpty) ...[
             Text(
-              'قیمت رسمی مایکت: ${storePriceText!} (معادل ۲۰ هزار تومان)',
+              'قیمت رسمی $distributionStoreName: ${storePriceText!} (معادل ۲۰ هزار تومان)',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white.withOpacity(.9),

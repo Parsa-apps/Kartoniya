@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/services/fandoghi_store_launcher.dart';
+import '../../core/services/store_distribution.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../global_widgets/parental_gate_widget.dart';
@@ -103,7 +104,7 @@ class FandoghiPromotionCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 'برنامه‌ای دیگر از Parsa Apps. برای دیدن معرفی و امکانات '
-                'تأییدشدهٔ آن، صفحهٔ رسمی برنامه را در مایکت ببینید.',
+                'تأییدشدهٔ آن، صفحهٔ رسمی برنامه را در $distributionStoreName ببینید.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: context.secondaryTextColor,
                     ),
@@ -114,7 +115,7 @@ class FandoghiPromotionCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () => _openStore(context),
                   icon: const Icon(Icons.open_in_new_rounded, size: 19),
-                  label: const Text('مشاهده در مایکت'),
+                  label: const Text('مشاهده در $distributionStoreName'),
                 ),
               ),
             ],

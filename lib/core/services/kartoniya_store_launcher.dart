@@ -1,5 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
+import 'store_distribution.dart';
+
 /// نتیجهٔ تلاش برای بازکردن صفحهٔ رسمی «کارتونیا» در مایکت.
 enum KartoniyaStoreLaunchResult { opened, failed }
 
@@ -20,10 +22,14 @@ class KartoniyaStoreLauncher {
 
   static const String packageId = 'ir.parsaapps.kartoniya';
 
-  static final Uri storeUri = Uri.parse('myket://details?id=$packageId');
+  static final Uri storeUri = Uri.parse(isBazaarDistribution
+      ? 'bazaar://details?id=$packageId'
+      : 'myket://details?id=$packageId');
 
   static final Uri webStoreUri =
-      Uri.parse('https://myket.ir/app/$packageId');
+      Uri.parse(isBazaarDistribution
+          ? 'https://cafebazaar.ir/app/$packageId'
+          : 'https://myket.ir/app/$packageId');
 
   final KartoniyaUrlLauncher _launch;
 

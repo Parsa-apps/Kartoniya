@@ -14,7 +14,7 @@
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="myket" />
+            <data android:scheme="${kartoniyaStoreScheme}" />
         </intent>
     </queries>
 

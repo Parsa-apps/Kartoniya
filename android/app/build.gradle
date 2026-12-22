@@ -50,6 +50,8 @@ def dartDefines = (project.findProperty('dart-defines') ?: '').toString().split(
     new String(it.decodeBase64(), 'UTF-8')
 }
 def dartEnabled = dartDefines.contains('KARTONIYA_ENABLE_MONETIZATION=true')
+def dartBazaar = dartDefines.contains('KARTONIYA_DISTRIBUTION=bazaar')
+if ((billingStore == 'bazaar') != dartBazaar) throw new GradleException('Bazaar native/Dart distribution flags must match')
 if (billingEnabled != dartEnabled) throw new GradleException('Native/Dart billing flags must match')
 def normalizedMerchantKey = merchantKey.replaceAll(/\s+/, '')
 def normalizedMyketSigner = myketSigner.replace(':', '').replace(' ', '').trim().toLowerCase()
@@ -99,6 +101,7 @@ android {
 
     defaultConfig {
         applicationId "ir.parsaapps.kartoniya"
+        manifestPlaceholders = [kartoniyaStoreScheme: billingStore == "bazaar" ? "bazaar" : "myket"]
         buildConfigField 'boolean', 'BILLING_ENABLED', billingEnabled.toString()
         buildConfigField 'String', 'BILLING_STORE', stringLiteral(billingStore)
         buildConfigField 'String', 'BILLING_MERCHANT_KEY', stringLiteral(normalizedMerchantKey)
