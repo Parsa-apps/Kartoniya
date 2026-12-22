@@ -17,15 +17,35 @@ import 'kartoniya_mascot.dart';
 /// اسپلش و آن‌بوردینگ که پندوی درشت خودشان آنجاست) را نگه می‌دارد.
 abstract final class CompanionGate {
   static final ValueNotifier<int> count = ValueNotifier<int>(0);
+  static int _depth = 0;
+  static bool _syncScheduled = false;
+
+  /// وضعیت آنی پنهان‌بودن؛ هم‌زمان و بدون ارسال نوتیفیکیشن تغییر می‌کند تا
+  /// فراخوانی درون `initState` یا `dispose` هیچ‌وقت با قفل ساخت ویجت تداخل نکند.
+  static bool get isHidden => _depth > 0;
 
   static void enter() {
-    count.value = count.value + 1;
+    _depth++;
+    _scheduleNotify();
   }
 
   static void leave() {
-    if (count.value > 0) {
-      count.value = count.value - 1;
+    if (_depth > 0) {
+      _depth--;
     }
+    _scheduleNotify();
+  }
+
+  static void _scheduleNotify() {
+    if (_syncScheduled) return;
+    _syncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      if (count.value != _depth) {
+        count.value = _depth;
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 }
 
@@ -307,7 +327,7 @@ class _KartoniyaCompanionState extends State<KartoniyaCompanion>
     return ValueListenableBuilder<int>(
       valueListenable: CompanionGate.count,
       builder: (context, depth, _) {
-        if (depth > 0) {
+        if (depth > 0 || CompanionGate.isHidden) {
           return const SizedBox.shrink();
         }
         final topLeft = _clampPos(_topLeft ?? _defaultTopLeft(screen), screen);
