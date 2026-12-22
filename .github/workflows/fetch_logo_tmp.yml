@@ -24,40 +24,65 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          curl -L -f --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
-            "https://drive.usercontent.google.com/download?id=1VhNG-fIOienI-Hbh7ydnhsTi2bukbD0G&export=download&confirm=t" \
-            -o logo_download.bin
-          ls -lh logo_download.bin
           python3 -m pip install --quiet pillow
           python3 - <<'PY'
-          import base64, hashlib, json, os, subprocess
-          from PIL import Image
-          im = Image.open('logo_download.bin')
-          print('format:', im.format, 'size:', im.size, 'mode:', im.mode)
-          im.load()
-          rgba = im.convert('RGBA')
-          rgba.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
-          rgba.save('logo_master.png', optimize=True)
-          data = open('logo_master.png', 'rb').read()
-          print('optimized master bytes:', len(data), 'saved size:', rgba.size)
-          out = subprocess.run([
-              'gh', 'api', '--method', 'POST',
-              'repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/blobs',
-              '--input', '-'], input=json.dumps({
-                  'content': base64.b64encode(data).decode(), 'encoding': 'base64',
-              }), text=True, capture_output=True, check=True)
-          blob = json.loads(out.stdout)['sha']
-          report = 'LOGO_BLOB=' + blob + '\nBYTES=' + str(len(data)) + '\nSHA256=' + hashlib.sha256(data).hexdigest()
-          subprocess.run([
-              'gh', 'api', '--method', 'POST',
+          import base64, hashlib, io, json, os, subprocess, traceback
+
+          report_lines = []
+          conclusion = 'failure'
+          try:
+              subprocess.run(['pip', 'install', '--quiet', 'pillow'], check=True)
+              data = None
+              for url in [
+                  'https://drive.usercontent.google.com/download?id=1VhNG-fIOienI-Hbh7ydnhsTi2bukbD0G&export=download&confirm=t',
+                  'https://drive.google.com/uc?export=download&id=1VhNG-fIOienI-Hbh7ydnhsTi2bukbD0G',
+              ]:
+                  r = subprocess.run(['curl', '-L', '-sS', '-f', '--max-time', '60', '-A', 'Mozilla/5.0', url], capture_output=True)
+                  report_lines.append('URL: ' + url + ' rc=' + str(r.returncode) + ' len=' + str(len(r.stdout)) + ' stderr=' + r.stderr.decode(errors='replace')[:200])
+                  if r.returncode == 0 and len(r.stdout) > 10000:
+                      from PIL import Image
+                      im = Image.open(io.BytesIO(r.stdout))
+                      report_lines.append('PIL format=' + str(im.format) + ' size=' + str(im.size) + ' mode=' + im.mode)
+                      im.load()
+                      rgba = im.convert('RGBA')
+                      rgba.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+                      buf = io.BytesIO()
+                      rgba.save(buf, format='PNG', optimize=True)
+                      data = buf.getvalue()
+                      break
+              if data is None:
+                  raise RuntimeError('No image bytes downloaded from Drive')
+              report_lines.append('PNG_BYTES=' + str(len(data)))
+              out = subprocess.run([
+                  'gh', 'api', '--method', 'POST',
+                  'repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/blobs',
+                  '--input', '-'], input=json.dumps({
+                      'content': base64.b64encode(data).decode(), 'encoding': 'base64',
+                  }), text=True, capture_output=True)
+              report_lines.append('blob rc=' + str(out.returncode) + ' out=' + out.stdout[:200] + ' err=' + out.stderr[:200])
+              blob = json.loads(out.stdout)['sha']
+              report_lines.append('LOGO_BLOB=' + blob)
+              report_lines.append('SHA256=' + hashlib.sha256(data).hexdigest())
+              conclusion = 'success'
+          except Exception:
+              report_lines.append('EXCEPTION:\n' + traceback.format_exc())
+
+          body_text = '\n'.join(report_lines)
+          payload = {
+              'name': 'LogoAssetDelivery',
+              'head_sha': os.environ['GITHUB_SHA'],
+              'status': 'completed',
+              'conclusion': conclusion,
+              'output': {
+                  'title': 'Parsa Logo Asset Delivery',
+                  'summary': 'Result=' + conclusion,
+                  'text': body_text[:60000],
+              },
+          }
+          r2 = subprocess.run(['gh', 'api', '--method', 'POST',
               'repos/' + os.environ['GITHUB_REPOSITORY'] + '/check-runs',
-              '-f', 'name=LogoAssetDelivery',
-              '-f', 'head_sha=' + os.environ['GITHUB_SHA'],
-              '-f', 'status=completed',
-              '-f', 'conclusion=success',
-              '-f', 'output[title]=Parsa Logo Delivered',
-              '-f', 'output[text]=' + report,
-          ], check=True)
-          print('Delivered blob:', blob)
+              '--input', '-'], input=json.dumps(payload), text=True, capture_output=True)
+          print('check-run post rc:', r2.returncode, r2.stderr[:300])
+          if conclusion != 'success':
+              raise SystemExit(1)
           PY
