@@ -377,6 +377,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(container.read(monetizationProvider).previewUnlocked, isTrue);
+
+    // پس از یک ساعت خودکار خاموش می‌شود و تایمری هم در صف تست باقی نمی‌ماند.
+    await tester.pump(const Duration(minutes: 61));
+    await tester.pump();
+    expect(container.read(monetizationProvider).previewUnlocked, isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
