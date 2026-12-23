@@ -44,7 +44,7 @@ jobs:
           KARTONIYA_BAZAAR_APP_SIGNER_SHA256: b215ea618cfa471d633672f4bc2f5e86a6d3417b50b530a371781d142ed2eda3
         run: |
           export KARTONIYA_BILLING_MERCHANT_KEY="$(cat config/bazaar-merchant-public-key.txt)"
-          flutter build apk --release --no-pub --build-number=20 --dart-define=KARTONIYA_DISTRIBUTION=bazaar --dart-define=KARTONIYA_ENABLE_MONETIZATION=true
+          flutter build apk --release --no-pub --build-number=21 --dart-define=KARTONIYA_DISTRIBUTION=bazaar --dart-define=KARTONIYA_ENABLE_MONETIZATION=true
       - name: Verify native store package declarations
         run: |
           apk=build/app/outputs/flutter-apk/app-release.apk

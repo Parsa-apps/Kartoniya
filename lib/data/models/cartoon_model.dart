@@ -24,6 +24,7 @@ class EpisodeModel {
     this.verification = VerificationStatus.verified,
     this.license = ContentLicense.licensed,
     this.openCredit,
+    this.sourcePublisher,
   });
 
   final String id;
@@ -51,6 +52,9 @@ class EpisodeModel {
   /// مجوز
   final ContentLicense license;
   final OpenMediaCredit? openCredit;
+
+  /// Uploader name from the source page, not a copyright ownership claim.
+  final String? sourcePublisher;
 
   Uri? get approvedDirectUri => source == ContentSource.creativeCommons &&
           verification.isReviewed &&

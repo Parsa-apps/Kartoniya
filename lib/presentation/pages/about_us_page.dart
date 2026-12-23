@@ -3,12 +3,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/navigation/app_routes.dart';
 import '../../core/services/app_haptics.dart';
+import '../../core/services/store_distribution.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../widgets/kartoniya_story_banner.dart';
 import '../widgets/parsa_brand.dart';
 import 'privacy_page.dart';
+import 'content_sources_page.dart';
 
 /// صفحهٔ معرفی کارتونیا و برند Parsa Apps.
 class AboutUsPage extends StatefulWidget {
@@ -343,6 +345,21 @@ class _AboutUsPageState extends State<AboutUsPage>
                       ),
                     ),
                   ),
+                  if (isBazaarDistribution) ...[
+                    const SizedBox(height: 10),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.source_outlined),
+                        title: const Text('منابع ویدیوها'),
+                        subtitle: const Text('آدرس اصلی هر قسمت و نام بارگذار در صورت شناسایی'),
+                        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                        onTap: () => pushAppPage<void>(
+                          context,
+                          const ContentSourcesPage(),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Card(
                     child: Padding(

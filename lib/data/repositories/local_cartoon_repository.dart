@@ -139,6 +139,7 @@ class LocalCartoonRepository implements CartoonRepository {
       isActive: true,
       sortOrder: number,
       source: ContentSource.aparat,
+      sourcePublisher: publisher,
       verification: VerificationStatus.verified,
     );
   }
@@ -401,6 +402,7 @@ class LocalCartoonRepository implements CartoonRepository {
               description: clip.title,
               durationSeconds: clip.durationSeconds,
               videoUrl: 'https://www.aparat.com/v/${clip.hash}',
+              sourcePublisher: clip.publisher,
               isActive: true,
               isNew: false,
               verification: VerificationStatus.verified,
