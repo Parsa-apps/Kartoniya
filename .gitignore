@@ -20,3 +20,8 @@ android/key.properties
 # OS files
 .DS_Store
 Thumbs.db
+
+# YouTube upload credentials — never commit (see docs/youtube/PUBLISH_FA.md)
+tools/youtube/client_secret*.json
+tools/youtube/token.json
+__pycache__/

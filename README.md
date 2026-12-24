@@ -156,3 +156,17 @@ flutter test
 7. فرم‌های رده‌بندی سنی، Data Safety و اطلاعات پشتیبانی فروشگاه را تکمیل کنید.
 
 جزئیات معماری و نقشهٔ راه صدمرحله‌ای در [`docs/ARCHITECTURE_FA.md`](docs/ARCHITECTURE_FA.md) و [`docs/ROADMAP_FA.md`](docs/ROADMAP_FA.md) آمده است.
+
+## ویدیوهای معرفی و کانال یوتیوب پارسا اپس
+
+صفحهٔ «دربارهٔ ما»ی کارتونیا کارت «ویدیوهای پارسا اپس در یوتیوب» دارد که
+کانال رسمی استودیو (<https://www.youtube.com/channel/UCYgu0wknOEbdI_zVhU-mhiA>)
+را باز می‌کند؛ این فقط یک لینک خارجی رسمی است و هیچ ویدیوی یوتیوبی داخل
+برنامه جاسازی یا پخش نمی‌شود.
+
+ویدیوهای معرفی هر سه اپلیکیشن رسمی پارسا اپس (جزیره فندقی، کارتونیا و
+نیچ‌مارکت) به‌همراه تریلر کانال، تامبنیل و متن آمادهٔ انتشار در
+[`docs/youtube/videos/`](docs/youtube/videos/) ساخته شده‌اند و اسکریپت
+آپلود آن‌ها در کانال با YouTube Data API در `tools/youtube/upload_to_youtube.py`
+قرار دارد. راهنمای گام‌به‌گام انتشار فارسی در
+[`docs/youtube/PUBLISH_FA.md`](docs/youtube/PUBLISH_FA.md) آمده است.

@@ -6,6 +6,7 @@ import '../../core/navigation/app_routes.dart';
 import '../../core/services/app_haptics.dart';
 import '../../core/services/fandoghi_promotion_metrics.dart';
 import '../../core/services/fandoghi_store_launcher.dart';
+import '../../core/services/parsa_youtube_launcher.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -79,6 +80,15 @@ class _AboutUsPageState extends State<AboutUsPage>
   void dispose() {
     _glowController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openYoutube() async {
+    final result = await ParsaYoutubeLauncher().open();
+    if (result == ParsaYoutubeLaunchResult.failed && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('باز کردن یوتیوب ممکن نشد.')),
+      );
+    }
   }
 
   Future<void> _openTelegram() async {
@@ -284,6 +294,67 @@ class _AboutUsPageState extends State<AboutUsPage>
                   StaggeredReveal(
                     index: 5,
                     child: Card(
+                      child: InkWell(
+                        onTap: () {
+                          AppHaptics.light();
+                          _openYoutube();
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFF0033),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 30,
+                                ),
+                              ),
+                              const SizedBox(width: 13),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'ویدیوهای پارسا اپس در یوتیوب',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'معرفی برنامه‌ها در کانال رسمی یوتیوب',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color:
+                                                context.secondaryTextColor,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.open_in_new_rounded,
+                                color: context.secondaryTextColor,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  StaggeredReveal(
+                    index: 6,
+                    child: Card(
                       child: ListTile(
                         leading: const Icon(
                           Icons.privacy_tip_outlined,
@@ -306,7 +377,7 @@ class _AboutUsPageState extends State<AboutUsPage>
                   ),
                   const SizedBox(height: 14),
                   StaggeredReveal(
-                    index: 6,
+                    index: 7,
                     child: Card(
                       child: Padding(
                         padding: const EdgeInsets.all(20),
@@ -359,7 +430,7 @@ class _AboutUsPageState extends State<AboutUsPage>
                   ),
                   const SizedBox(height: 22),
                   StaggeredReveal(
-                    index: 7,
+                    index: 8,
                     child: Column(
                       children: [
                         Text(
