@@ -1,0 +1,56 @@
+name: Build signed store candidate
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Build a signed release candidate (does not publish)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: kartoniya-store-signing
+  cancel-in-progress: false
+jobs:
+  store:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: kartoniya-store-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19.6'
+          channel: stable
+          cache: true
+      - name: Resolve locked dependencies and test
+        run: |
+          flutter pub get
+          git diff --exit-code -- pubspec.lock
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Sign and verify store APK and app bundle
+        env:
+          KARTONIYA_KEYSTORE_BASE64: ${{ secrets.KARTONIYA_KEYSTORE_BASE64 }}
+          KARTONIYA_STORE_PASSWORD: ${{ secrets.KARTONIYA_STORE_PASSWORD }}
+          KARTONIYA_KEY_PASSWORD: ${{ secrets.KARTONIYA_KEY_PASSWORD }}
+          KARTONIYA_KEY_ALIAS: ${{ secrets.KARTONIYA_KEY_ALIAS }}
+          KARTONIYA_CERT_SHA256: ${{ vars.KARTONIYA_CERT_SHA256 }}
+        run: bash scripts/build-store-release.sh
+      - name: Upload verified packages (no publication)
+        uses: actions/upload-artifact@v4
+        with:
+          name: kartoniya-store-signed
+          path: |
+            dist/store/Kartoniya-store.apk
+            dist/store/Kartoniya-store.aab
+            dist/store/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

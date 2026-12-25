@@ -112,9 +112,7 @@ void main() {
 
       expect(container.read(themeModeProvider), ThemeMode.dark);
 
-      await container
-          .read(themeModeProvider.notifier)
-          .setMode(ThemeMode.light);
+      await container.read(themeModeProvider.notifier).setMode(ThemeMode.light);
       expect(container.read(themeModeProvider), ThemeMode.light);
     });
 
@@ -131,10 +129,51 @@ void main() {
     });
   });
 
+  group('Recent Aparat episodes', () {
+    test('records in most-recent order, prunes missing, persists and clears',
+        () async {
+      final container = await _container();
+      final notifier = container.read(recentAparatEpisodesProvider.notifier);
+      notifier.record('felak-1');
+      notifier.record('felak-2');
+      notifier.record('felak-1');
+      notifier.record('missing-id');
+      expect(container.read(recentAparatEpisodesProvider),
+          ['missing-id', 'felak-1', 'felak-2']);
+      final entries = await container.read(recentAparatEntriesProvider.future);
+      expect(entries.map((e) => e.episode.id), ['felak-1', 'felak-2']);
+      notifier.pruneTo({'felak-1'});
+      expect(container.read(recentAparatEpisodesProvider), ['felak-1']);
+      expect(container.read(appPreferencesProvider).recentAparatEpisodeIds,
+          ['felak-1']);
+      await notifier.clear();
+      expect(container.read(recentAparatEpisodesProvider), isEmpty);
+      expect(container.read(appPreferencesProvider).recentAparatEpisodeIds,
+          isEmpty);
+    });
+
+    test('history is bounded to twelve unique entries', () async {
+      final container = await _container();
+      final notifier = container.read(recentAparatEpisodesProvider.notifier);
+      for (var i = 0; i < 20; i++) {
+        notifier.record('episode-$i');
+      }
+      expect(container.read(recentAparatEpisodesProvider).length, 12);
+      expect(container.read(recentAparatEpisodesProvider).first, 'episode-19');
+    });
+  });
+
   group('جست‌وجو و فیلتر', () {
     test('حروف عربی و فارسی یک نتیجه می‌دهند', () async {
       final container = await _container();
       container.read(searchQueryProvider.notifier).state = 'ماجراجوي';
+      final results = await container.read(searchResultsProvider.future);
+      expect(results.map((c) => c.id), contains('felak'));
+    });
+
+    test('جست‌وجو عنوان قسمت و واژه‌های جابه‌جا را پیدا می‌کند', () async {
+      final container = await _container();
+      container.read(searchQueryProvider.notifier).state = 'مارمولک اسکار';
       final results = await container.read(searchResultsProvider.future);
       expect(results.map((c) => c.id), contains('felak'));
     });

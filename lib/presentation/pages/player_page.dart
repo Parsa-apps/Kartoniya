@@ -14,6 +14,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../core/utils/full_screen_utils.dart';
 import '../../data/models/cartoon_model.dart';
+import '../../data/models/content_source.dart';
+import '../global_widgets/parental_gate_widget.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../widgets/animated_progress.dart';
 import '../widgets/aparat_player.dart';
@@ -21,6 +23,7 @@ import '../widgets/cartoon_artwork.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/kartoniya_story_banner.dart';
 import '../widgets/player_brand_overlay.dart';
+import '../widgets/watch_budget_gate.dart';
 
 /// پخش‌کنندهٔ واقعی ویدئو کارتونیا.
 ///
@@ -30,9 +33,90 @@ import '../widgets/player_brand_overlay.dart';
 /// - پایان قسمت + پخش خودکار → شمارش معکوس قسمت بعد.
 /// - دابل‌تپ چپ/راست = ۱۰ ثانیه عقب/جلو با بازخورد حبابی.
 /// - با pause شدن برنامه، صدا و تصویر متوقف و wakelock آزاد می‌شود.
-class PlayerPage extends ConsumerStatefulWidget {
-  const PlayerPage({
-    super.key,
+class PlayerPage extends StatelessWidget {
+  const PlayerPage({super.key, required this.cartoon, required this.episode});
+
+  final CartoonModel cartoon;
+  final EpisodeModel episode;
+
+  @override
+  Widget build(BuildContext context) {
+    final playback = WatchBudgetGate(
+      child: _PlaybackPage(cartoon: cartoon, episode: episode),
+    );
+    if (cartoon.verification == VerificationStatus.preview ||
+        episode.verification == VerificationStatus.preview) {
+      return _PreviewReviewGate(child: playback);
+    }
+    return playback;
+  }
+}
+
+/// Public candidates can be reviewed on the QA build, but children cannot
+/// directly launch unreviewed third-party episodes.
+class _PreviewReviewGate extends StatefulWidget {
+  const _PreviewReviewGate({required this.child});
+  final Widget child;
+
+  @override
+  State<_PreviewReviewGate> createState() => _PreviewReviewGateState();
+}
+
+class _PreviewReviewGateState extends State<_PreviewReviewGate> {
+  bool _approved = false;
+
+  Future<void> _authorize() async {
+    final allowed = await showParentalGate(context);
+    if (allowed && mounted) setState(() => _approved = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_approved) return widget.child;
+    return Scaffold(
+      appBar: AppBar(title: const Text('بازبینی والدین')),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.verified_user_outlined,
+                      size: 68, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(height: 18),
+                  Text('این قسمت آزمایشی است',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'این ویدئو برای بازبینی محتوا و مجوز در نسخهٔ تست قرار گرفته است. لطفاً والدین قبل از تماشا آن را بررسی کنند.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 22),
+                  FilledButton.icon(
+                    onPressed: _authorize,
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('ادامه با تأیید والدین'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: const Text('بازگشت'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaybackPage extends ConsumerStatefulWidget {
+  const _PlaybackPage({
     required this.cartoon,
     required this.episode,
   });
@@ -41,10 +125,10 @@ class PlayerPage extends ConsumerStatefulWidget {
   final EpisodeModel episode;
 
   @override
-  ConsumerState<PlayerPage> createState() => _PlayerPageState();
+  ConsumerState<_PlaybackPage> createState() => _PlayerPageState();
 }
 
-class _PlayerPageState extends ConsumerState<PlayerPage>
+class _PlayerPageState extends ConsumerState<_PlaybackPage>
     with WidgetsBindingObserver {
   static const _controlsTimeout = Duration(seconds: 4);
   static const _nextEpisodeCountdown = 8;
@@ -158,7 +242,11 @@ class _PlayerPageState extends ConsumerState<PlayerPage>
 
   Future<void> _initializePlayer(EpisodeModel episode) async {
     final source = episode.videoUrl.trim();
-    if (source.isEmpty) {
+    final sourceUri = Uri.tryParse(source);
+    if (sourceUri == null ||
+        sourceUri.scheme != 'https' ||
+        sourceUri.host.isEmpty ||
+        sourceUri.userInfo.isNotEmpty) {
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -176,7 +264,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage>
 
     VideoPlayerController? controller;
     try {
-      controller = VideoPlayerController.networkUrl(Uri.parse(source));
+      controller = VideoPlayerController.networkUrl(sourceUri);
       controller.addListener(_onVideoChanged);
       await controller.initialize();
       if (!mounted) {
@@ -458,7 +546,15 @@ class _PlayerPageState extends ConsumerState<PlayerPage>
   @override
   Widget build(BuildContext context) {
     if (_episode.aparatEmbedUri != null) {
-      return AparatPlayer(cartoon: widget.cartoon, initialEpisode: _episode);
+      return AparatPlayer(
+        cartoon: widget.cartoon,
+        initialEpisode: _episode,
+        onEpisodeOpened: (episode) {
+          if (mounted) {
+            ref.read(recentAparatEpisodesProvider.notifier).record(episode.id);
+          }
+        },
+      );
     }
     final controller = _videoController;
     final ready = controller != null && controller.value.isInitialized;
@@ -509,7 +605,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage>
                       showPlayAffordance: false,
                     ),
                     DecoratedBox(
-                      decoration: BoxDecoration(color: Colors.black.withOpacity(.45)),
+                      decoration:
+                          BoxDecoration(color: Colors.black.withOpacity(.45)),
                       child: const _PlayerLoading(),
                     ),
                   ],
@@ -818,7 +915,9 @@ class _PlayerTopBar extends StatelessWidget {
               ),
               _PlayerIconButton(
                 tooltip: isMuted ? 'صدا: بی‌صدا' : 'صدا: روشن',
-                icon: isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                icon: isMuted
+                    ? Icons.volume_off_rounded
+                    : Icons.volume_up_rounded,
                 onPressed: onToggleMute,
               ),
               const SizedBox(width: 6),
@@ -1007,8 +1106,9 @@ class _PlayerBottomControls extends StatelessWidget {
                       const SizedBox(width: 14),
                       _PlayerIconButton(
                         tooltip: isMuted ? 'بی‌صدا' : 'صدادار',
-                        icon:
-                            isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                        icon: isMuted
+                            ? Icons.volume_off_rounded
+                            : Icons.volume_up_rounded,
                         onPressed: onToggleMute,
                       ),
                       const SizedBox(width: 14),

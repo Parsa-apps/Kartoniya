@@ -8,6 +8,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/models/cartoon_model.dart';
+import '../../data/models/content_source.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../widgets/animated_progress.dart';
 import '../widgets/cartoon_artwork.dart';
@@ -29,6 +30,7 @@ class CartoonDetailPage extends ConsumerWidget {
     final isFavorite = ref.watch(favoritesProvider).contains(cartoon.id);
     final history = ref.watch(watchHistoryProvider);
     final categoryColor = AppColors.categoryColor(cartoon.category);
+    final isPreview = cartoon.verification == VerificationStatus.preview;
 
     final resume = _resumeTarget(history);
     final nextEpisode = _nextEpisode(history);
@@ -165,12 +167,14 @@ class CartoonDetailPage extends ConsumerWidget {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            InfoPill(
-                              icon: Icons.star_rounded,
-                              color: AppColors.goldDark,
-                              text:
-                                  toFaDigits(cartoon.rating.toStringAsFixed(1)),
-                            ),
+                            if (cartoon.verification.isReviewed &&
+                                cartoon.rating > 0)
+                              InfoPill(
+                                icon: Icons.star_rounded,
+                                color: AppColors.goldDark,
+                                text: toFaDigits(
+                                    cartoon.rating.toStringAsFixed(1)),
+                              ),
                             InfoPill(
                               icon: Icons.schedule_rounded,
                               text:
@@ -237,6 +241,36 @@ class CartoonDetailPage extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 18),
+                      if (isPreview) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF145F65).withOpacity(.1),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFF145F65).withOpacity(.35),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.admin_panel_settings_rounded,
+                                color: context.primaryTextColor,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'ویدئوی آزمایشی؛ فقط برای بازبینی والدین. '
+                                  'مجوز و مناسب‌بودن محتوا هنوز تأیید نشده است.',
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       if (!cartoon.verification.isPlayable)
                         Container(
                           width: double.infinity,
@@ -244,13 +278,18 @@ class CartoonDetailPage extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: Colors.orange.withOpacity(.12),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.orange.withOpacity(.25)),
+                            border: Border.all(
+                                color: Colors.orange.withOpacity(.25)),
                           ),
                           child: const Row(
                             children: [
-                              Icon(Icons.hourglass_empty_rounded, color: Colors.orange),
+                              Icon(Icons.hourglass_empty_rounded,
+                                  color: Colors.orange),
                               SizedBox(width: 8),
-                              Expanded(child: Text('این عنوان در حال بررسی مجوز است و به‌زودی فعال می‌شود — ظرفیت ۱۰۰تایی حفظ شده است.', style: TextStyle(color: Colors.orange))),
+                              Expanded(
+                                  child: Text(
+                                      'این عنوان در حال بررسی مجوز است و به‌زودی فعال می‌شود — ظرفیت ۱۰۰تایی حفظ شده است.',
+                                      style: TextStyle(color: Colors.orange))),
                             ],
                           ),
                         )
@@ -258,9 +297,11 @@ class CartoonDetailPage extends ConsumerWidget {
                         StaggeredReveal(
                           index: 3,
                           child: GradientButton(
-                            label: resume == null
-                                ? 'شروع تماشا'
-                                : 'ادامه از ${resume.episodeTitle}',
+                            label: isPreview
+                                ? 'آزمون پخش توسط والدین'
+                                : resume == null
+                                    ? 'شروع تماشا'
+                                    : 'ادامه از ${resume.episodeTitle}',
                             icon: resume == null
                                 ? Icons.play_circle_fill_rounded
                                 : Icons.play_arrow_rounded,
@@ -272,8 +313,8 @@ class CartoonDetailPage extends ConsumerWidget {
                               ],
                             ),
                             glowColor: categoryColor,
-                            onPressed: () => _play(
-                                context, resume?.episode ?? cartoon.firstEpisode),
+                            onPressed: () => _play(context,
+                                resume?.episode ?? cartoon.firstEpisode),
                           ),
                         ),
                       if (nextEpisode != null) ...[

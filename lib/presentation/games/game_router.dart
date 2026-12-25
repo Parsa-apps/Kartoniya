@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 import '../../core/navigation/app_routes.dart';
 import '../../data/models/game_model.dart';
 import 'memory_game.dart';
+import 'recall_game.dart';
+import 'learning_challenge_game.dart';
 import 'counting_game.dart';
 import 'slide_puzzle_game.dart';
+import 'picture_puzzle_game.dart';
+import 'shape_board_game.dart';
 import 'coloring_game.dart';
 import 'reaction_game.dart';
 import 'shadow_match_game.dart';
@@ -16,6 +20,9 @@ import 'difference_game.dart';
 import 'pattern_game.dart';
 import 'guess_game.dart';
 import 'word_game.dart';
+import 'ordering_game.dart';
+import 'word_search_game.dart';
+import 'tracing_game.dart';
 import 'riddle_game.dart';
 import 'math_race_game.dart';
 import 'story_order_game.dart';
@@ -28,18 +35,31 @@ import 'habitat_sort_game.dart';
 /// برای مکانیک‌های هنوز پیاده‌نشده، یک بازی تعمیم‌یافته یا پیام «به‌زودی» نمایش داده می‌شود.
 
 Widget buildGameForMechanics(GameModel game) {
+  if (learningMechanics.contains(game.mechanics)) {
+    return LearningChallengeGamePage(game: game);
+  }
   switch (game.mechanics) {
+    case 'number_sort':
+    case 'size_sort':
+    case 'word_build':
+      return OrderingGamePage(game: game);
+    case 'word_search':
+      return WordSearchGamePage(game: game);
+    case 'tracing':
+      return TracingGamePage(game: game);
     case 'memory_match':
+      return MemoryGamePage(game: game);
     case 'memory_sequence':
     case 'memory_position':
-      return MemoryGamePage(game: game);
+      return RecallGamePage(game: game);
     case 'slide_puzzle':
       return SlidePuzzleGamePage(game: game);
     case 'jigsaw':
     case 'rotate_puzzle':
+      return PicturePuzzleGamePage(game: game);
     case 'block_fit':
     case 'tangram':
-      return SlidePuzzleGamePage(game: game);
+      return ShapeBoardGamePage(game: game);
     case 'coloring':
     case 'color_by_number':
       return ColoringGamePage(game: game);
@@ -55,7 +75,6 @@ Widget buildGameForMechanics(GameModel game) {
     case 'counting':
     case 'addition':
     case 'subtraction':
-    case 'number_sort':
     case 'compare':
     case 'even_odd':
     case 'number_hunt':
@@ -75,7 +94,6 @@ Widget buildGameForMechanics(GameModel game) {
     case 'find_one':
     case 'color_tap':
       return OddOneOutGamePage(game: game);
-    case 'size_sort':
     case 'color_sort':
     case 'sorting':
       return SortingGamePage(game: game);
@@ -92,12 +110,9 @@ Widget buildGameForMechanics(GameModel game) {
     case 'emoji_guess':
     case 'sound_match':
       return GuessGamePage(game: game);
-    case 'word_build':
     case 'missing_letter':
     case 'letter_pick':
     case 'letter_hunt':
-    case 'word_search':
-    case 'tracing':
     case 'rhyme_match':
       return WordGamePage(game: game);
     case 'riddle_pick':
@@ -109,7 +124,7 @@ Widget buildGameForMechanics(GameModel game) {
     case 'story_order':
       return StoryOrderGamePage(game: game);
     case 'jigsaw_drag':
-      return JigsawDragGamePage(game: game);
+      return PicturePuzzleGamePage(game: game);
     case 'color_pattern_builder':
       return ColorPatternGamePage(game: game);
     case 'number_quantity':
@@ -118,8 +133,9 @@ Widget buildGameForMechanics(GameModel game) {
       return HabitatSortGamePage(game: game);
     // پوشش باقی‌مانده برای حذف کامل fallback
     case 'color_match':
-    case 'shape_fit':
       return ShadowMatchGamePage(game: game);
+    case 'shape_fit':
+      return ShapeBoardGamePage(game: game);
     default:
       return _GenericPlaceholderGame(game: game);
   }
@@ -160,7 +176,7 @@ class _GenericPlaceholderGame extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () =>
-                  pushAppPage(context, CountingGamePage(game: game)),
+                    pushAppPage(context, CountingGamePage(game: game)),
                 child: const Text('اجرای نسخهٔ نمایشی (شمارش)'),
               ),
             ],

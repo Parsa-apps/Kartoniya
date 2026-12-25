@@ -15,13 +15,13 @@ enum ContentSource {
   final String id;
   final String labelFa;
 
-  static ContentSource fromId(String? id) =>
-      ContentSource.values.firstWhere((s) => s.id == id,
-          orElse: () => ContentSource.pending);
+  static ContentSource fromId(String? id) => ContentSource.values
+      .firstWhere((s) => s.id == id, orElse: () => ContentSource.pending);
 }
 
 enum VerificationStatus {
   verified('verified', 'تأییدشده'),
+  preview('preview', 'آزمایشی؛ بازبینی نشده'),
   pendingReview('pending', 'در انتظار تأیید'),
   draft('draft', 'پیش‌نویس'),
   disabled('disabled', 'غیرفعال');
@@ -34,7 +34,12 @@ enum VerificationStatus {
       VerificationStatus.values.firstWhere((v) => v.id == id,
           orElse: () => VerificationStatus.pendingReview);
 
-  bool get isPlayable => this == VerificationStatus.verified;
+  /// Preview playback is available in internal QA after a parental gate.
+  /// It does not imply editorial approval or any licence.
+  bool get isPlayable =>
+      this == VerificationStatus.verified || this == VerificationStatus.preview;
+
+  bool get isReviewed => this == VerificationStatus.verified;
 }
 
 enum ContentLicense {

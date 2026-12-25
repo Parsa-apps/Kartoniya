@@ -2,15 +2,36 @@
 import '../../domain/repositories/cartoon_repository.dart';
 import '../models/cartoon_model.dart';
 import '../models/content_source.dart';
+import 'aparat_preview_catalog.dart';
 
 /// کاتالوگ کارتونیا — ظرفیت ۱۰۰ عنوان با تفکیک وضعیت تأیید.
-/// فقط محتوای verified به‌عنوان «تکمیل‌شده» شمرده می‌شود؛ بقیه ظرفیت توسعه
-/// و برای نمایش وضعیت واقعی زیرساخت نگه‌داری می‌شوند.
+/// ویدئوهای دارای مجوزِ اولیه (verified) از کاتالوگ آزمون (preview) مستقل‌اند.
+/// حالت فروشگاهی فقط محتوای بازبینی‌شده با مجوز ثبت‌شده را نشان می‌دهد.
 
 class LocalCartoonRepository implements CartoonRepository {
+  LocalCartoonRepository({bool? storeRelease})
+      : _storeRelease = storeRelease ??
+            const bool.fromEnvironment('KARTONIYA_STORE_RELEASE');
+
+  final bool _storeRelease;
+
   @override
   Future<List<CartoonModel>> fetchCartoons() async =>
-      List<CartoonModel>.unmodifiable(_cartoons);
+      List<CartoonModel>.unmodifiable(_storeRelease
+          ? _cartoons.where((cartoon) =>
+              cartoon.isActive &&
+              cartoon.verification.isReviewed &&
+              _hasRecordedLicense(cartoon.license) &&
+              cartoon.activeEpisodes.isNotEmpty &&
+              cartoon.activeEpisodes.every((episode) =>
+                  episode.verification.isReviewed &&
+                  _hasRecordedLicense(episode.license) &&
+                  episode.hasValidAparatHash))
+          : _cartoons);
+
+  static bool _hasRecordedLicense(ContentLicense license) =>
+      license != ContentLicense.unknown &&
+      license != ContentLicense.notApplicable;
 
   @override
   Future<List<CategoryModel>> fetchCategories() async =>
@@ -60,7 +81,8 @@ class LocalCartoonRepository implements CartoonRepository {
     CartoonModel(
       id: 'alefba',
       title: 'الفبای فارسی',
-      description: 'آموزش حروف فارسی با انیمیشن و ترانه‌های شاد برای کودکان کنجکاو.',
+      description:
+          'آموزش حروف فارسی با انیمیشن و ترانه‌های شاد برای کودکان کنجکاو.',
       category: 'آموزشی',
       duration: 7,
       rating: 4.9,
@@ -74,8 +96,10 @@ class LocalCartoonRepository implements CartoonRepository {
       verification: VerificationStatus.verified,
       tags: const ['الفبا', 'فارسی', 'یادگیری'],
       episodes: [
-        _episode('alefba', 1, 'ddy5427', 'الفبای فارسی با انیمیشن موزیکال', 420, 'کوچکستان'),
-        _episode('alefba', 2, 'SfomR', 'آموزش الفبا؛ الف تا ث', 249, 'سنجاقک آبی'),
+        _episode('alefba', 1, 'ddy5427', 'الفبای فارسی با انیمیشن موزیکال', 420,
+            'کوچکستان'),
+        _episode(
+            'alefba', 2, 'SfomR', 'آموزش الفبا؛ الف تا ث', 249, 'سنجاقک آبی'),
       ],
     ),
     CartoonModel(
@@ -96,13 +120,15 @@ class LocalCartoonRepository implements CartoonRepository {
       tags: const ['اعداد', 'حل مسئله', 'ریاضی'],
       episodes: [
         _episode('math', 1, 'ymji038', 'آموزش اعداد ۱ تا ۲۰', 121, 'فیکولند'),
-        _episode('math', 2, 'rfa2n7f', 'اعداد ۰ تا ۳۰ با چوب‌خط', 151, 'کوچولوها'),
+        _episode(
+            'math', 2, 'rfa2n7f', 'اعداد ۰ تا ۳۰ با چوب‌خط', 151, 'کوچولوها'),
       ],
     ),
     CartoonModel(
       id: 'bedtime',
       title: 'قصه‌های تصویری',
-      description: 'دو داستان تصویری آرامش‌بخش دربارهٔ قوری مهربان و نور آبی جادویی؛ مناسب برای لحظه‌های آرام شب.',
+      description:
+          'دو داستان تصویری آرامش‌بخش دربارهٔ قوری مهربان و نور آبی جادویی؛ مناسب برای لحظه‌های آرام شب.',
       category: 'سرگرمی',
       duration: 12,
       rating: 4.9,
@@ -123,7 +149,8 @@ class LocalCartoonRepository implements CartoonRepository {
     CartoonModel(
       id: 'kitchen',
       title: 'آشپزی کوچولو',
-      description: 'تماشای تهیه و تزئین غذای کوچک و کیک؛ انجام آشپزی فقط همراه بزرگ‌ترها.',
+      description:
+          'تماشای تهیه و تزئین غذای کوچک و کیک؛ انجام آشپزی فقط همراه بزرگ‌ترها.',
       category: 'هنری',
       duration: 1,
       rating: 4.6,
@@ -136,14 +163,17 @@ class LocalCartoonRepository implements CartoonRepository {
       verification: VerificationStatus.verified,
       tags: const ['خلاقیت', 'غذا', 'مهارت زندگی'],
       episodes: [
-        _episode('kitchen', 1, 'l0498kh', 'تهیهٔ کیک باب اسفنجی', 59, 'مرد عنکبوتی'),
-        _episode('kitchen', 2, 'ncky1g1', 'آشپزی کوچولو', 45, 'The land of gamers'),
+        _episode(
+            'kitchen', 1, 'l0498kh', 'تهیهٔ کیک باب اسفنجی', 59, 'مرد عنکبوتی'),
+        _episode(
+            'kitchen', 2, 'ncky1g1', 'آشپزی کوچولو', 45, 'The land of gamers'),
       ],
     ),
     CartoonModel(
       id: 'rainbow',
       title: 'آشنایی با حیوانات',
-      description: 'آشنایی با حیوانات مزرعه، باغ وحش و دنیای شگفت‌انگیز آن‌ها با تصاویری رنگارنگ.',
+      description:
+          'آشنایی با حیوانات مزرعه، باغ وحش و دنیای شگفت‌انگیز آن‌ها با تصاویری رنگارنگ.',
       category: 'سرگرمی',
       duration: 4,
       rating: 4.8,
@@ -157,14 +187,17 @@ class LocalCartoonRepository implements CartoonRepository {
       verification: VerificationStatus.verified,
       tags: const ['طبیعت', 'حیوانات', 'دوستی'],
       episodes: [
-        _episode('rainbow', 1, 'd1391q9', 'حیوانات مزرعه و باغ وحش', 214, 'آپارات گرام'),
-        _episode('rainbow', 2, 'j93q0wf', 'آشنایی با حیوانات', 1683, 'آپارات گرام'),
+        _episode('rainbow', 1, 'd1391q9', 'حیوانات مزرعه و باغ وحش', 214,
+            'آپارات گرام'),
+        _episode(
+            'rainbow', 2, 'j93q0wf', 'آشنایی با حیوانات', 1683, 'آپارات گرام'),
       ],
     ),
     CartoonModel(
       id: 'lab',
       title: 'کشف دنیای علم',
-      description: 'کشف رازهای بدن انسان و آب‌وهوا با زبانی ساده برای کودکان کنجکاو.',
+      description:
+          'کشف رازهای بدن انسان و آب‌وهوا با زبانی ساده برای کودکان کنجکاو.',
       category: 'علمی',
       duration: 4,
       rating: 4.7,
@@ -198,18 +231,17 @@ class LocalCartoonRepository implements CartoonRepository {
       verification: VerificationStatus.verified,
       tags: const ['موسیقی', 'ریتم', 'جنگل'],
       episodes: [
-        _episode('melody', 1, 'a15fnfv', 'حیوانات جنگل (انگلیسی)', 195, 'تفریح و سرگرمی'),
+        _episode('melody', 1, 'a15fnfv', 'حیوانات جنگل (انگلیسی)', 195,
+            'تفریح و سرگرمی'),
         _episode('melody', 2, 'a02g7w9', 'آهنگ منظومهٔ شمسی', 99, 'فیکولند'),
       ],
     ),
   ];
 
-  // ظرفیت ۱۰۰ — ۹۲ عنوان پیش‌نویس با اطلاعات ساخت‌یافته اما بدون ادعای پخش
-  // تا مجوز/منبع واقعی فراهم شود، به‌عنوان pending شمرده می‌شوند.
-  List<CartoonModel> get _pending => _buildPending();
-
-  List<CartoonModel> _buildPending() {
-    const pendingTitles = [
+  // ۹۲ عنوان آزمایشی: دادهٔ واقعی از API عمومی آپارات، بدون ادعای مجوز.
+  // شناسه‌های pending_XXX برای حفظ علاقه‌مندی‌های نسخه‌های قدیمی دست نمی‌خورند.
+  List<CartoonModel> _buildPreviews() {
+    const themes = [
       ('سفر به کهکشان', 'تخیلی و فانتزی', '🚀', 0xFF2E9BEB),
       ('دنیای دایناسورها', 'حیوانات و طبیعت', '🦖', 0xFF53B86A),
       ('ماجراهای جنگل', 'ماجراجویی', '🌲', 0xFF8F7AED),
@@ -242,77 +274,113 @@ class LocalCartoonRepository implements CartoonRepository {
       ('کهکشان دور', 'تخیلی و فانتزی', '🌌', 0xFF557FA8),
     ];
 
-    // تکثیر با تغییرات برای رسیدن به ۹۲ مورد
+    assert(themes.length == aparatPreviewClips.length);
     final result = <CartoonModel>[];
     var counter = 0;
     for (var repeat = 0; repeat < 4; repeat++) {
-      for (final entry in pendingTitles) {
-        if (result.length >= 92) break;
+      for (var group = 0; group < themes.length; group++) {
+        final clips = aparatPreviewClips[group];
+        if (repeat >= clips.length) continue;
         counter++;
-        final base = entry.$1;
-        final category = entry.$2;
-        final emoji = entry.$3;
-        final color = entry.$4;
-        final title = repeat == 0 ? base : '$base ${repeat + 1}';
-        result.add(
-          CartoonModel(
-            id: 'pending_${counter.toString().padLeft(3, '0')}',
-            title: title,
-            originalTitle: 'Pending Title $counter',
-            description: 'این عنوان در ظرفیت ۱۰۰تایی تعریف شده اما هنوز مجوز/منبع پخش نهایی آن تأیید نشده است. پس از تأیید، ویدئوی واقعی جایگزین می‌شود.',
-            category: category,
-            duration: 3 + (counter % 7),
-            rating: 4.0 + (counter % 5) * 0.1,
-            ageRange: ['۲ تا ۴', '۳ تا ۶', '۴ تا ۷', '۵ تا ۸'][counter % 4],
-            artworkEmoji: emoji,
-            artworkColorValue: color,
-            artworkAsset: null, // از پوستر برداری استفاده می‌کند
-            isActive: true,
-            isNew: counter % 7 == 0,
-            isFeatured: false,
-            sortOrder: 9 + counter,
-            source: ContentSource.pending,
-            verification: VerificationStatus.pendingReview,
-            tags: const ['در انتظار تأیید'],
-            episodes: [
-              EpisodeModel(
-                id: 'pending_${counter.toString().padLeft(3, '0')}-1',
-                title: 'قسمت اول $title',
-                description: 'در انتظار تأیید مجوز',
-                durationSeconds: 180 + (counter * 7) % 600,
-                videoUrl: 'https://example.com/pending/${counter}_1.mp4',
-                isActive: false,
-                verification: VerificationStatus.pendingReview,
-                source: ContentSource.pending,
-              ),
-            ],
-          ),
-        );
+        final (base, category, emoji, color) = themes[group];
+        final clip = clips[repeat];
+        final id = 'pending_${counter.toString().padLeft(3, '0')}';
+        final formerTitle = repeat == 0 ? base : '$base ${repeat + 1}';
+        result.add(CartoonModel(
+          id: id,
+          title: clip.title,
+          originalTitle: clip.sourceTitle,
+          description: 'ویدئوی آزمایشی در موضوع $base.',
+          category: category,
+          duration: (clip.durationSeconds + 59) ~/ 60,
+          // No genuine rating or age classification has been established.
+          rating: 0,
+          ageRange: '',
+          artworkEmoji: emoji,
+          artworkColorValue: color,
+          isActive: true,
+          isNew: true,
+          isFeatured: false,
+          sortOrder: 8 + counter,
+          source: ContentSource.aparat,
+          verification: VerificationStatus.preview,
+          license: ContentLicense.unknown,
+          tags: [base, if (formerTitle != base) formerTitle, 'آزمایشی'],
+          episodes: [
+            EpisodeModel(
+              id: '$id-1',
+              title: clip.title,
+              description: clip.title,
+              durationSeconds: clip.durationSeconds,
+              videoUrl: 'https://www.aparat.com/v/${clip.hash}',
+              isActive: true,
+              isNew: true,
+              verification: VerificationStatus.preview,
+              license: ContentLicense.unknown,
+              source: ContentSource.aparat,
+            ),
+          ],
+        ));
       }
     }
-    return result.take(92).toList();
+    assert(result.length == 92);
+    return result;
   }
 
   late final List<CartoonModel> _cartoons = [
     ..._verified,
-    ..._pending,
+    ..._buildPreviews(),
   ];
 
   static const List<CategoryModel> _categories = [
     CategoryModel(id: 'all', name: 'همه', emoji: '✨', colorValue: 0xFFFF8A50),
-    CategoryModel(id: 'adventure', name: 'ماجراجویی', emoji: '🚀', colorValue: 0xFFF06A70),
-    CategoryModel(id: 'education', name: 'آموزشی', emoji: '📚', colorValue: 0xFF4DB9EE),
-    CategoryModel(id: 'comedy', name: 'کمدی و خنده‌دار', emoji: '😂', colorValue: 0xFFFFC53D),
-    CategoryModel(id: 'animals', name: 'حیوانات و طبیعت', emoji: '🦁', colorValue: 0xFF53B86A),
-    CategoryModel(id: 'educational', name: 'داستان آموزنده', emoji: '📚', colorValue: 0xFF4DB9EE),
-    CategoryModel(id: 'friendship', name: 'دوستی و همکاری', emoji: '🤝', colorValue: 0xFF17BFA8),
-    CategoryModel(id: 'fantasy', name: 'تخیلی و فانتزی', emoji: '🔮', colorValue: 0xFF8F7AED),
-    CategoryModel(id: 'short', name: 'انیمیشن کوتاه', emoji: '🎬', colorValue: 0xFF9B765F),
-    CategoryModel(id: 'classic', name: 'کلاسیک', emoji: '🎞️', colorValue: 0xFF9B765F),
-    CategoryModel(id: 'toddler', name: 'خردسالان', emoji: '👶', colorValue: 0xFF7BC4FF),
-    CategoryModel(id: 'fun', name: 'سرگرمی', emoji: '🎪', colorValue: 0xFFFF6B9D),
+    CategoryModel(
+        id: 'adventure',
+        name: 'ماجراجویی',
+        emoji: '🚀',
+        colorValue: 0xFFF06A70),
+    CategoryModel(
+        id: 'education', name: 'آموزشی', emoji: '📚', colorValue: 0xFF4DB9EE),
+    CategoryModel(
+        id: 'comedy',
+        name: 'کمدی و خنده‌دار',
+        emoji: '😂',
+        colorValue: 0xFFFFC53D),
+    CategoryModel(
+        id: 'animals',
+        name: 'حیوانات و طبیعت',
+        emoji: '🦁',
+        colorValue: 0xFF53B86A),
+    CategoryModel(
+        id: 'educational',
+        name: 'داستان آموزنده',
+        emoji: '📚',
+        colorValue: 0xFF4DB9EE),
+    CategoryModel(
+        id: 'friendship',
+        name: 'دوستی و همکاری',
+        emoji: '🤝',
+        colorValue: 0xFF17BFA8),
+    CategoryModel(
+        id: 'fantasy',
+        name: 'تخیلی و فانتزی',
+        emoji: '🔮',
+        colorValue: 0xFF8F7AED),
+    CategoryModel(
+        id: 'short',
+        name: 'انیمیشن کوتاه',
+        emoji: '🎬',
+        colorValue: 0xFF9B765F),
+    CategoryModel(
+        id: 'classic', name: 'کلاسیک', emoji: '🎞️', colorValue: 0xFF9B765F),
+    CategoryModel(
+        id: 'toddler', name: 'خردسالان', emoji: '👶', colorValue: 0xFF7BC4FF),
+    CategoryModel(
+        id: 'fun', name: 'سرگرمی', emoji: '🎪', colorValue: 0xFFFF6B9D),
     CategoryModel(id: 'art', name: 'هنری', emoji: '🎨', colorValue: 0xFF9B7CEB),
-    CategoryModel(id: 'science', name: 'علمی', emoji: '🔬', colorValue: 0xFF53B86A),
-    CategoryModel(id: 'music', name: 'موسیقی', emoji: '🎵', colorValue: 0xFFFFC83D),
+    CategoryModel(
+        id: 'science', name: 'علمی', emoji: '🔬', colorValue: 0xFF53B86A),
+    CategoryModel(
+        id: 'music', name: 'موسیقی', emoji: '🎵', colorValue: 0xFFFFC83D),
   ];
 }

@@ -14,10 +14,10 @@ List<Pick> makeProgram(List<CartoonModel> shows, int minutes, int round,
   final choices = <Pick>[];
   for (final show in shows) {
     if (!show.isActive ||
-        !show.verification.isPlayable ||
+        !show.verification.isReviewed ||
         (only != null && !only.contains(show.id))) continue;
     for (final e in show.activeEpisodes) {
-      if (e.verification.isPlayable &&
+      if (e.verification.isReviewed &&
           e.durationSeconds > 0 &&
           e.durationSeconds <= limit &&
           e.hasValidAparatHash &&

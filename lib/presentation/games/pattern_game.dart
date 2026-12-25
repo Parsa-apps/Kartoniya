@@ -44,25 +44,24 @@ class _PatternGamePageState extends ConsumerState<PatternGamePage> {
   }
 
   void _pick(String choice) {
-    final correct = choice == _current.answer;
+    final previousAnswer = _current.answer;
+    final correct = choice == previousAnswer;
     if (correct) _score += 10;
     if (_round >= _max) {
       _showEnd();
     } else {
       setState(() {
         _round++;
-        _current = _pool[_round % _pool.length];
+        _current = _pool[(_round - 1) % _pool.length];
         if (!correct) {} // keep score
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(correct ? 'درست!' : 'نادرست! جواب ${_current.answer} بود'),
+          content: Text(correct ? 'درست!' : 'نادرست! جواب $previousAnswer بود'),
           backgroundColor: correct ? Colors.green : Colors.red,
           duration: const Duration(milliseconds: 700),
         ),
       );
-      // need to advance correctly - fix: we advanced before snackbar, need to show previous answer
-      // adjust: if incorrect we already showed, but current changed — fix by storing prev
     }
   }
 
@@ -79,7 +78,10 @@ class _PatternGamePageState extends ConsumerState<PatternGamePage> {
         onRestart: () {
           Navigator.of(context).pop();
           setState(() {
-            _score = 0; _round = 1; _pool.shuffle(math.Random()); _current = _pool.first;
+            _score = 0;
+            _round = 1;
+            _pool.shuffle(math.Random());
+            _current = _pool.first;
           });
         },
         onExit: () {
@@ -92,17 +94,24 @@ class _PatternGamePageState extends ConsumerState<PatternGamePage> {
 
   @override
   Widget build(BuildContext context) {
-    final options = [..._current.distractors, _current.answer]..shuffle(math.Random(_round * 31));
+    final options = [..._current.distractors, _current.answer]
+      ..shuffle(math.Random(_round * 31));
     return GameScaffold(
       game: widget.game,
       score: _score,
       maxScore: _max * 10,
-      onRestart: () => setState(() { _score = 0; _round = 1; _pool.shuffle(math.Random()); _current = _pool.first; }),
+      onRestart: () => setState(() {
+        _score = 0;
+        _round = 1;
+        _pool.shuffle(math.Random());
+        _current = _pool.first;
+      }),
       child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
-            child: Text('مرحله $_round از $_max — بعدی چیست؟', style: Theme.of(context).textTheme.titleMedium),
+            child: Text('مرحله $_round از $_max — بعدی چیست؟',
+                style: Theme.of(context).textTheme.titleMedium),
           ),
           const SizedBox(height: 8),
           Container(
@@ -111,43 +120,63 @@ class _PatternGamePageState extends ConsumerState<PatternGamePage> {
             decoration: BoxDecoration(
               color: widget.game.accentColor.withOpacity(.08),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: widget.game.accentColor.withOpacity(.2)),
+              border:
+                  Border.all(color: widget.game.accentColor.withOpacity(.2)),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: _current.sequence.map((e) => Container(
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: e == '?' ? 52 : 48,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: e == '?' ? Colors.orange.withOpacity(.15) : Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: e == '?' ? Colors.orange : Colors.black12),
-                ),
-                child: Center(child: Text(e, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800))),
-              )).toList(),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              runSpacing: 8,
+              children: _current.sequence
+                  .map((e) => Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: e == '?' ? 52 : 48,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: e == '?'
+                              ? Colors.orange.withOpacity(.15)
+                              : Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: e == '?' ? Colors.orange : Colors.black12),
+                        ),
+                        child: Center(
+                            child: Text(e,
+                                style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800))),
+                      ))
+                  .toList(),
             ),
           ),
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Wrap(
-              spacing: 12, runSpacing: 12, alignment: WrapAlignment.center,
-              children: options.map((o) => SizedBox(
-                width: 72, height: 56,
-                child: FilledButton(
-                  onPressed: () => _pick(o),
-                  style: FilledButton.styleFrom(backgroundColor: widget.game.accentColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  child: Text(o, style: const TextStyle(fontSize: 22)),
-                ),
-              )).toList(),
+              spacing: 12,
+              runSpacing: 12,
+              alignment: WrapAlignment.center,
+              children: options
+                  .map((o) => SizedBox(
+                        width: 72,
+                        height: 56,
+                        child: FilledButton(
+                          onPressed: () => _pick(o),
+                          style: FilledButton.styleFrom(
+                              backgroundColor: widget.game.accentColor,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14))),
+                          child: Text(o, style: const TextStyle(fontSize: 22)),
+                        ),
+                      ))
+                  .toList(),
             ),
           ),
           const Spacer(),
           Padding(
             padding: const EdgeInsets.all(8),
-            child: Text('الگو را ببین و گزینهٔ درست را انتخاب کن', style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            child: Text('الگو را ببین و گزینهٔ درست را انتخاب کن',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ),
           const SizedBox(height: 12),
         ],

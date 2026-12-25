@@ -363,6 +363,9 @@ void main() {
         ),
       );
 
+      // Flutter verifies debug globals before running addTearDown.
+      // Restore explicitly on the successful path as well.
+      debugDisableShadows = previousShadows;
       expect(Directory(outDir.path).listSync(), isNotEmpty);
       expect(tester.takeException(), isNull);
     },

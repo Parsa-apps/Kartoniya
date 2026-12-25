@@ -29,6 +29,7 @@ class _MemoryGamePageState extends ConsumerState<MemoryGamePage> {
   bool _busy = false;
   int _elapsed = 0;
   Timer? _timer;
+  Timer? _revealTimer;
   bool _won = false;
 
   static const _emojisByGame = {
@@ -51,7 +52,9 @@ class _MemoryGamePageState extends ConsumerState<MemoryGamePage> {
   }
 
   void _initBoard() {
-    final emojis = _emojisByGame[widget.game.id] ?? _emojisByGame['memory_classic']!;
+    _revealTimer?.cancel();
+    final emojis =
+        _emojisByGame[widget.game.id] ?? _emojisByGame['memory_classic']!;
     final pairs = widget.game.id == 'memory_toddler' ? 2 : 6;
     final chosen = (emojis.take(pairs).toList(growable: false));
     final deck = [...chosen, ...chosen];
@@ -84,11 +87,11 @@ class _MemoryGamePageState extends ConsumerState<MemoryGamePage> {
           _pairsFound++;
           if (_pairsFound == _cards.length ~/ 2) {
             _won = true;
-            Future.delayed(const Duration(milliseconds: 300), _showWin);
+            _revealTimer = Timer(const Duration(milliseconds: 300), _showWin);
           }
         } else {
           _busy = true;
-          Future.delayed(const Duration(milliseconds: 700), () {
+          _revealTimer = Timer(const Duration(milliseconds: 700), () {
             if (!mounted) return;
             setState(() {
               _revealed[first] = false;
@@ -130,6 +133,7 @@ class _MemoryGamePageState extends ConsumerState<MemoryGamePage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _revealTimer?.cancel();
     super.dispose();
   }
 
@@ -147,7 +151,8 @@ class _MemoryGamePageState extends ConsumerState<MemoryGamePage> {
         children: [
           Padding(
             padding: const EdgeInsets.all(8),
-            child: Text('حرکت: $_moves  •  جفت: $_pairsFound/${_cards.length ~/ 2}',
+            child: Text(
+                'حرکت: $_moves  •  جفت: $_pairsFound/${_cards.length ~/ 2}',
                 style: Theme.of(context).textTheme.labelLarge),
           ),
           Expanded(
@@ -170,7 +175,7 @@ class _MemoryGamePageState extends ConsumerState<MemoryGamePage> {
                         color: _matched[i]
                             ? AppColors.success.withOpacity(.18)
                             : isUp
-                                ? Colors.white
+                                ? Theme.of(context).colorScheme.surface
                                 : widget.game.accentColor.withOpacity(.14),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
@@ -182,7 +187,8 @@ class _MemoryGamePageState extends ConsumerState<MemoryGamePage> {
                       ),
                       child: Center(
                         child: isUp
-                            ? Text(_cards[i], style: const TextStyle(fontSize: 32))
+                            ? Text(_cards[i],
+                                style: const TextStyle(fontSize: 32))
                             : Icon(Icons.question_mark_rounded,
                                 color: widget.game.accentColor, size: 28),
                       ),

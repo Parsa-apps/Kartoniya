@@ -47,7 +47,8 @@ class _GameScaffoldState extends ConsumerState<GameScaffold> {
     return Scaffold(
       backgroundColor: context.pageBackground,
       appBar: AppBar(
-        title: Text(widget.game.title),
+        title: Text(widget.game.title,
+            maxLines: 1, overflow: TextOverflow.ellipsis),
         centerTitle: true,
         backgroundColor: widget.game.accentColor.withOpacity(.08),
         elevation: 0,
@@ -74,39 +75,54 @@ class _GameScaffoldState extends ConsumerState<GameScaffold> {
             showTimer: widget.showTimer,
             category: widget.game.category,
           ),
-          Expanded(child: widget.child),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: widget.onExit ?? () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.home_rounded),
-                    label: const Text('خروج'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: widget.onRestart,
-                    icon: const Icon(Icons.replay_rounded),
-                    label: const Text('دوباره'),
-                    style: FilledButton.styleFrom(
-                      // رنگ دکمهٔ هر بازی از لهجهٔ همان بازی می‌آید، اما
-                      // پرکننده/متن با هم انتخاب می‌شوند تا روی لهجه‌های روشن
-                      // (مثل طلایی) متن سفید ناخوانا نشود.
-                      backgroundColor:
-                          AppColors.fillAndText(widget.game.accentColor).fill,
-                      foregroundColor:
-                          AppColors.fillAndText(widget.game.accentColor)
-                              .foreground,
+          Expanded(child: LayoutBuilder(builder: (context, constraints) {
+            // Legacy engines contain fixed panels and Expanded boards. On short
+            // screens preserve their touch targets rather than overflowing.
+            final isScrollable = widget.child is ScrollView;
+            final compact = constraints.maxHeight < 620;
+            if (isScrollable || !compact) return widget.child;
+            return SingleChildScrollView(
+                child: SizedBox(
+                    height: 620,
+                    width: constraints.maxWidth,
+                    child: widget.child));
+          })),
+          SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: widget.onExit ??
+                            () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.home_rounded),
+                        label: const Text('خروج'),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: widget.onRestart,
+                        icon: const Icon(Icons.replay_rounded),
+                        label: const Text('دوباره'),
+                        style: FilledButton.styleFrom(
+                          // رنگ دکمهٔ هر بازی از لهجهٔ همان بازی می‌آید، اما
+                          // پرکننده/متن با هم انتخاب می‌شوند تا روی لهجه‌های روشن
+                          // (مثل طلایی) متن سفید ناخوانا نشود.
+                          backgroundColor:
+                              AppColors.fillAndText(widget.game.accentColor)
+                                  .fill,
+                          foregroundColor:
+                              AppColors.fillAndText(widget.game.accentColor)
+                                  .foreground,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              )),
         ],
       ),
     );
@@ -136,9 +152,14 @@ class _GameStatusBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         color: category.color.withOpacity(.08),
-        border: Border(bottom: BorderSide(color: category.color.withOpacity(.18))),
+        border:
+            Border(bottom: BorderSide(color: category.color.withOpacity(.18))),
       ),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -151,24 +172,36 @@ class _GameStatusBar extends StatelessWidget {
               children: [
                 Text(category.emoji, style: const TextStyle(fontSize: 14)),
                 const SizedBox(width: 6),
-                Text(category.labelFa, style: Theme.of(context).textTheme.labelMedium),
+                Text(category.labelFa,
+                    style: Theme.of(context).textTheme.labelMedium),
               ],
             ),
           ),
-          const Spacer(),
           if (showTimer && elapsed != null) ...[
-            Icon(Icons.timer_outlined, size: 16, color: AppColors.coral),
-            const SizedBox(width: 4),
-            Text('$elapsed ثانیه', style: Theme.of(context).textTheme.labelMedium),
-            const SizedBox(width: 12),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.timer_outlined,
+                  size: 16, color: AppColors.coral),
+              const SizedBox(width: 4),
+              Text('${toFaDigits('$elapsed')} ثانیه',
+                  style: Theme.of(context).textTheme.labelMedium),
+            ]),
           ],
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('امتیاز: $score${maxScore != null ? ' / $maxScore' : ''}',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(
+                  toFaDigits(
+                      'امتیاز: $score${maxScore != null ? ' / $maxScore' : ''}'),
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelLarge
+                      ?.copyWith(fontWeight: FontWeight.w800)),
               if (best > 0)
-                Text('بهترین: $best', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.success)),
+                Text(toFaDigits('بهترین: $best'),
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(color: AppColors.success)),
             ],
           ),
         ],
@@ -202,7 +235,10 @@ class GameResultDialog extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Row(
         children: [
-          Icon(isWin ? Icons.celebration_rounded : Icons.sentiment_dissatisfied_rounded,
+          Icon(
+              isWin
+                  ? Icons.celebration_rounded
+                  : Icons.sentiment_dissatisfied_rounded,
               color: isWin ? AppColors.gold : AppColors.coral),
           const SizedBox(width: 8),
           Expanded(child: Text(title)),
@@ -225,7 +261,10 @@ class GameResultDialog extends StatelessWidget {
             ),
             child: Text('امتیاز شما: ${toFaDigits('$score')}',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800)),
           ),
         ],
       ),

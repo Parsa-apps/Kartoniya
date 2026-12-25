@@ -43,7 +43,9 @@ class KartoniyaNavBar extends StatelessWidget {
       top: false,
       minimum: const EdgeInsets.only(bottom: 10),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.sizeOf(context).width < 360 ? 8 : 14,
+        ),
         child: Container(
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkSurfaceAlt : Colors.white,
@@ -125,6 +127,7 @@ class _NavButton extends StatelessWidget {
       button: true,
       selected: selected,
       label: item.label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -135,32 +138,39 @@ class _NavButton extends StatelessWidget {
             children: [
               AnimatedSwitcher(
                 duration: duration,
-                switchInCurve: AppMotion.curvePop,
+                switchInCurve: AppMotion.curveStandard,
                 switchOutCurve: Curves.easeIn,
-                transitionBuilder: (child, animation) => ScaleTransition(
-                  scale: Tween<double>(begin: .4, end: 1).animate(
-                    CurvedAnimation(
-                      parent: animation,
-                      curve: const Interval(.55, 1),
-                    ),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: .75, end: 1).animate(animation),
+                    child: child,
                   ),
-                  child: Icon(
-                    selected ? item.activeIcon : item.icon,
-                    key: ValueKey(selected),
-                    size: 23,
-                    color: selected ? activeColor : idleColor,
-                  ),
+                ),
+                // AnimatedSwitcher needs a real child. Constructing the Icon
+                // inside transitionBuilder left it with no child to render.
+                child: Icon(
+                  selected ? item.activeIcon : item.icon,
+                  key: ValueKey(selected),
+                  size: 23,
+                  color: selected ? activeColor : idleColor,
                 ),
               ),
               const SizedBox(height: 2),
-              AnimatedDefaultTextStyle(
-                duration: duration,
-                style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                      fontSize: 10,
-                      color: selected ? activeColor : idleColor,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    ),
-                child: Text(item.label),
+              Flexible(
+                child: AnimatedDefaultTextStyle(
+                  duration: duration,
+                  style: Theme.of(context).textTheme.labelSmall!.copyWith(
+                        fontSize: 10,
+                        color: selected ? activeColor : idleColor,
+                        fontWeight:
+                            selected ? FontWeight.w800 : FontWeight.w600,
+                      ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(item.label, maxLines: 1),
+                  ),
+                ),
               ),
             ],
           ),

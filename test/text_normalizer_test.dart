@@ -7,6 +7,11 @@ void main() {
       expect(normalizeForSearch('  كارتونِ  يِاس  '), 'کارتون یاس');
     });
 
+    test('نیم‌فاصله و فاصله در جست‌وجو همسان هستند', () {
+      expect(
+          normalizeForSearch('قصه‌های شب'), normalizeForSearch('قصه های شب'));
+    });
+
     test('فاصله‌های تکراری را حذف می‌کند', () {
       expect(normalizeForSearch('دنیای   ریاضی\nجادویی'), 'دنیای ریاضی جادویی');
     });

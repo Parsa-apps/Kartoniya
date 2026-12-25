@@ -185,6 +185,7 @@ class CartoonModel {
     String? originalTitle,
     ContentSource? source,
     VerificationStatus? verification,
+    ContentLicense? license,
   }) {
     return CartoonModel(
       id: id,
@@ -206,6 +207,7 @@ class CartoonModel {
       originalTitle: originalTitle ?? this.originalTitle,
       source: source ?? this.source,
       verification: verification ?? this.verification,
+      license: license ?? this.license,
     );
   }
 }
