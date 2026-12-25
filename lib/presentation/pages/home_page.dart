@@ -17,6 +17,7 @@ import '../widgets/child_avatar.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/featured_carousel.dart';
 import '../widgets/kartoniya_logo.dart';
+import '../widgets/kartoniya_guide.dart';
 import '../widgets/kartoniya_mascot.dart';
 import '../widgets/kartoniya_nav_bar.dart';
 import '../widgets/kartoniya_story_banner.dart';
@@ -66,6 +67,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               _DiscoverTab(
                 onOpenCategories: () => _selectTab(2),
                 onOpenProfile: () => _selectTab(5),
+                onOpenFavorites: () => _selectTab(3),
                 onOpenSearch: () {
                   ref.read(searchFocusRequestProvider.notifier).state++;
                   _selectTab(4);
@@ -125,12 +127,14 @@ class _DiscoverTab extends ConsumerStatefulWidget {
   const _DiscoverTab({
     required this.onOpenCategories,
     required this.onOpenProfile,
+    required this.onOpenFavorites,
     required this.onOpenSearch,
     required this.onOpenGames,
   });
 
   final VoidCallback onOpenCategories;
   final VoidCallback onOpenProfile;
+  final VoidCallback onOpenFavorites;
   final VoidCallback onOpenSearch;
   final VoidCallback onOpenGames;
 
@@ -155,6 +159,26 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
     );
   }
 
+  Future<void> _openGuide() async {
+    final destination = await showKartoniyaGuide(context);
+    if (!mounted || destination == null) return;
+    switch (destination) {
+      case GuideDestination.games:
+        widget.onOpenGames();
+      case GuideDestination.categories:
+        ref.read(selectedCategoryProvider.notifier).state = null;
+        widget.onOpenCategories();
+      case GuideDestination.search:
+        widget.onOpenSearch();
+      case GuideDestination.favorites:
+        widget.onOpenFavorites();
+      case GuideDestination.cinema:
+        pushAppPage<void>(context, const CinemaPage());
+      case GuideDestination.parents:
+        widget.onOpenProfile();
+    }
+  }
+
   Future<void> _refresh() async {
     ref.invalidate(cartoonsProvider);
     ref.invalidate(categoriesProvider);
@@ -175,10 +199,17 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
     final newOnes = ref.watch(newCartoonsProvider);
     final popular = ref.watch(popularCartoonsProvider);
     final continueWatching = ref.watch(continueWatchingProvider);
+    final recentAparat = ref.watch(recentAparatEntriesProvider);
     final favorites = ref.watch(favoritesProvider);
     final childProfile = ref.watch(childProfileProvider);
 
     final catalogue = cartoons.valueOrNull ?? const <CartoonModel>[];
+    final playableCount = catalogue
+        .where((c) =>
+            c.isActive &&
+            c.verification.isPlayable &&
+            c.activeEpisodes.isNotEmpty)
+        .length;
     final categoryCounts = <String, int>{
       for (final category in categories.valueOrNull ?? const <CategoryModel>[])
         category.name: category.id == 'all'
@@ -224,6 +255,17 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                 2,
               ),
               child: _SearchPrompt(onTap: widget.onOpenSearch),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pageMargin,
+                12,
+                AppTheme.pageMargin,
+                0,
+              ),
+              child: KartoniyaGuideCard(onTap: _openGuide),
             ),
           ),
           // ——— منتخب این هفته ———
@@ -292,10 +334,8 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                   includeAll: true,
                   counts: categoryCounts,
                   onSelected: (category) {
-                    if (category != null) {
-                      ref.read(selectedCategoryProvider.notifier).state =
-                          category.name;
-                    }
+                    ref.read(selectedCategoryProvider.notifier).state =
+                        category?.name;
                     widget.onOpenCategories();
                   },
                 ),
@@ -351,6 +391,46 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
               error: (_, __) => const SizedBox.shrink(),
             ),
           ),
+          SliverToBoxAdapter(
+            child: recentAparat.maybeWhen(
+              data: (entries) => entries.isEmpty
+                  ? const SizedBox.shrink()
+                  : Column(
+                      children: [
+                        const SectionHeader(
+                          title: 'اخیراً بازشده',
+                          subtitle: 'قسمت‌های آپارات را دوباره باز کن',
+                          icon: Icons.history_rounded,
+                          accent: AppColors.teal,
+                        ),
+                        SizedBox(
+                          height: 112,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: AppTheme.pageMargin),
+                            itemCount: entries.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 10),
+                            itemBuilder: (context, index) {
+                              final item = entries[index];
+                              return _RecentEpisodeCard(
+                                entry: item,
+                                onPlay: () => pushAppPageFade<void>(
+                                  context,
+                                  PlayerPage(
+                                      cartoon: item.cartoon,
+                                      episode: item.episode),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+              orElse: () => const SizedBox.shrink(),
+            ),
+          ),
           // ——— بازی‌های پیشنهادی ———
           SliverToBoxAdapter(
             child: Consumer(
@@ -365,7 +445,8 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                       children: [
                         SectionHeader(
                           title: 'بازی کن!',
-                          subtitle: '۱۰۰ بازی تعاملی در انتظار توست',
+                          subtitle:
+                              '${toFaDigits('${list.length}')} بازی تعاملی در انتظار توست',
                           icon: Icons.videogame_asset_rounded,
                           accent: AppColors.violet,
                           actionLabel: 'همه',
@@ -376,9 +457,11 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageMargin),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: AppTheme.pageMargin),
                             itemCount: preview.length,
-                            separatorBuilder: (_, __) => const SizedBox(width: 12),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 12),
                             itemBuilder: (context, i) {
                               final game = preview[i];
                               return SizedBox(
@@ -386,7 +469,9 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                                 child: GameCard(
                                   game: game,
                                   onTap: () {
-                                    ref.read(recentGamesProvider.notifier).add(game.id);
+                                    ref
+                                        .read(recentGamesProvider.notifier)
+                                        .add(game.id);
                                     pushAppPage(
                                         context, GameDetailPage(game: game));
                                   },
@@ -465,8 +550,8 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                 data: (items) => items.isEmpty
                     ? const SizedBox.shrink()
                     : _RailSection(
-                        title: 'محبوب‌ترین‌ها',
-                        subtitle: 'پیشنهاد بچه‌ها',
+                        title: 'پیشنهادهای ویژه',
+                        subtitle: 'انتخاب‌های کارتونیا',
                         icon: Icons.local_fire_department_rounded,
                         accent: AppColors.pink,
                         cartoons: items,
@@ -509,7 +594,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
               title: 'همهٔ کارتون‌ها',
               subtitle: catalogue.isEmpty
                   ? null
-                  : '${toFaDigits('${catalogue.length}')} کارتون آمادهٔ تماشا',
+                  : '${toFaDigits('$playableCount')} کارتون آمادهٔ تماشا',
               icon: Icons.movie_filter_rounded,
               accent: AppColors.sky,
             ),
@@ -850,6 +935,63 @@ class _ContinueCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RecentEpisodeCard extends StatelessWidget {
+  const _RecentEpisodeCard({required this.entry, required this.onPlay});
+  final RecentAparatEpisode entry;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label:
+            'باز کردن دوبارهٔ ${entry.cartoon.title}، ${entry.episode.title}',
+        button: true,
+        child: PressableScale(
+          onTap: onPlay,
+          child: Container(
+            width: 258,
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: context.surfaceColor,
+              borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
+              border: Border.all(color: context.softBorderColor),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 84,
+                  child: CartoonArtwork(
+                    cartoon: entry.cartoon,
+                    borderRadius: AppTheme.radiusMedium,
+                    showPlayAffordance: false,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(entry.cartoon.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(entry.episode.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                Icon(Icons.replay_circle_filled_rounded,
+                    color: context.scheme.primary, size: 28),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 /// یک ردیف افقی کامل با سرتیتر یکپارچه.

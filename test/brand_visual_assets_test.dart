@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartoniya/data/repositories/local_cartoon_repository.dart';
 import 'package:kartoniya/presentation/pages/privacy_page.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_mascot.dart';
+import 'package:kartoniya/presentation/widgets/cartoon_artwork.dart';
+import 'package:kartoniya/data/models/content_source.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_story_banner.dart';
 
 void main() {
@@ -177,13 +179,34 @@ void main() {
 
     // Every verified catalog entry that declares artwork must point at a bundled file.
     final cartoons = await LocalCartoonRepository().fetchCartoons();
-    final verified = cartoons.where((c) => c.verification.isPlayable).toList();
+    final verified = cartoons.where((c) => c.verification.isReviewed).toList();
     for (final cartoon in verified) {
       expect(cartoon.artworkAsset, isNotNull, reason: cartoon.id);
       final loaded = await rootBundle.load(cartoon.artworkAsset!);
       expect(loaded.lengthInBytes, greaterThan(0), reason: cartoon.id);
     }
-    // Pending titles use vector fallback — no asset required
+    expect(verified.length, 8);
+    // Preview titles use local vector fallback, rather than loading third-party posters.
+  });
+
+  testWidgets('a preview with no bundled poster renders local artwork',
+      (tester) async {
+    final cartoons =
+        await LocalCartoonRepository(storeRelease: false).fetchCartoons();
+    final preview = cartoons
+        .firstWhere((c) => c.verification == VerificationStatus.preview);
+    expect(preview.artworkAsset, isNull);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+              width: 140, height: 105, child: CartoonArtwork(cartoon: preview)),
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(find.byType(CartoonArtwork), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('world banner exposes an action and renders its Persian copy',

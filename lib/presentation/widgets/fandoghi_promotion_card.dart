@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/services/fandoghi_store_launcher.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../global_widgets/parental_gate_widget.dart';
 
 /// معرفی غیرمزاحم برنامهٔ دیگر Parsa Apps؛ نشان عمومیِ اپ‌استورها به‌جای
 /// آیکون رسمی جزیره فندقی استفاده می‌شود، چون آیکون اختصاصی در assets نیست.
@@ -11,14 +12,18 @@ class FandoghiPromotionCard extends StatelessWidget {
     required this.onLaunchStarted,
     required this.onLaunchResult,
     this.launchStore,
+    this.authorize,
     super.key,
   });
 
   final VoidCallback onLaunchStarted;
   final ValueChanged<FandoghiStoreLaunchResult> onLaunchResult;
   final Future<FandoghiStoreLaunchResult> Function()? launchStore;
+  final Future<bool> Function(BuildContext)? authorize;
 
   Future<void> _openStore(BuildContext context) async {
+    final allowed = await (authorize ?? showParentalGate)(context);
+    if (!allowed || !context.mounted) return;
     onLaunchStarted();
     final result = await (launchStore ?? FandoghiStoreLauncher().open)();
     onLaunchResult(result);
@@ -28,7 +33,8 @@ class FandoghiPromotionCard extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         const SnackBar(
-          content: Text('باز کردن صفحهٔ جزیره فندقی ممکن نشد. دوباره تلاش کنید.'),
+          content:
+              Text('باز کردن صفحهٔ جزیره فندقی ممکن نشد. دوباره تلاش کنید.'),
         ),
       );
   }
@@ -60,7 +66,8 @@ class FandoghiPromotionCard extends StatelessWidget {
                     height: 52,
                     decoration: BoxDecoration(
                       color: AppColors.teal.withOpacity(isDark ? .22 : .14),
-                      borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+                      borderRadius:
+                          BorderRadius.circular(AppTheme.radiusMedium),
                     ),
                     child: const Icon(
                       Icons.apps_rounded,

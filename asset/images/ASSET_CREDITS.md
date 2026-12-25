@@ -88,3 +88,5 @@ channel's min/max/mean and the transparent corner), while the file went from
 857 KiB to 231 KiB. No reshaping, recoloring or redrawing happened. All
 rights to the mark remain with its owner; it ships inside the app as a local
 asset and nothing is fetched at runtime.
+
+- `kartoniya_guide.webp`: تصویرسازی کارتونی اختصاصی بر اساس مرجع تصویری ارائه‌شده توسط مالک پروژه؛ فقط خود استیکر شفاف در بستهٔ برنامه قرار دارد و عکس اصلی در مخزن نیست.

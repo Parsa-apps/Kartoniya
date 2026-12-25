@@ -13,6 +13,7 @@ import 'package:kartoniya/presentation/pages/search_page.dart';
 import 'package:kartoniya/presentation/widgets/cartoon_card.dart';
 import 'package:kartoniya/presentation/widgets/category_tile.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_mascot.dart';
+import 'package:kartoniya/presentation/widgets/kartoniya_guide.dart';
 import 'package:kartoniya/presentation/widgets/kartoniya_nav_bar.dart';
 import 'package:kartoniya/presentation/widgets/state_views.dart';
 import 'package:kartoniya/data/providers/cartoons_provider.dart';
@@ -157,6 +158,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
       await capture('02_home_top');
 
+      await tester.tap(find.byType(KartoniyaGuideCard));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await capture('02_guide');
+      await tester.tap(find.byTooltip('بستن راهنما'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await tester.scrollUntilVisible(
+        find.text('سینمای من'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('سینمای من'));
       await tester.tap(find.text('سینمای من'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
@@ -363,6 +378,9 @@ void main() {
         ),
       );
 
+      // Flutter verifies debug globals before running addTearDown.
+      // Restore explicitly on the successful path as well.
+      debugDisableShadows = previousShadows;
       expect(Directory(outDir.path).listSync(), isNotEmpty);
       expect(tester.takeException(), isNull);
     },

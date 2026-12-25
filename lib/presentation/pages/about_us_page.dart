@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../widgets/fandoghi_promotion_card.dart';
+import '../global_widgets/parental_gate_widget.dart';
 import '../widgets/kartoniya_story_banner.dart';
 import '../widgets/parsa_brand.dart';
 import 'privacy_page.dart';
@@ -41,7 +42,8 @@ class _AboutUsPageState extends State<AboutUsPage>
       final renderObject = _promotionCardKey.currentContext?.findRenderObject();
       if (renderObject is! RenderBox || !renderObject.hasSize) return;
 
-      final cardRect = renderObject.localToGlobal(Offset.zero) & renderObject.size;
+      final cardRect =
+          renderObject.localToGlobal(Offset.zero) & renderObject.size;
       final screenRect = Offset.zero & MediaQuery.sizeOf(context);
       final visibleRect = cardRect.intersect(screenRect);
       if (visibleRect.isEmpty) return;
@@ -82,10 +84,17 @@ class _AboutUsPageState extends State<AboutUsPage>
   }
 
   Future<void> _openTelegram() async {
-    final opened = await launchUrl(
-      Uri.parse(_telegramUri),
-      mode: LaunchMode.externalApplication,
-    );
+    final allowed = await showParentalGate(context);
+    if (!allowed || !mounted) return;
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(_telegramUri),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // The app or link handler may be unavailable.
+    }
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('باز کردن تلگرام ممکن نشد.')),
@@ -120,266 +129,269 @@ class _AboutUsPageState extends State<AboutUsPage>
                 padding: const EdgeInsets.fromLTRB(24, 14, 24, 40),
                 child: Column(
                   children: [
-                  const StaggeredReveal(
-                    index: 0,
-                    child: KartoniyaStoryBanner(
-                      scene: KartoniyaScene.storybook,
-                      height: 206,
-                      eyebrow: 'آشنایی با کارتونیا',
-                      title: 'قصه‌های خوب، تماشای امن',
-                      subtitle: 'ساختهٔ گروه برنامه‌نویسی Parsa Apps',
-                      semanticLabel:
-                          'فندوقی در باغ داستان کارتونیا؛ تصویر از پیش‌رندرشده',
-                    ),
-                  ),
-                  const SizedBox(height: 26),
-                  StaggeredReveal(
-                    index: 1,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-                        child: Column(
-                          children: [
-                            const ParsaBrandMark(height: 104),
-                            const SizedBox(height: 10),
-                            Text(
-                              'استودیوی Parsa Apps',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'سازندهٔ کارتونیا؛ طراحی، توسعه و انتشار',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: context.secondaryTextColor,
-                                  ),
-                            ),
-                          ],
-                        ),
+                    const StaggeredReveal(
+                      index: 0,
+                      child: KartoniyaStoryBanner(
+                        scene: KartoniyaScene.storybook,
+                        height: 206,
+                        eyebrow: 'آشنایی با کارتونیا',
+                        title: 'قصه‌های خوب، تماشای امن',
+                        subtitle: 'ساختهٔ گروه برنامه‌نویسی Parsa Apps',
+                        semanticLabel:
+                            'فندوقی در باغ داستان کارتونیا؛ تصویر از پیش‌رندرشده',
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  StaggeredReveal(
-                    index: 2,
-                    child: FandoghiPromotionCard(
-                      key: _promotionCardKey,
-                      onLaunchStarted: () => const FandoghiPromotionMetrics()
-                          .record(FandoghiPromotionEvent.click),
-                      onLaunchResult: (result) => const FandoghiPromotionMetrics()
-                          .record(
-                        result == FandoghiStoreLaunchResult.opened
-                            ? FandoghiPromotionEvent.opened
-                            : FandoghiPromotionEvent.failed,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  StaggeredReveal(
-                    index: 3,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          children: [
-                            _GoldenGlowFrame(
-                              animation: _glowController,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 17,
-                                  vertical: 9,
-                                ),
-                                child: Text(
-                                  'فرشاد پارسا',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(
-                                        color: AppColors.goldDark,
-                                      ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'مدیریت، طراحی و توسعهٔ کارتونیا',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: context.secondaryTextColor,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  StaggeredReveal(
-                    index: 4,
-                    child: Card(
-                      child: InkWell(
-                        onTap: () {
-                          AppHaptics.light();
-                          _openTelegram();
-                        },
+                    const SizedBox(height: 26),
+                    StaggeredReveal(
+                      index: 1,
+                      child: Card(
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
+                          padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+                          child: Column(
                             children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF229ED9),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.send_rounded,
-                                  color: Colors.white,
-                                ),
+                              const ParsaBrandMark(height: 104),
+                              const SizedBox(height: 10),
+                              Text(
+                                'استودیوی Parsa Apps',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w800),
                               ),
-                              const SizedBox(width: 13),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'پشتیبانی تلگرام',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
+                              const SizedBox(height: 2),
+                              Text(
+                                'سازندهٔ کارتونیا؛ طراحی، توسعه و انتشار',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      color: context.secondaryTextColor,
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '@Parsaappsadmin',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            color: context.secondaryTextColor,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                Icons.open_in_new_rounded,
-                                color: context.secondaryTextColor,
                               ),
                             ],
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  StaggeredReveal(
-                    index: 5,
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(
-                          Icons.privacy_tip_outlined,
-                          color: AppColors.teal,
-                        ),
-                        title: const Text('حریم خصوصی و داده‌ها'),
-                        subtitle: const Text(
-                          'ذخیرهٔ محلی و اتصال سرویس پخش، با جزئیات',
-                        ),
-                        trailing: const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 16,
-                        ),
-                        onTap: () => pushAppPage<void>(
-                          context,
-                          const PrivacyPage(),
+                    const SizedBox(height: 14),
+                    StaggeredReveal(
+                      index: 2,
+                      child: FandoghiPromotionCard(
+                        key: _promotionCardKey,
+                        onLaunchStarted: () => const FandoghiPromotionMetrics()
+                            .record(FandoghiPromotionEvent.click),
+                        onLaunchResult: (result) =>
+                            const FandoghiPromotionMetrics().record(
+                          result == FandoghiStoreLaunchResult.opened
+                              ? FandoghiPromotionEvent.opened
+                              : FandoghiPromotionEvent.failed,
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  StaggeredReveal(
-                    index: 6,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          children: [
-                            Text(
-                              'دربارهٔ کارتونیا',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'کارتونیا محیطی گرم، ساده و مناسب خانواده برای پیدا کردن '
-                              'و تماشای محتوای کودک است. تنظیمات و فهرست علاقه‌مندی‌ها '
-                              'به‌صورت محلی روی دستگاه نگه‌داری می‌شوند.',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: context.secondaryTextColor,
+                    const SizedBox(height: 14),
+                    StaggeredReveal(
+                      index: 3,
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            children: [
+                              _GoldenGlowFrame(
+                                animation: _glowController,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 17,
+                                    vertical: 9,
                                   ),
-                            ),
-                            const SizedBox(height: 16),
-                            const Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 8,
-                              runSpacing: 8,
+                                  child: Text(
+                                    'فرشاد پارسا',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall
+                                        ?.copyWith(
+                                          color: AppColors.goldDark,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'مدیریت، طراحی و توسعهٔ کارتونیا',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      color: context.secondaryTextColor,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    StaggeredReveal(
+                      index: 4,
+                      child: Card(
+                        child: InkWell(
+                          onTap: () {
+                            AppHaptics.light();
+                            _openTelegram();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
                               children: [
-                                _ValueChip(
-                                  icon: Icons.verified_user_rounded,
-                                  label: 'بدون حساب کاربری',
-                                  color: AppColors.teal,
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF229ED9),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.send_rounded,
+                                    color: Colors.white,
+                                  ),
                                 ),
-                                _ValueChip(
-                                  icon: Icons.lock_rounded,
-                                  label: 'قفل والدین',
-                                  color: AppColors.violet,
+                                const SizedBox(width: 13),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'پشتیبانی تلگرام',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '@Parsaappsadmin',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              color: context.secondaryTextColor,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                _ValueChip(
-                                  icon: Icons.favorite_rounded,
-                                  label: 'متن متناسب با کودک',
-                                  color: AppColors.pink,
+                                Icon(
+                                  Icons.open_in_new_rounded,
+                                  color: context.secondaryTextColor,
                                 ),
                               ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 22),
-                  StaggeredReveal(
-                    index: 7,
-                    child: Column(
-                      children: [
-                        Text(
-                          'نسخهٔ ۱.۵.۰',
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: context.secondaryTextColor,
-                                  ),
+                    const SizedBox(height: 12),
+                    StaggeredReveal(
+                      index: 5,
+                      child: Card(
+                        child: ListTile(
+                          leading: const Icon(
+                            Icons.privacy_tip_outlined,
+                            color: AppColors.teal,
+                          ),
+                          title: const Text('حریم خصوصی و داده‌ها'),
+                          subtitle: const Text(
+                            'ذخیرهٔ محلی و اتصال سرویس پخش، با جزئیات',
+                          ),
+                          trailing: const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 16,
+                          ),
+                          onTap: () => pushAppPage<void>(
+                            context,
+                            const PrivacyPage(),
+                          ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '© Parsa Apps — ساخته‌شده با ❤️ برای کودکان ایران',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: context.secondaryTextColor,
-                                  ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 14),
+                    StaggeredReveal(
+                      index: 6,
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            children: [
+                              Text(
+                                'دربارهٔ کارتونیا',
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'کارتونیا محیطی گرم، ساده و مناسب خانواده برای پیدا کردن '
+                                'و تماشای محتوای کودک است. تنظیمات و فهرست علاقه‌مندی‌ها '
+                                'به‌صورت محلی روی دستگاه نگه‌داری می‌شوند.',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      color: context.secondaryTextColor,
+                                    ),
+                              ),
+                              const SizedBox(height: 16),
+                              const Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  _ValueChip(
+                                    icon: Icons.verified_user_rounded,
+                                    label: 'بدون حساب کاربری',
+                                    color: AppColors.teal,
+                                  ),
+                                  _ValueChip(
+                                    icon: Icons.lock_rounded,
+                                    label: 'قفل والدین',
+                                    color: AppColors.violet,
+                                  ),
+                                  _ValueChip(
+                                    icon: Icons.favorite_rounded,
+                                    label: 'متن متناسب با کودک',
+                                    color: AppColors.pink,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    StaggeredReveal(
+                      index: 7,
+                      child: Column(
+                        children: [
+                          Text(
+                            'نسخهٔ ۱.۵.۰',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: context.secondaryTextColor,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '© Parsa Apps — ساخته‌شده با ❤️ برای کودکان ایران',
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: context.secondaryTextColor,
+                                    ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),

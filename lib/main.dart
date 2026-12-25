@@ -55,6 +55,7 @@ class _KartoniyaAppState extends ConsumerState<KartoniyaApp> {
     };
     ref.read(favoritesProvider.notifier).pruneTo(cartoonIds);
     ref.read(watchHistoryProvider.notifier).pruneTo(episodeIds);
+    ref.read(recentAparatEpisodesProvider.notifier).pruneTo(episodeIds);
   }
 
   void _syncGameData(List<GameModel>? games) {

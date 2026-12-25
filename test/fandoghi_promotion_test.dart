@@ -83,6 +83,7 @@ void main() {
           body: FandoghiPromotionCard(
             onLaunchStarted: () => clicks++,
             onLaunchResult: results.add,
+            authorize: (_) async => true,
             launchStore: () async => FandoghiStoreLaunchResult.failed,
           ),
         ),
@@ -107,6 +108,7 @@ void main() {
           body: FandoghiPromotionCard(
             onLaunchStarted: () {},
             onLaunchResult: (_) {},
+            authorize: (_) async => true,
             launchStore: () async => FandoghiStoreLaunchResult.opened,
           ),
         ),
@@ -117,6 +119,32 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('قفل والدین پیش از بازکردن فروشگاه اجباری است', (tester) async {
+    var clicks = 0;
+    var opens = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: FandoghiPromotionCard(
+          onLaunchStarted: () => clicks++,
+          onLaunchResult: (_) {},
+          launchStore: () async {
+            opens++;
+            return FandoghiStoreLaunchResult.opened;
+          },
+        ),
+      ),
+    ));
+    await tester.tap(find.text('مشاهده در مایکت'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('انصراف'), findsOneWidget);
+    expect(opens, 0);
+    expect(clicks, 0);
+    await tester.tap(find.text('انصراف'));
+    await tester.pumpAndSettle();
+    expect(opens, 0);
+    expect(clicks, 0);
   });
 
   test('رویدادهای معرفی فقط در شمارنده‌های محلی ذخیره می‌شوند', () async {

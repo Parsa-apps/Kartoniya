@@ -11,6 +11,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../widgets/kartoniya_logo.dart';
+import '../widgets/kartoniya_guide.dart';
 import '../widgets/parsa_brand.dart';
 import '../widgets/kartoniya_mascot.dart';
 import 'home_page.dart';
@@ -359,7 +360,7 @@ class _SplashScene extends StatelessWidget {
           math.min(w * .21, h * .115),
         );
         final brandTop = math.max(safeTop + (compact ? 22 : 40), h * .17);
-        final characterHeight = math.min(h * (compact ? .30 : .32), w * .60);
+        final characterHeight = math.min(h * (compact ? .30 : .32), w * .46);
         final characterWidth = characterHeight * .92;
         final characterBottom = math.max(safeBottom + 8, h * .045);
 
@@ -415,12 +416,44 @@ class _SplashScene extends StatelessWidget {
               bottom: characterBottom,
               child: IgnorePointer(
                 child: Center(
-                  child: _CharacterStage(
-                    entrance: entrance,
-                    ambient: ambient,
-                    reduced: reduced,
-                    width: characterWidth,
-                    height: characterHeight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _CharacterStage(
+                        entrance: entrance,
+                        ambient: ambient,
+                        reduced: reduced,
+                        width: characterWidth,
+                        height: characterHeight,
+                      ),
+                      Padding(
+                        padding:
+                            EdgeInsets.only(bottom: characterHeight * .015),
+                        child: AnimatedBuilder(
+                          animation: entrance,
+                          builder: (context, child) {
+                            final t = reduced
+                                ? 1.0
+                                : ((entrance.value - .24) / .60)
+                                    .clamp(0.0, 1.0);
+                            final eased = AppMotion.curveEntrance.transform(t);
+                            return Opacity(
+                              opacity: eased,
+                              child: Transform.translate(
+                                offset: Offset(0, (1 - eased) * 18),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: KartoniyaGuideSticker(
+                            width: characterHeight * 2 / 3,
+                            height: characterHeight,
+                            decorative: false,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

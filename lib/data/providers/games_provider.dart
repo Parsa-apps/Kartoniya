@@ -7,6 +7,8 @@ import '../models/game_model.dart';
 import '../repositories/local_game_repository.dart';
 import '../../domain/repositories/game_repository.dart';
 import '../../core/services/app_preferences.dart';
+import '../../core/monetization/monetization_provider.dart';
+import '../../core/utils/text_normalizer.dart';
 import 'cartoons_provider.dart'; // برای sharedPreferencesProvider
 
 final gameRepositoryProvider = Provider<GameRepository>((ref) {
@@ -18,15 +20,18 @@ final gamesProvider = FutureProvider<List<GameModel>>((ref) {
 });
 
 final playableGamesProvider = FutureProvider<List<GameModel>>((ref) async {
+  final entitlement = ref.watch(monetizationProvider);
   final games = await ref.watch(gamesProvider.future);
-  return games.where((g) => g.isPlayable).toList(growable: false);
+  return games.where(entitlement.canPlay).toList(growable: false);
 });
 
 final gamesByCategoryProvider =
     FutureProvider.family<List<GameModel>, String>((ref, categoryId) async {
   final games = await ref.watch(playableGamesProvider.future);
   if (categoryId == 'all') return games;
-  return games.where((g) => g.category.id == categoryId).toList(growable: false);
+  return games
+      .where((g) => g.category.id == categoryId)
+      .toList(growable: false);
 });
 
 final favoriteGamesProvider =
@@ -55,16 +60,17 @@ class FavoriteGamesNotifier extends StateNotifier<Set<String>> {
 final gameSearchQueryProvider = StateProvider<String>((ref) => '');
 
 final gameSearchResultsProvider = FutureProvider<List<GameModel>>((ref) async {
-  final query = ref.watch(gameSearchQueryProvider).trim();
+  final query = normalizeForSearch(ref.watch(gameSearchQueryProvider));
   if (query.isEmpty) return const <GameModel>[];
   final games = await ref.watch(playableGamesProvider.future);
-  final lower = query.toLowerCase();
+  final lower = query;
   return games
       .where((g) =>
-          g.title.toLowerCase().contains(lower) ||
-          g.description.toLowerCase().contains(lower) ||
-          g.category.labelFa.toLowerCase().contains(lower) ||
-          g.tags.any((t) => t.toLowerCase().contains(lower)))
+          normalizeForSearch(g.title).contains(lower) ||
+          normalizeForSearch(g.titleEn).contains(lower) ||
+          normalizeForSearch(g.description).contains(lower) ||
+          normalizeForSearch(g.category.labelFa).contains(lower) ||
+          g.tags.any((t) => normalizeForSearch(t).contains(lower)))
       .toList(growable: false);
 });
 

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/services/app_haptics.dart';
+import '../../core/services/app_preferences.dart';
+import '../../core/utils/fa_digits.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -21,6 +23,10 @@ class SettingsPage extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final autoplay = ref.watch(autoplayProvider);
     final hapticsEnabled = ref.watch(hapticsProvider);
+    final watchLimit = ref.watch(watchLimitProvider);
+    final usedSeconds = ref
+        .watch(appPreferencesProvider)
+        .watchSecondsForDay(AppPreferences.watchDay(DateTime.now()));
 
     return Scaffold(
       appBar: AppBar(
@@ -84,9 +90,8 @@ class SettingsPage extends ConsumerWidget {
                   child: Card(
                     child: SwitchListTile.adaptive(
                       value: hapticsEnabled,
-                      onChanged: (value) => ref
-                          .read(hapticsProvider.notifier)
-                          .setEnabled(value),
+                      onChanged: (value) =>
+                          ref.read(hapticsProvider.notifier).setEnabled(value),
                       secondary: const Icon(Icons.vibration_rounded),
                       title: const Text('بازخورد لمسی'),
                       subtitle: const Text(
@@ -115,7 +120,71 @@ class SettingsPage extends ConsumerWidget {
                               const Icon(Icons.play_circle_outline_rounded),
                           title: const Text('پخش خودکار'),
                           subtitle: const Text(
-                            'شروع خودکار ویدئو و رفتن به قسمت بعد پس از پایان',
+                            'برای فایل‌های ویدئویی مستقیم؛ پلیر آپارات کنترل جداگانه دارد',
+                          ),
+                        ),
+                        const Divider(indent: 18, endIndent: 18),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.timer_outlined),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text('زمان روزانهٔ تماشا',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'زمان حضور در صفحهٔ پخش محاسبه می‌شود؛ بازی‌ها در این محدودیت نیستند.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: [
+                                  for (final minutes
+                                      in AppPreferences.watchLimitOptions)
+                                    ChoiceChip(
+                                      label: Text(minutes == 0
+                                          ? 'بدون محدودیت'
+                                          : '${toFaDigits('$minutes')} دقیقه'),
+                                      selected: watchLimit == minutes,
+                                      onSelected: (selected) {
+                                        if (selected) {
+                                          ref
+                                              .read(watchLimitProvider.notifier)
+                                              .setMinutes(minutes);
+                                        }
+                                      },
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                  'زمان امروز: ${toFaDigits('${usedSeconds ~/ 60}')} دقیقه'),
+                              if (watchLimit > 0) ...[
+                                const SizedBox(height: 8),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: LinearProgressIndicator(
+                                    value: (usedSeconds / (watchLimit * 60))
+                                        .clamp(0.0, 1.0)
+                                        .toDouble(),
+                                    minHeight: 8,
+                                    semanticsLabel: 'زمان مصرف‌شدهٔ امروز',
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ],
@@ -136,7 +205,7 @@ class SettingsPage extends ConsumerWidget {
                           leading: const Icon(Icons.history_toggle_off_rounded),
                           title: const Text('پاک کردن ادامهٔ تماشا'),
                           subtitle: const Text(
-                              'موقعیت قسمت‌های نیمه‌تمام پاک می‌شود'),
+                              'قسمت‌های نیمه‌تمام و اخیراً بازشده پاک می‌شوند'),
                           trailing: const Icon(Icons.delete_outline_rounded),
                           onTap: () => _clearHistory(context, ref),
                         ),
@@ -205,10 +274,13 @@ class SettingsPage extends ConsumerWidget {
     final confirmed = await confirmParentAction(
       context,
       title: 'پاک کردن ادامهٔ تماشا؟',
-      body: 'این کار موقعیت همهٔ قسمت‌های نیمه‌تمام را پاک می‌کند.',
+      body:
+          'این کار موقعیت قسمت‌های نیمه‌تمام و فهرست اخیراً بازشده را پاک می‌کند.',
     );
     if (!confirmed) return;
     await ref.read(watchHistoryProvider.notifier).clear();
+    if (!context.mounted) return;
+    await ref.read(recentAparatEpisodesProvider.notifier).clear();
     if (context.mounted) {
       showKartoniyaFeedback(
         context,
