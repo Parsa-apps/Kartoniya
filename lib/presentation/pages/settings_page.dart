@@ -1,5 +1,6 @@
 // ignore_for_file: unused_import, unused_local_variable, unused_field, prefer_final_fields, dangling_library_doc_comments, deprecated_member_use, curly_braces_in_flow_control_structures, prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, unnecessary_null_comparison, invalid_constant, undefined_method, missing_required_argument, undefined_named_parameter
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/services/store_distribution.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +59,44 @@ class SettingsPage extends ConsumerWidget {
               ),
               children: [
                 const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'کانال رسمی پارسا اپس',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'خبرهای تازهٔ کارتونیا و محتوای ویژهٔ خانواده‌ها',
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          '@Parsa_Apps_ir',
+                          textDirection: TextDirection.ltr,
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () => _openTelegramChannel(context),
+                            icon: const Icon(Icons.send_rounded),
+                            label: const Text('عضویت در کانال تلگرام'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF116A9B),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -312,6 +351,29 @@ class SettingsPage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _openTelegramChannel(BuildContext context) async {
+    // External links are for parents only; playback is not gated by this action.
+    final unlocked = await showParentalUnlockDialog(context);
+    if (!unlocked || !context.mounted) return;
+
+    bool opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse('https://t.me/Parsa_Apps_ir'),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // No handler or launch failure.
+    }
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('باز کردن کانال ممکن نبود؛ آیدی: @Parsa_Apps_ir'),
+        ),
+      );
+    }
   }
 
   Future<void> _clearHistory(BuildContext context, WidgetRef ref) async {
