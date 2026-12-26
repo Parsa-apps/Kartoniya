@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>تیم ربات‌های پارسا اپس</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236d5bf6'/%3E%3Cpath d='M22 46V18h12a9 9 0 0 1 0 18h-6' stroke='white' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"></div>
+
+    <!-- صفحهٔ ورود -->
+    <section id="login-view" class="login hidden">
+      <form id="login-form" class="login-card" autocomplete="off">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="34" height="34"><rect width="64" height="64" rx="18" fill="url(#g1)" /><path d="M22 47V17h12a9.5 9.5 0 0 1 0 19h-6" stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" /><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7bff" /><stop offset="1" stop-color="#4d3ff0" /></linearGradient></defs></svg>
+          </span>
+          <div>
+            <h1>تیم ربات‌های پارسا اپس</h1>
+            <p class="muted">داشبورد مدیریت شش ربات گروه</p>
+          </div>
+        </div>
+        <label for="password">رمز ورود</label>
+        <input id="password" name="password" type="password" placeholder="••••••••" required autofocus />
+        <button type="submit" class="btn primary">ورود</button>
+        <p id="login-error" class="error" role="alert"></p>
+        <p class="muted tiny">رمز در فایل <code>.env</code> با کلید <code>DASHBOARD_PASSWORD</code> تعیین می‌شود.</p>
+      </form>
+    </section>
+
+    <!-- داشبورد -->
+    <main id="app-view" class="app hidden">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="38" height="38"><rect width="64" height="64" rx="18" fill="url(#g2)" /><path d="M22 47V17h12a9.5 9.5 0 0 1 0 19h-6" stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" /><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7bff" /><stop offset="1" stop-color="#4d3ff0" /></linearGradient></defs></svg>
+          </span>
+          <div>
+            <h1>تیم ربات‌های پارسا اپس</h1>
+            <p class="muted" id="subtitle">در حال بارگذاری…</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="live-chip" class="chip">اتصال…</span>
+          <button id="refresh-btn" class="btn ghost" type="button" title="به‌روزرسانی">↻ به‌روزرسانی</button>
+          <button id="logout-btn" class="btn ghost" type="button">خروج</button>
+        </div>
+      </header>
+
+      <section id="setup-banner" class="panel banner hidden" aria-label="راه‌اندازی سریع">
+        <h2>🚀 سه قدم تا راه‌اندازی</h2>
+        <ol class="steps">
+          <li>توکن شش ربات و ربات هماهنگ‌کننده را در فایل <code>.env</code> بگذارید (نمونه: <code>.env.example</code>).</li>
+          <li>هر هفت ربات را در گروه <b>پارسا اپس</b> عضو و <b>ادمین</b> کنید — برای دیدن همهٔ پیام‌های گروه.</li>
+          <li>در گروه دستور <code>/id</code> را بزنید و شناسهٔ گروه را پایین همین صفحه در «تنظیمات» ذخیره کنید.</li>
+        </ol>
+        <p class="muted tiny">راهنمای کامل: <code>docs/RAHNAMA-FA.md</code></p>
+      </section>
+
+      <section class="summary" aria-label="خلاصهٔ وضعیت">
+        <article class="stat">
+          <span class="stat-value" id="stat-online">—</span>
+          <span class="stat-label">آنلاین</span>
+        </article>
+        <article class="stat">
+          <span class="stat-value" id="stat-off">—</span>
+          <span class="stat-label">خاموش</span>
+        </article>
+        <article class="stat">
+          <span class="stat-value" id="stat-notoken">—</span>
+          <span class="stat-label">بدون توکن</span>
+        </article>
+        <article class="stat">
+          <span class="stat-value small" id="stat-group">—</span>
+          <span class="stat-label">شناسهٔ گروه</span>
+        </article>
+      </section>
+
+      <section id="bots" class="bots" aria-label="ربات‌ها"></section>
+
+      <section class="panels">
+        <article class="panel">
+          <h2>📣 اطلاعیهٔ گروه</h2>
+          <p class="muted tiny">پیام با هویت ربات هماهنگ‌کننده در گروه ارسال می‌شود.</p>
+          <textarea id="broadcast-text" rows="3" placeholder="مثال: امشب ساعت ۲۱ نسخهٔ ۱٫۵ منتشر می‌شود."></textarea>
+          <div class="row">
+            <button id="broadcast-btn" class="btn primary" type="button">ارسال به گروه</button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>⚙️ تنظیمات</h2>
+          <label for="group-id">شناسهٔ گروه (GROUP_CHAT_ID)</label>
+          <input id="group-id" type="text" inputmode="numeric" placeholder="-1001234567890" dir="ltr" />
+          <div class="row">
+            <button id="save-group-btn" class="btn" type="button">ذخیرهٔ شناسه</button>
+          </div>
+          <p class="muted tiny">در گروه دستور <code>/id</code> را بزنید تا شناسه را ببینید.</p>
+        </article>
+
+        <article class="panel">
+          <h2>💬 دستورهای گروه</h2>
+          <ul class="commands" dir="auto">
+            <li><code>/ask dev متن</code> — سپردن کار به برنامه‌نویس</li>
+            <li><code>/design متن</code> — یا <code>گرافیک: متن</code></li>
+            <li><code>/bots</code> — وضعیت شش ربات</li>
+            <li><code>/status</code> — بررسی سلامت همه</li>
+            <li><code>/off anim</code> — خاموش کردن انیمیشن</li>
+            <li><code>/on all</code> — روشن کردن همه</li>
+            <li><code>/say qa متن</code> — ارسال به‌جای یک ربات</li>
+            <li><code>/broadcast متن</code> — اطلاعیه</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="panel logs-panel">
+        <div class="panel-head">
+          <h2>🧾 رویدادها</h2>
+          <button id="logs-refresh" class="btn ghost small" type="button">به‌روزرسانی</button>
+        </div>
+        <ul id="logs" class="logs"></ul>
+      </section>
+
+      <footer class="footer muted tiny">
+        پارسا اپس · داشبورد بدون وابستگی بیرونی · توکن‌ها فقط در <code>.env</code> نگهداری می‌شوند
+      </footer>
+    </main>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <template id="bot-card-template">
+      <article class="bot-card">
+        <div class="bot-head">
+          <span class="bot-emoji" data-field="emoji"></span>
+          <div class="bot-titles">
+            <h3 data-field="title"></h3>
+            <p class="muted" data-field="role"></p>
+          </div>
+          <button class="switch" type="button" role="switch" aria-checked="true" data-field="switch">
+            <span class="switch-dot"></span>
+          </button>
+        </div>
+        <div class="bot-meta">
+          <span class="badge" data-field="health"></span>
+          <span class="username" dir="ltr" data-field="username"></span>
+        </div>
+        <ul class="bot-stats">
+          <li>ارسال: <b data-field="sent">0</b></li>
+          <li>مسیردهی: <b data-field="routed">0</b></li>
+          <li>خطا: <b data-field="errors">0</b></li>
+        </ul>
+        <div class="bot-actions">
+          <button class="btn small" type="button" data-action="health">سلامت</button>
+          <button class="btn small" type="button" data-action="test">پیام تست</button>
+          <button class="btn small ghost" type="button" data-action="commands">دستورها</button>
+        </div>
+        <p class="bot-note muted tiny" data-field="note"></p>
+      </article>
+    </template>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

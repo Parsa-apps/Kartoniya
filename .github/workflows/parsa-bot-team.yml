@@ -1,0 +1,38 @@
+name: Parsa bot team tests
+
+# تست‌های سادهٔ پوشهٔ tools/parsa-bot-team (بدون هیچ وابستگی بیرونی).
+# فقط با تغییر همان پوشه اجرا می‌شود تا بیلد Flutter بی‌دلیل درگیر نشود.
+
+on:
+  push:
+    paths:
+      - 'tools/parsa-bot-team/**'
+      - '.github/workflows/parsa-bot-team.yml'
+  pull_request:
+    paths:
+      - 'tools/parsa-bot-team/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parsa-bot-team-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/parsa-bot-team
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node syntax check
+        run: |
+          for file in src/*.js public/app.js; do node --check "$file"; done
+      - name: Unit tests
+        run: node --test test/*.test.js

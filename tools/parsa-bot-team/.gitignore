@@ -1,0 +1,12 @@
+# دادهٔ اجرا و رمزها هرگز کامیت نمی‌شوند
+.env
+.env.*
+!.env.example
+data/*.json
+data/*.log
+data/.secret
+bots.json
+
+node_modules/
+*.tgz
+.DS_Store

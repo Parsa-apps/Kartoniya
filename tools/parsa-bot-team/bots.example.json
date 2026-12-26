@@ -1,0 +1,61 @@
+{
+  "$comment": "این فایل را به bots.json کپی کنید (npm run init). هیچ توکنی داخل این فایل نگذارید؛ توکن‌ها فقط در .env و با کلید tokenEnv خوانده می‌شوند.",
+  "groupChatId": "",
+  "adminUserIds": [],
+  "bots": [
+    {
+      "id": "security",
+      "title": "نگهبان",
+      "role": "امنیت",
+      "emoji": "🛡",
+      "tokenEnv": "BOT_SECURITY_TOKEN",
+      "aliases": ["security", "sec", "امنیت", "نگهبان"],
+      "relayUrl": ""
+    },
+    {
+      "id": "graphics",
+      "title": "قلم",
+      "role": "گرافیک",
+      "emoji": "🎨",
+      "tokenEnv": "BOT_GRAPHICS_TOKEN",
+      "aliases": ["design", "graphics", "art", "گرافیک", "طراحی"],
+      "relayUrl": ""
+    },
+    {
+      "id": "animation",
+      "title": "حرکت",
+      "role": "انیمیشن",
+      "emoji": "🎞",
+      "tokenEnv": "BOT_ANIMATION_TOKEN",
+      "aliases": ["anim", "animation", "انیمیشن", "متحرک"],
+      "relayUrl": ""
+    },
+    {
+      "id": "developer",
+      "title": "کدزن",
+      "role": "برنامه‌نویس",
+      "emoji": "💻",
+      "tokenEnv": "BOT_DEVELOPER_TOKEN",
+      "aliases": ["dev", "code", "developer", "برنامه‌نویس", "کد"],
+      "relayUrl": ""
+    },
+    {
+      "id": "content",
+      "title": "نویسا",
+      "role": "محتوا و متن",
+      "emoji": "✍️",
+      "tokenEnv": "BOT_CONTENT_TOKEN",
+      "aliases": ["text", "content", "copy", "محتوا", "متن"],
+      "relayUrl": ""
+    },
+    {
+      "id": "qa",
+      "title": "بازرس",
+      "role": "تست و کیفیت",
+      "emoji": "🔍",
+      "tokenEnv": "BOT_QA_TOKEN",
+      "aliases": ["qa", "test", "تست", "کیفیت"],
+      "relayUrl": ""
+    }
+  ]
+}

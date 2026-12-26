@@ -1,0 +1,26 @@
+{
+  "name": "parsa-bot-team",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "مدیریت تیم شش‌رباتِ تلگرامِ گروه پارسا اپس — ربات هماهنگ‌کننده + داشبورد وب (بدون وابستگی بیرونی)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js dashboard",
+    "dashboard": "node src/index.js dashboard",
+    "conductor": "node src/index.js conductor",
+    "health": "node src/index.js health",
+    "init": "node src/index.js init",
+    "check": "node src/index.js doctor",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "telegram",
+    "bots",
+    "parsa-apps",
+    "dashboard"
+  ],
+  "license": "UNLICENSED"
+}
