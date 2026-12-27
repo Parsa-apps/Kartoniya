@@ -173,7 +173,13 @@ bash scripts/netcheck.sh
 
 خروجی مشخص می‌کند مسیر IPv4 بسته است، IPv6، یا کل دسترسی به تلگرام مسدود شده — همراه با راه‌حل پیشنهادی. اگر پروکسی/VLESS دارید، اسکریپت خودش تونل و امکان استفادهٔ Node از آن را هم تست می‌کند.
 
-**VLESS / Xray:** راهنمای کامل در [`docs/PROXY-VLESS-FA.md`](docs/PROXY-VLESS-FA.md) — نکتهٔ کلیدی: در Xray یک inbound از نوع `http` روی `127.0.0.1:10809` باز کنید (SOCKS تنها برای Node کافی نیست)، بعد در `.env`:
+**VLESS / Shadowsocks:** لینک اشتراک (`vless://` یا `ss://`) را مستقیماً به کانفیگ Xray تبدیل کنید:
+
+```bash
+node scripts/link-to-xray.mjs "vless://..." --install   # یا ss://...
+```
+
+راهنمای کامل در [`docs/PROXY-VLESS-FA.md`](docs/PROXY-VLESS-FA.md) — نکتهٔ کلیدی: در Xray یک inbound از نوع `http` روی `127.0.0.1:10809` باز کنید (SOCKS تنها برای Node کافی نیست)، بعد در `.env`:
 
 ```env
 HTTPS_PROXY=http://127.0.0.1:10809

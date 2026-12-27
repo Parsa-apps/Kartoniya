@@ -29,8 +29,9 @@ if (!link) {
   console.error(`
 استفاده:
   node scripts/link-to-xray.mjs "vless://uuid@host:port?type=tcp&security=reality&...#name"
-  node scripts/link-to-xray.mjs "vless://..." --write
-  node scripts/link-to-xray.mjs "vless://..." --install
+  node scripts/link-to-xray.mjs "ss://base64(method:password)@host:port#name"
+  node scripts/link-to-xray.mjs "<link>" --write
+  node scripts/link-to-xray.mjs "<link>" --install
 
 لینک را در ترمینال خودتان بگذارید (بین دو " قرار دهید) — آن را در چت یا جای عمومی نفرستید.
 `);
