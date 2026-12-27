@@ -12,8 +12,9 @@
     "dashboard": "node src/index.js dashboard",
     "conductor": "node src/index.js conductor",
     "health": "node src/index.js health",
-    "init": "node src/index.js init",
+    "doctor": "node src/index.js doctor",
     "check": "node src/index.js doctor",
+    "init": "node src/index.js init",
     "test": "node --test test/*.test.js"
   },
   "keywords": [
