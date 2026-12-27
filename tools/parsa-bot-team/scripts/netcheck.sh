@@ -71,5 +71,43 @@ else
    (مسیر خروجی، DNS یا فایروال). اول اینترنت سرور را درست کنید."
 fi
 
+# ── پروکسی ─────────────────────────────────────────────
+PROXY="${HTTPS_PROXY:-${https_proxy:-${HTTP_PROXY:-${http_proxy:-${ALL_PROXY:-${all_proxy:-}}}}}}"
+echo
+echo "── پروکسی ─────────────────────────────────────────"
+LOCAL_PORTS="$(ss -ltn 2>/dev/null | awk 'NR>1 {print $4}' | sed 's/.*://' | sort -un | tr '\n' ' ')"
+echo "پورت‌های محلی باز: ${LOCAL_PORTS:-—}"
+if [ -n "$PROXY" ]; then
+  echo "متغیر پروکسی: $PROXY"
+  P_CODE="$(probe "$API" --proxy "$PROXY")"
+  printf "curl از طریق پروکسی → تلگرام: %s\n" "$P_CODE"
+  case "$P_CODE" in
+    404|200|403) verdict "✅ تونل پروکسی کار می‌کند. الان ربات‌ها را با پروکسی اجرا کنید:
+   HTTPS_PROXY=$PROXY NODE_USE_ENV_PROXY=1 npm run run
+   (یا هر دو را در .env بگذارید تا سرویس systemd هم استفاده کند)" ;;
+    407) verdict "⚠️ پروکسی رمز می‌خواهد: HTTPS_PROXY=http://user:pass@host:port" ;;
+    *) verdict "❌ پروکسی پاسخ نداد. Xray/سرویس پروکسی را چک کنید (journalctl -u xray -n 50).
+   راهنمای VLESS: docs/PROXY-VLESS-FA.md" ;;
+  esac
+
+  if command -v node >/dev/null 2>&1; then
+    NODE_RESULT="$(API="$API" HTTPS_PROXY="$PROXY" NODE_USE_ENV_PROXY=1 node -e '
+      fetch(process.env.API).then(r => console.log("ok " + r.status)).catch(e => console.log("fail " + (e.cause && e.cause.code ? e.cause.code : e.message)));
+    ' 2>/dev/null || echo 'fail node')"
+    printf "Node (با NODE_USE_ENV_PROXY) → تلگرام: %s\n" "$NODE_RESULT"
+    case "$NODE_RESULT" in
+      ok\ *) : ;;
+      *) printf "\033[33m! Node نتوانست از پروکسی عبور کند — آدرس/پورت پروکسی را چک کنید (NODE_USE_ENV_PROXY به Node 24+ نیاز دارد، نسخهٔ فعلی: %s)\033[0m\n" "$(node -v)" ;;
+    esac
+  fi
+else
+  echo "متغیر HTTPS_PROXY تنظیم نشده است."
+  case " $LOCAL_PORTS " in
+    *" 10809 "*|*" 8118 "*|*" 8080 "*|*" 3128 "*) printf "\033[33m! روی این سرور پورت پروکسی محلی باز است؛ اگر Xray/Privoxy دارید:\033[0m\n   HTTPS_PROXY=http://127.0.0.1:10809 bash scripts/netcheck.sh\n" ;;
+    *) echo "اگر VLESS/Xray داری، اول یک inbound از نوع http روی 127.0.0.1 باز کن: docs/PROXY-VLESS-FA.md" ;;
+  esac
+fi
+
+echo
 echo "برای تست دقیق با توکن خودتان (توکن را جایی منتشر نکنید):"
 echo "  curl -sS -m 10 \"$API/bot<TOKEN>/getMe\""
