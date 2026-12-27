@@ -52,8 +52,19 @@ export class TelegramApi {
         signal: AbortSignal.timeout(timeoutMs ?? this.timeoutMs),
       });
     } catch (error) {
-      const reason = error?.name === 'TimeoutError' ? 'پاسخ تلگرام دیر رسید (timeout)' : error.message;
-      throw new TelegramError(method, reason);
+      const causeCode = error?.cause?.code || error?.code || '';
+      let reason;
+      if (error?.name === 'TimeoutError') {
+        reason = 'پاسخ تلگرام دیر رسید (timeout)';
+      } else if (error?.name === 'TypeError' || /fetch failed/i.test(error?.message || '')) {
+        reason = `اتصال به تلگرام برقرار نشد${causeCode ? ` (${causeCode})` : ''}`;
+      } else {
+        reason = error?.message || 'خطای شبکه';
+      }
+      const wrapped = new TelegramError(method, reason);
+      wrapped.cause = error;
+      wrapped.network = true;
+      throw wrapped;
     }
 
     let payload;

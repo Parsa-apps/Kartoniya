@@ -64,6 +64,23 @@ async function main() {
     if (command === 'doctor') {
       const checks = await service.doctor();
       for (const check of checks) console.log(`${check.ok ? '✅' : '⚠️'} ${check.name} — ${check.detail}`);
+      if (checks.some((check) => /اتصال به تلگرام/.test(check.detail))) {
+        console.log(
+          [
+            '',
+            '🔌 این سرور نمی‌تواند به api.telegram.org وصل شود. به ترتیب بررسی کنید:',
+            '   1) curl -sS -m 10 -o /dev/null -w "%{http_code}\\n" https://api.telegram.org',
+            '      اگر عدد نداد یا تایم‌اوت شد، شبکه/فیلترینگ مانع است.',
+            '   2) DNS:  getent hosts api.telegram.org',
+            '   3) اگر پروکسی دارید (Node 24+):',
+            '      HTTPS_PROXY=http://127.0.0.1:8080 NODE_USE_ENV_PROXY=1 npm run doctor',
+            '   4) یا آدرس یک Bot API در دسترس را بدهید:',
+            '      TELEGRAM_API_BASE=https://your-proxy.example.com',
+            '',
+            '   راهنمای کامل: docs/RAHNAMA-FA.md → «سرور به تلگرام وصل نمی‌شود»',
+          ].join('\n'),
+        );
+      }
       console.log(`\nفایل تنظیمات: ${team.file}`);
     } else {
       printHealth(await service.healthAll({ force: true }), team);
