@@ -21,6 +21,31 @@ xray version
 
 سرویسش خودکار نصب می‌شود (`systemctl status xray`).
 
+## ۱.۵) راه سریع‌تر: از لینک اشتراک، کانفیگ بساز
+
+اگر لینک `vless://...` داری (از اپ VPN روی گوشی، `v2rayNG`، `Streisand` یا پنل)، لازم نیست کانفیگ را دستی بنویسی:
+
+```bash
+cd ~/kartoniya-bots/tools/parsa-bot-team
+
+# فقط نمایش
+node scripts/link-to-xray.mjs "vless://uuid@host:port?type=tcp&security=reality&...#name"
+
+# نوشتن فایل
+node scripts/link-to-xray.mjs "vless://..." --write
+
+# نصب مستقیم و ری‌استارت Xray
+node scripts/link-to-xray.mjs "vless://..." --install
+```
+
+اسکریپت خودش دو inbound محلی (`socks 10808` و **`http 10809`**) را اضافه می‌کند — همان چیزی که Node لازم دارد.
+
+> لینک اشتراک مثل رمز است؛ در چت یا جای عمومی نفرست. اگر جایی منتشر شد، از پنل، UUID را عوض کن.
+
+### MTProto proxy به کار نمی‌آید
+
+لینک‌هایی مثل `https://t.me/proxy?server=...&secret=...` پروکسی **MTProto** هستند؛ فقط ترافیک خودِ اپ تلگرام را عبور می‌دهند و برای Bot API (که HTTPS معمولی است) کار نمی‌کنند. برای ربات‌ها به HTTP/SOCKS proxy نیاز است، نه MTProto.
+
 ## ۲) تنظیمات کلاینت
 
 فایل `/usr/local/etc/xray/config.json` را باز کن:
