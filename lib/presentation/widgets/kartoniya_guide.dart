@@ -1,3 +1,4 @@
+import 'story_valley.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -65,54 +66,52 @@ class KartoniyaGuideCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppTheme.radiusXLarge);
     return Material(
-      color: context.surfaceColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: context.softBorderColor),
-      ),
+      borderRadius: radius,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 14, 8),
-          child: Row(
-            children: [
-              Container(
-                width: 76,
-                height: 88,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.sky.withOpacity(.26),
-                      AppColors.sky.withOpacity(.06),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: StoryValley()),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 4, 12, 31),
+            child: Row(
+              children: [
+                const KartoniyaGuideSticker(width: 74, height: 85),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('راهنمای کارتونیا',
+                          style: context.appText.titleLarge?.copyWith(
+                            color: Colors.white, fontFamily: 'Lalezar',
+                          )),
+                      Text('با پارسا کارتون انتخاب کن',
+                          style: context.appText.bodySmall?.copyWith(
+                            color: const Color(0xffffefbf),
+                            fontWeight: FontWeight.w700,
+                          )),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
                 ),
-                child: const KartoniyaGuideSticker(width: 60, height: 86),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('راهنمای کارتونیا',
-                        style: context.appText.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'سلام! چه کارتونی دوست داری ببینیم؟',
-                      style: context.appText.bodySmall
-                          ?.copyWith(color: context.secondaryTextColor),
-                    ),
-                  ],
+                const CircleAvatar(
+                  radius: 17,
+                  backgroundColor: Color(0xffffde89),
+                  child: Icon(Icons.chevron_left_rounded, color: Color(0xff29154d)),
                 ),
-              ),
-              Icon(Icons.chevron_left_rounded, color: context.scheme.primary),
-            ],
+              ],
+            ),
           ),
-        ),
+          Positioned.fill(
+            child: Semantics(
+              button: true,
+              label: 'باز کردن راهنمای پارسا',
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(onTap: onTap),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

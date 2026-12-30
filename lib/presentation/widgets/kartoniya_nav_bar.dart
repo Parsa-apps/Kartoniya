@@ -160,8 +160,8 @@ class _NavButton extends StatelessWidget {
               if (item.kind != null)
                 AnimatedScale(
                   duration: duration,
-                  curve: AppMotion.curveStandard,
-                  scale: selected ? 1.07 : .96,
+                  curve: selected ? Curves.easeOutBack : Curves.easeOut,
+                  scale: selected ? 1.09 : .94,
                   child: LayoutBuilder(
                     builder: (context, constraints) => CartoonNavIcon(
                       kind: item.kind!,

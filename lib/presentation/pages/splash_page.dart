@@ -1,3 +1,4 @@
+import '../widgets/story_valley.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -461,6 +462,12 @@ class _SplashScene extends StatelessWidget {
                 ),
               ),
             ),
+            if (!reduced)
+              IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(painter: CinemaCurtain(entrance)),
+                ),
+              ),
           ],
         );
       },

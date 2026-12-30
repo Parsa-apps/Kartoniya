@@ -466,7 +466,7 @@ class _AboutUsPageState extends State<AboutUsPage>
                   ),
                   const SizedBox(height: 22),
                   Text(
-                    'نسخهٔ ۲.۲.۰',
+                    'نسخهٔ ۳.۰.۰',
                     textAlign: TextAlign.center,
                     style: Theme.of(context)
                         .textTheme

@@ -1,6 +1,7 @@
 // ignore_for_file: unused_import, unused_local_variable, unused_field, prefer_final_fields, dangling_library_doc_comments, deprecated_member_use, curly_braces_in_flow_control_structures, prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, unnecessary_null_comparison, invalid_constant, undefined_method, missing_required_argument, undefined_named_parameter
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import '../../core/monetization/catalog.dart' show isFreeCartoon, titleEligible;
 import '../../core/services/app_haptics.dart';
 import '../../core/services/mascot_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -116,7 +117,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   void _onHomePointerDown(PointerDownEvent event) {
-    if (!mounted || _bubbles.length >= 5) return;
+    if (!mounted || !context.motion.enabled || _bubbles.length >= 5) return;
     final size = MediaQuery.sizeOf(context);
     final maxX = (size.width - 76).clamp(0.0, size.width).toDouble();
     final maxY = (size.height - 160).clamp(8.0, size.height).toDouble();
@@ -160,14 +161,14 @@ class _HomePageState extends ConsumerState<HomePage> {
           child: IndexedStack(
             index: _selectedIndex,
             children: [
-              _DiscoverTab(
+              TickerMode(enabled: _selectedIndex == 0, child: _DiscoverTab(
                 onOpenCategories: () => _selectTab(2),
                 onOpenProfile: () =>
                     pushAppPage<void>(context, const ProfilePage()),
                 onOpenFavorites: () => _selectTab(3),
                 onOpenSearch: () => openCartoonSearch(context),
                 onOpenPopular: () => _selectTab(1),
-              ),
+              )),
               const PopularPage(),
               const CategoriesPage(),
               FavoritesPage(onBrowse: () => _selectTab(0)),
@@ -314,6 +315,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
 
     final catalogue = cartoons.valueOrNull ?? const <CartoonModel>[];
     final ranked = rankedCartoons(catalogue);
+    final free = ranked.where((item) => isFreeCartoon(item) && titleEligible(item)).toList(growable: false);
     final pinned = <CartoonModel>[
       for (final id in pinnedCartoons)
         ...ranked.where((cartoon) => cartoon.id == id),
@@ -436,6 +438,17 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
           ),
           if (catalogue.isNotEmpty)
             const SliverToBoxAdapter(child: CinemaTicket()),
+          if (free.isNotEmpty)
+            SliverToBoxAdapter(
+              child: _RailSection(
+                title: 'تماشای رایگان',
+                subtitle: 'بدون خرید، همین حالا ببین',
+                icon: Icons.play_circle_fill_rounded,
+                accent: AppColors.teal,
+                cartoons: free,
+                onTap: _openDetail,
+              ),
+            ),
           // ——— دسته‌بندی‌ها ———
           SliverToBoxAdapter(
             child: SectionHeader(

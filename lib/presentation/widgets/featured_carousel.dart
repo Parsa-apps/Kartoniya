@@ -106,6 +106,10 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
 
   void _goTo(int index) {
     if (index == _page || !_controller.hasClients) return;
+    if (!context.motion.enabled) {
+      _controller.jumpToPage(index);
+      return;
+    }
     _controller.animateToPage(
       index,
       duration: AppMotion.soft,
@@ -141,15 +145,20 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
                           _controller.position.hasContentDimensions) {
                         final page = _controller.page ??
                             _controller.initialPage.toDouble();
-                        delta = (page - index).clamp(-1.0, 1.0).abs();
+                        delta = (page - index).clamp(-1.0, 1.0);
                       }
                       final reduced = !context.motion.enabled;
-                      return Opacity(
-                        opacity: reduced ? 1 : 1 - .26 * delta,
-                        child: Transform.scale(
-                          scale: reduced ? 1 : 1 - .055 * delta,
-                          child: child,
-                        ),
+                      if (reduced) return child!;
+                      final distance = delta.abs();
+                      final direction = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+                      return Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, -.0011)
+                          ..translate(0.0, distance * 6)
+                          ..rotateY(direction * delta * .32)
+                          ..scale(1 - distance * .095),
+                        child: Opacity(opacity: 1 - .24 * distance, child: child),
                       );
                     },
                     child: Padding(
