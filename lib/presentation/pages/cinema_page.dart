@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/navigation/app_routes.dart';
+import '../widgets/cinema_premiere.dart';
 import '../../core/utils/fa_digits.dart';
 import '../../data/providers/cartoons_provider.dart';
 import '../../domain/cinema.dart';
@@ -25,78 +26,12 @@ String _clock(int seconds) =>
 
 class CinemaTicket extends StatelessWidget {
   const CinemaTicket({super.key});
+
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-        child: Material(
-          borderRadius: BorderRadius.circular(26),
-          clipBehavior: Clip.antiAlias,
-          elevation: 4,
-          shadowColor: const Color(0xff3A0A1C).withOpacity(.35),
-          child: Ink(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [_velvetCard, _velvetCardDeep, Color(0xff6A1635)],
-              ),
-            ),
-            child: InkWell(
-              onTap: () => pushAppPage<void>(context, const CinemaPage()),
-              child: const Padding(
-                padding: EdgeInsets.all(18),
-                child: Row(
-                  children: [
-                    TransformIcon(),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'سینمای من',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: _cream,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 21,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'چند دقیقه وقت داری؟',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: _roseText, fontSize: 14),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_left_rounded, color: _champagne, size: 30),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-class TransformIcon extends StatelessWidget {
-  const TransformIcon({super.key});
-  @override
-  Widget build(BuildContext context) => Transform.rotate(
-        angle: -.18,
-        child: const CircleAvatar(
-          backgroundColor: _champagne,
-          radius: 25,
-          child: Icon(
-            Icons.confirmation_number_rounded,
-            color: Color(0xff6E122D),
-            size: 28,
-          ),
+        child: CinemaPremiere(
+          onTap: () => pushAppPage<void>(context, const CinemaPage()),
         ),
       );
 }
